@@ -57,9 +57,11 @@ im Feld rechts als Symbol: Person = „meine sicht“, Roboter = „ungeprüft�
 `app.js`; Icons von Lucide, ISC-Lizenz; Recherche und Vergleich in
 `web/archiv/mensch-ki-symbole.html`, `symbolpaar.html`), also so, wie die KI es geliefert hat (Varianten in
 `web/archiv/kopf-varianten.html`), ohne Voreinstellung; kopieren erst nach der Wahl. Ersetzt das
-frühere Häkchen „verbürgt“, das wie ein Prüfsiegel wirkte (Fable-Review). Sechs gleich breite Felder
-(„KI“, vier Bereiche, Verantwortung), in jeder Sprache 404 × 62 Pixel; zu
-lange Wörter werden gestaucht.
+frühere Häkchen „verbürgt“, das wie ein Prüfsiegel wirkte (Fable-Review). Sechs Felder
+(„KI“, vier Bereiche, Verantwortung), in jeder Sprache 404 × 62 Pixel; das Feld „KI“
+ist schmaler (58) und zeigt unter dem Kürzel die Skala als vier Kästchen von leer (0)
+bis voll (3), das Feld der Verantwortung breiter (74), damit das fette Wort nicht am
+Strich klebt; zu lange Wörter werden gestaucht.
 
 **Plakette:** Profil-Leiste im Rahmen, links „KI“, dann vier Formen mit
 Namen. Form und Farbe = Bereich (Kreis blau, Dreieck gelb, Quadrat rot,
@@ -153,9 +155,10 @@ das Kontaktformular annimmt. In `web/app.js` oben `CFG` setzen.
 
 ## 7a. Seiten und Gestaltung (Stand Prototyp)
 
-- **Erklärungsseite** `zeige.html#v3-…`: Ziel von Link und QR-Code. Nur Plakette,
-  Zusatz, Satz in der Sprache des Lesers, Legende; Klick auf ein Feld hebt die
-  Zeile hervor. Die Angabe steht im Link hinter `#`, der Server erfährt nichts.
+- **Erklärungsseite** `zeige.html#v3-…`: Ziel von Link und QR-Code. Nur Plakette und
+  eine Tabelle in der Sprache des Lesers, die Angabe und Legende vereint (je Bereich
+  alle vier Stufen, die gewählte gerahmt, die übrigen blass; Unterpunkte am Zeilenkopf;
+  letzte Zeile die eigene Sicht); Klick auf ein Feld hebt die Zeile hervor. Die Angabe steht im Link hinter `#`, der Server erfährt nichts.
   Hängt an der Domain: fällt sie weg, führen gedruckte QR-Codes ins Leere.
 - **Seiten:** Hinweis (`index.html`), Statistik (`statistik.html`), Kontakt
   mit Datenschutz und Impressum (`kontakt.html`, Lücken noch zu füllen),

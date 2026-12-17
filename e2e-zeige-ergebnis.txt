@@ -1,0 +1,34 @@
+E2E 2026-12-18, lokal unter der CSP von csp-eigen (script-src 'self'), Chromium (Playwright)
+
+zeige.html
+OK    keine Fehler unter CSP
+OK    Markierung c0333 p1
+OK    Unterpunkt „Text“ unter Inhalt
+OK    Kopf 0 · selbst … 3 · von KI
+OK    Erklärsatz da
+OK    Plakette 404 × 62
+OK    Skala unter KI (4 Kästchen + 0/3)
+OK    Abstand „meine sicht“ zum Strich ≥ 5
+OK    Klick auf Feld Schliff hebt lg-4 hervor
+OK    Sprache en: Kopf und Zeilen übersetzt
+OK    Sprache en: Hervorhebung bleibt
+OK    Markierung c1203 p0
+OK    Feld aus Link (-f2) hervorgehoben
+OK    Unterpunkt Übersetzung unter Schliff
+OK    Screenreader: gewählte Zelle sagt die Stufe
+OK    Screenreader: Sicht-Zeile nur am Zeilenkopf
+OK    Screenreader: Tabelle sagt je Zeile nur die gewählte Angabe
+OK    Hervorhebung nicht blass (Zellhintergrund voll)
+OK    Klick auf Feld KI hebt Erklärsatz hervor
+OK    breit: Stufe am Zeilenkopf nur für Screenreader, Unterpunkt sichtbar
+OK    kaputter Hash: keine gültige Angabe
+OK    Handy: Tabelle passt in die Breite
+OK    Handy: Stufentexte für Screenreader da
+OK    Handy: gewählte Stufe am Zeilenkopf sichtbar
+OK    Handy: Text der eigenen Sicht sichtbar
+index.html
+OK    Plakette rendert, keine Fehler
+plaketten.html
+OK    Plakette rendert, keine Fehler
+statistik.html (lokal ohne Dienst, nur Skriptfehler)
+OK    keine Skriptfehler
