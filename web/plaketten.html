@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plakette</title>
+<meta name="claude:search" content="Übersicht der Machart-Plakette: eine Profil-Leiste mit vier Formen in Grundfarben (Kreis blau, Dreieck gelb, Quadrat rot, Raute grün), deren Farbstärke zeigt, wie viel KI je Bereich beteiligt war. Mit Legende aller Stufen und Beispielen. Ältere Entwürfe liegen im Archiv.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+.ex{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;background:#fff;padding:16px;border:1px solid var(--rule);margin-top:10px}
+.ex svg{max-width:100%;height:auto;display:block}
+.case{color:#000;font-size:14px;max-width:340px}
+.case p{margin:6px 0 0}
+</style>
+</head>
+<body data-page="plaketten.html">
+<header class="band top" id="top"></header>
+<main class="band"><div class="wrap">
+  <h1 data-t="badgeH">Plakette</h1>
+  <p class="lead" data-t="plLead"></p>
+  <h2 data-t="legend"></h2>
+  <div class="scroll" id="leg"></div>
+  <h2 data-t="plEx"></h2>
+  <div class="ex" id="ex"></div>
+  <p class="small" style="margin-top:24px"><a href="archiv/plaketten-v1.html" data-t="arch"></a></p>
+</div></main>
+<script src="app.js"></script>
+<script src="plaketten.js"></script>
+</body>
+</html>

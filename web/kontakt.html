@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machart Kontakt</title>
+<meta name="claude:search" content="Kontaktseite des Werkzeugs Machart mit einem einfachen Formular für Name, E-Mail und Nachricht, dazu Datenschutzhinweis und Impressum auf Deutsch und Englisch. Schlicht schwarz-weiß.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="kontakt.html">
+<header class="band top" id="top"></header>
+
+<main class="band"><div class="wrap">
+  <h1 data-t="cH">Kontakt</h1>
+  <p class="lead" data-t="cLead" data-needs="contact"></p>
+
+  <p class="lead" id="cOffNote" data-t="cOff" hidden style="margin-top:24px"></p>
+  <form id="cf" style="margin-top:24px;position:relative" novalidate>
+    <label class="field"><span><span data-t="cName"></span> <small data-t="opt"></small></span><input type="text" id="cName" maxlength="100" autocomplete="name"></label>
+    <label class="field"><span><span data-t="cMail"></span> <small data-t="cMailH"></small></span><input type="email" id="cMail" maxlength="200" autocomplete="email"></label>
+    <label class="field"><span data-t="cMsg"></span><textarea id="cMsg" maxlength="3000" required></textarea></label>
+    <label class="hp" aria-hidden="true">Website <input type="text" id="cWeb" tabindex="-1" autocomplete="off"></label>
+    <div class="row"><button type="submit" class="main" data-t="cSend"></button></div>
+    <p class="toast" id="cStatus" role="status"></p>
+  </form>
+
+  <h2 data-t="legalH" id="datenschutz" style="margin-top:48px"></h2>
+
+  <div class="legal" data-lang="de">
+    <h3>Impressum</h3>
+    <p data-needs="contact">Kontakt über das Kontaktformular.</p>
+    <p data-off="contact">Kontakt: Das Kontaktformular folgt in Kürze.</p>
+
+    <h3>Was beim Aufruf passiert</h3>
+    <p>Damit die Seite angezeigt werden kann, verarbeitet der Server technisch bedingt deine IP-Adresse. Er schreibt keine Zugriffsprotokolle. Die Seite lädt nichts von anderen Anbietern: keine fremden Schriften, keine Skripte Dritter, keine Analysewerkzeuge.</p>
+
+    <h3>In deinem Browser</h3>
+    <p>Die Seite merkt sich in deinem Browser (lokaler Speicher) Sprache, Hell/Dunkel und deine letzte Auswahl<span data-needs="stats"> und ob du gezählt werden möchtest</span>. Das bleibt auf deinem Gerät und wird nicht übertragen. Cookies gibt es nicht.</p>
+
+    <h3>Deine Angabe</h3>
+    <p>Was eine Plakette angibt, steht im Link selbst, hinter dem #. Diesen Teil schicken Browser nicht an den Server; wer welche Plakette ansieht, erfährt er nicht.</p>
+
+    <p data-off="stats">Es wird nichts gezählt und nichts an den Server übertragen.</p>
+
+    <div data-needs="stats">
+    <h3>Anonyme Zählung</h3>
+    <p>Wenn du einen Hinweis kopierst, schickt die Seite deine Auswahl (Stufe je Bereich, Unterpunkte, eigene Sicht, Sprache, was kopiert wurde) an den Zähler. Er speichert nur Summen je Kalenderwoche, keine IP-Adresse und nichts, was auf dich schließen lässt. Du kannst das auf der Startseite abschalten. Die Summen stehen auf der Statistikseite.</p>
+    </div>
+
+    <div data-needs="contact">
+    <h3>Kontaktformular</h3>
+    <p>Gespeichert werden deine Nachricht und, wenn du sie angibst, Name und E-Mail-Adresse, um dir zu antworten. Deine IP-Adresse wird nicht gespeichert. Nachrichten werden spätestens nach 90 Tagen gelöscht, früher, wenn die Sache erledigt ist, und nicht weitergegeben.</p>
+    </div>
+
+    <h3>Deine Rechte</h3>
+    <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch (Art. 15–21 DSGVO) und kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
+  </div>
+
+  <div class="legal" data-lang="en" hidden>
+    <p class="small">Translation for convenience; the German version is legally binding.</p>
+    <h3>Legal notice</h3>
+    <p data-needs="contact">Contact via the contact form.</p>
+    <p data-off="contact">Contact: the contact form is coming soon.</p>
+
+    <h3>When you visit</h3>
+    <p>To show the page, the server necessarily processes your IP address. It keeps no access logs. The page loads nothing from other providers: no third-party fonts, no third-party scripts, no analytics tools.</p>
+
+    <h3>In your browser</h3>
+    <p>The page remembers in your browser (local storage) your language, light/dark mode and your last choices<span data-needs="stats"> and whether you want to be counted</span>. This stays on your device and is not sent. There are no cookies.</p>
+
+    <h3>Your statement</h3>
+    <p>What a badge states is part of the link itself, after the #. Browsers do not send this part to the server; it does not learn who looks at which badge.</p>
+
+    <p data-off="stats">Nothing is counted and nothing is sent to the server.</p>
+
+    <div data-needs="stats">
+    <h3>Anonymous counting</h3>
+    <p>When you copy a note, the page sends your choices (level per area, details, own view, language, what was copied) to the counter. It stores weekly totals only, no IP address and nothing that identifies you. You can switch this off on the start page. The totals are on the statistics page.</p>
+    </div>
+
+    <div data-needs="contact">
+    <h3>Contact form</h3>
+    <p>We store your message and, if you give them, your name and email address in order to reply. Your IP address is not stored. Messages are deleted after 90 days at the latest, earlier once the matter is settled, and not passed on.</p>
+    </div>
+
+    <h3>Your rights</h3>
+    <p>You have the right of access, rectification, erasure, restriction of processing and objection (Art. 15–21 GDPR) and may lodge a complaint with a data protection supervisory authority.</p>
+  </div>
+</div></main>
+
+<script src="app.js"></script>
+<script src="kontakt.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machart Angabe</title>
+<meta name="claude:search" content="Erklärungsseite einer KI-Plakette: zeigt die Profil-Plakette mit vier Formen (Idee, Recherche, Inhalt, Schliff), deren Füllstand 0 bis 3 angibt, wie viel KI beteiligt war, dazu den Satz in der Sprache des Lesers, die Verantwortung und eine Legende. Ein Klick auf ein Feld hebt die passende Zeile hervor.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+.show{max-width:760px}
+.show #badge svg{width:100%;max-width:520px;height:auto;display:block;margin:18px 0 10px}
+.show .extra{font-weight:700;font-size:18px;margin:0 0 6px}
+.show .sentence{font-size:clamp(20px,2.4vw,24px);line-height:1.35;font-weight:600;margin:14px 0 6px}
+.show h2{font-size:20px;margin-top:36px}
+.own{margin-top:36px}
+</style>
+</head>
+<body data-page="zeige.html">
+<header class="band top" id="top"></header>
+
+<main class="band"><div class="wrap show">
+  <section id="ok" hidden>
+    <p class="small" data-t="checkHead"></p>
+    <div id="badge"></div>
+    <p class="extra" id="extra"></p>
+    <p class="sentence" id="sentence"></p>
+    <p class="small" data-t="checkNote"></p>
+
+    <h2 data-t="legend"></h2>
+    <p class="small" data-t="legendT"></p>
+    <div class="scroll" id="legend"></div>
+  </section>
+  <p id="none" class="lead" data-t="noData" hidden></p>
+  <p class="own"><a href="index.html" data-t="makeOwn"></a> →</p>
+</div></main>
+
+<script src="app.js"></script>
+<script src="zeige.js"></script>
+</body>
+</html>

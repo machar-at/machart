@@ -1,0 +1,25 @@
+E2E 2026-12-17, lokal unter der CSP von csp-eigen (script-src 'self'), Chromium (Playwright)
+
+index.html
+OK   plakette da
+OK   qr leer ohne wahl
+OK   kopieren ohne wahl fragt nach (Meldung, Fokus auf erste Antwort)
+OK   qr nach wahl
+OK   satz endet mit sicht
+OK   feldklick fokussiert frage
+OK   sprache fr (Plakette mit IA)
+OK   einbett-link zeigt auf https://machart.example.org/zeige.html#v3-…-f1
+OK   einbett-stil auf .machart-plakette begrenzt
+OK   Symbole in Legende/Statistik mit currentColor
+zeige.html
+OK   plakette, Zeile lg-2 hervorgehoben, Zusatz „Schliff: Übersetzung“
+OK   kaputter Hash: „keine gültige Angabe“
+statistik.html
+OK   27 Balken, 5 häufigste Angaben, Hinweis „Beispielzahlen“
+kontakt.html
+OK   leere Nachricht: Hinweis; ohne Anschluss: „nichts gesendet“
+plaketten.html, archiv/symbolpaar.html, archiv/plaketten-v1.html
+OK   rendern ohne Fehler
+Konsole: keine CSP-Verstöße; einziger Fehler favicon.ico 404 (behoben: favicon.svg)
+
+server/test_server.py: 13 Tests OK

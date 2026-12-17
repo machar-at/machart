@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plaketten-Entwürfe</title>
+<meta name="claude:search" content="Vergleich von sechs Entwürfen für eine Plakette, die KI-Beteiligung zeigt: Viertelkreis, Ladeanzeige, Farbstufen, Piktogramme, reine Schrift und runder Stempel, jeweils an denselben vier Beispielen, mit Vor- und Nachteilen. Wie ein Gestaltungsboard zum Auswählen.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+.concept{border-top:1.5px solid var(--ink);padding:22px 0 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px}
+@media(max-width:760px){.concept{grid-template-columns:minmax(0,1fr)}}
+.concept h2{margin:0 0 6px}
+.concept p{margin:6px 0;max-width:52ch}
+.concept .pc{font-size:15px}
+.ex{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;background:#fff;padding:16px;border:1px solid var(--rule)}
+.ex svg{max-width:100%;height:auto;display:block}
+.multi{border:1.5px solid var(--ink);padding:clamp(16px,3vw,28px);margin-top:28px}
+.multi h2{margin-top:0}
+.multi h3{margin-top:16px}
+.mrow{border:0;padding:0 0 14px;margin:0}
+.mrow legend{padding-bottom:6px}
+.mrow .chips span{min-height:40px;padding:6px 10px;flex-direction:row;align-items:center;gap:8px}
+.mrow .chips input:checked+span{background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);font-weight:700}
+.msent{font-size:20px;font-weight:600;line-height:1.3;margin:0 0 6px}
+</style>
+</head>
+<body data-page="plaketten.html">
+<header class="band top" id="top"></header>
+
+<main class="band"><div class="wrap">
+  <h1>Plaketten-Entwürfe</h1>
+  <p class="lead">Sechs Konzepte an denselben vier Beispielen. Die Sprache oben stellt auch die Plaketten um. Auf der Startseite läuft zurzeit A.</p>
+  <section class="multi">
+    <h2>Neu: mehrere Bereiche statt eines Werts</h2>
+    <p class="lead">Vier Bereiche mit je vier Stufen. Probier es aus; die drei Plaketten rechts folgen der Auswahl.</p>
+    <div class="grid" style="margin-top:18px">
+      <form id="mf" autocomplete="off"></form>
+      <div>
+        <h3>Satz</h3>
+        <p class="msent" id="msent"></p>
+        <h3>J · Profil-Leiste mit Formen und Farben</h3>
+        <div class="row" style="margin-bottom:8px"><div class="seg" role="group" id="palSel"></div></div>
+        <div class="ex" id="bJ"></div>
+        <p class="small">Jeder Bereich hat Form und Farbe; je kräftiger die Farbe, desto mehr KI. Weiß heißt selbst.</p>
+        <h3>G · Profil-Leiste mit Viertelkreisen</h3><div class="ex" id="bG"></div>
+        <h3>H · Etikett</h3><div class="ex" id="bH"></div>
+        <h3>I · Eine Zeile</h3><div class="ex" id="bI"></div>
+        <p class="small">G: vier Kreise mit Beschriftung, für Webseiten und Bilder. H: wie eine Nährwerttabelle, für das Ende eines Texts oder ein Dokument. I: für Fußzeilen und Bildunterschriften. Wo nur ein Zeichen Platz hat, zeigt ein einzelner Kreis den höchsten Wert.</p>
+      </div>
+    </div>
+  </section>
+  <h2 style="margin-top:48px">Bisherige Entwürfe: ein Wert</h2>
+  <div id="list" style="margin-top:12px"></div>
+</div></main>
+
+<script src="app.js"></script>
+<script src="plaketten-v1.js"></script>
+</body>
+</html>

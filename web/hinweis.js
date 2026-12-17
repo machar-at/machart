@@ -1,0 +1,149 @@
+// Alte Links (Angabe auf der Hauptseite) auf die Erklärungsseite umlenken
+if (/^#v3-/.test(location.hash)) location.replace('zeige.html' + location.hash);
+
+// Hauptseite: Auswahl je Bereich, Satz, Plakette, QR, Kopieren, Zählen
+{
+const {CFG, showUrl, $, esc, store, L, lang, onLang, SUB_CAT, clean, sentence, extra, encode, decode, fieldOf, shapeIcon, badge} = KIH;
+
+// Beispiel: Idee besprochen, Schliff von KI, darunter Übersetzung. Eigene Sicht bewusst ohne Voreinstellung.
+let st = {c:[1,0,0,3], k:(1<<4), p:null};
+const link = () => st.p === null ? '' : showUrl(st);
+
+// QR: skalierbar für die Anzeige, mit fester Größe für das PNG (sonst raten Browser die Maße)
+function qrSvg(text, fixed){
+  if (!text || typeof qrcode !== 'function') return '';
+  const q = qrcode(0,'M'); q.addData(text); q.make();
+  // Ruhezone 4 Module (margin zählt in Pixeln): im PNG voll, auf der Seite die Hälfte plus Rahmen
+  return q.createSvgTag(fixed ? {cellSize:8, margin:32} : {cellSize:8, margin:16, scalable:true, title:text});
+}
+
+function pngBlob(svg){
+  return new Promise((res, rej)=>{
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'), k = 3;
+      c.width = (img.naturalWidth || 200) * k; c.height = (img.naturalHeight || 200) * k;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+      c.toBlob(b => b ? res(b) : rej(new Error('PNG-Erzeugung fehlgeschlagen')), 'image/png');
+    };
+    img.onerror = () => rej(new Error('SVG ließ sich nicht als Bild laden'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+const dataUrl = b => new Promise((res, rej)=>{ const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => rej(f.error); f.readAsDataURL(b); });
+
+let tt;
+function toast(t){ $('toast').textContent = t; clearTimeout(tt); tt = setTimeout(()=>$('toast').textContent='', 3000); }
+// Eingabefeld samt seiner Frage in die Mitte holen und fokussieren
+function focusField(e){
+  e.closest('fieldset').scrollIntoView({block:'center', behavior:'smooth'});
+  e.focus({preventScroll:true});
+}
+// Erst kopieren, wenn die eigene Sicht gewählt ist
+function needChoice(){
+  if (st.p !== null) return false;
+  toast(L().choose); focusField($('p0'));
+  return true;
+}
+// Ging das Kopieren nicht: Text markiert in einem Feld zeigen, damit man ihn selbst kopieren kann
+function showForCopy(text){
+  const b = $('copyBox'); b.hidden = false;
+  $('copyHint').textContent = L().copyShown;
+  const t = $('copyText'); t.value = text; t.focus(); t.select();
+}
+async function copyText(text, out){
+  if (needChoice() || !text) return;
+  $('copyBox').hidden = true;
+  try{ await navigator.clipboard.writeText(text); toast(L().copied); count(out); }
+  catch(e){ console.warn('Kopieren:', e); showForCopy(text); }
+}
+// Bild kopieren: PNG und zugleich HTML (verlinktes Bild mit Alternativtext und Tooltip).
+// Geht das nicht, wird das PNG als Datei gespeichert, nie still SVG-Code kopiert.
+async function copyImage(svg, out, withHtml){
+  if (needChoice()) return;
+  if (!svg){ toast(L().qrMissing); return; }
+  $('copyBox').hidden = true;
+  const png = pngBlob(svg);
+  try{
+    const items = {'image/png': png};
+    if (withHtml){
+      const alt = esc(sentence(st) + (extra(st) ? ' ' + extra(st) + '.' : ''));
+      items['text/html'] = png.then(dataUrl).then(u => new Blob([`<a href="${esc(link())}"><img src="${u}" width="404" height="62" alt="${alt}" title="${alt}"></a>`], {type:'text/html'}));
+    }
+    await navigator.clipboard.write([new ClipboardItem(items)]);
+    toast(L().copied); count(out);
+  }catch(e){
+    console.warn('Bild kopieren:', e);
+    try{
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await png); a.download = 'machart-' + out + '.png'; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+      toast(L().downloaded); count(out);
+    }catch(x){ console.warn('Bild speichern:', x); toast(L().fail); }
+  }
+}
+// Einbettcode: das SVG selbst; jedes Feld ist ein Link zur Erklärung und zeigt beim Drüberfahren seine Stufe
+const embed = () => badge(st, undefined, {href: link()});
+
+// Zählen: nur beim Kopieren, nur die Auswahl. Die Abmeldung gilt auch, wenn der Browser nichts speichern darf.
+function count(out){
+  if (!CFG.STATS_URL || $('noCount').checked || store('kih-nocount') === '1') return;
+  const t = clean(st);
+  const body = JSON.stringify({v:3, c:t.c, k:t.k, p:t.p, lang:lang(), out});
+  if (!navigator.sendBeacon || !navigator.sendBeacon(CFG.STATS_URL, new Blob([body], {type:'text/plain'}))) console.debug('Zählen nicht eingereiht');
+}
+
+function form(){
+  const l = L();
+  $('cats').innerHTML = l.cats.map((c,i)=>`<fieldset class="cat"><legend><b>${esc(c)}</b> <small>${esc(l.hints[i])}</small></legend>`+
+    `<div class="chips">${l.lv.map((v,j)=>`<label><input type="radio" name="c${i}" id="c${i}-${j}" value="${j}"${st.c[i]===j?' checked':''}><span>${shapeIcon(i,j)}${esc(v)}</span></label>`).join('')}</div>`+
+    (SUB_CAT.includes(i) ? `<div class="subs" id="subs${i}"${st.c[i]?'':' hidden'}><span class="small">${esc(l.subH)}</span><span class="chips">`+
+    SUB_CAT.map((cat,j)=>cat===i ? `<label><input type="checkbox" id="k${j}"${st.k>>j&1?' checked':''}><span>${esc(l.subs[j])}</span></label>` : '').join('')+
+    `</span></div>` : '') + `</fieldset>`).join('');
+  $('checked').innerHTML = [l.yes, l.partly].map((t,i)=>`<label><input type="radio" name="p" id="p${i}" value="${1-i}"${st.p===1-i?' checked':''}><span>${esc(t)}</span></label>`).join('');
+}
+function render(){
+  st.c.forEach((v,i)=>{ const e = $('subs'+i); if (e) e.hidden = !v; });
+  $('sentence').textContent = sentence(st);
+  $('extra').textContent = extra(st);
+  $('badge').innerHTML = badge(st, undefined, {href: '#form'});
+  const q = qrSvg(link());
+  $('qr').innerHTML = q;
+  $('qrNote').textContent = st.p !== null && !q ? L().qrMissing : '';
+  if (st.p !== null) store('kih3', JSON.stringify(clean(st)));
+}
+function read(){
+  st.c = [0,1,2,3].map(i=>+document.querySelector(`input[name=c${i}]:checked`).value);
+  st.k = SUB_CAT.reduce((m,_,j)=>m | ($('k'+j).checked ? 1<<j : 0), 0);
+  const pe = document.querySelector('input[name=p]:checked'); st.p = pe ? +pe.value : null;
+  render();
+}
+
+// Klick auf ein Feld der eigenen Plakette: zur passenden Frage springen (Feld 0, das Kürzel, hat keine)
+$('badge').addEventListener('click', e=>{
+  const a = e.target.closest('a'); if (!a) return;
+  e.preventDefault();
+  const f = fieldOf(a.getAttribute('href'));
+  if (f >= 1 && f <= 4) focusField($(`c${f-1}-${st.c[f-1]}`));
+  else if (f === 5) focusField($(st.p === null ? 'p0' : 'p' + (1 - st.p)));
+});
+
+// Start: zuletzt gewählte Bereiche; die eigene Sicht wird jedes Mal neu gewählt
+const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3')))); }catch(e){ return null; } })();
+if (saved) st = Object.assign(saved, {p:null});
+$('noCount').checked = store('kih-nocount') === '1';
+$('countPart').hidden = !CFG.STATS_URL;   // ohne Zähler nichts versprechen
+const more = () => { $('more').setAttribute('aria-label', L().nav[1]); $('cpQr').setAttribute('aria-label', L().cpQrA); };
+more(); onLang(more);
+form(); render();
+
+onLang(()=>{ form(); render(); });
+$('f').addEventListener('input', read);
+$('f').addEventListener('submit', e=>e.preventDefault());
+$('cpSentence').addEventListener('click', ()=>copyText(sentence(st), 'satz'));
+$('cpLink').addEventListener('click', ()=>copyText(link(), 'link'));
+$('cpBadge').addEventListener('click', ()=>copyImage(badge(st), 'plakette', true));
+$('cpEmbed').addEventListener('click', ()=>copyText(embed(), 'plakette'));
+$('cpQr').addEventListener('click', ()=>copyImage(qrSvg(link(), true), 'qr'));
+$('noCount').addEventListener('change', e=>store('kih-nocount', e.target.checked ? '1' : '0'));
+}

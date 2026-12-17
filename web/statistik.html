@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machart Statistik</title>
+<meta name="claude:search" content="Statistikseite des Werkzeugs Machart: schwarze Balken zeigen, welche KI-Stufe Menschen je Bereich (Idee, Recherche, Inhalt, Feinschliff) und welche Unterpunkte sie angeben, was sie kopieren, wie viele Hinweise je Woche entstehen und welche Angaben am häufigsten sind. Anonym gezählt, mit CSV zum Kopieren für Berichte.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+.weeks{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:12px;border-bottom:1.5px solid var(--ink)}
+.weeks b{flex:1;background:var(--ink);min-height:1px}
+.top5{list-style:none;padding:0;margin:12px 0 0;max-width:760px}
+.top5 li{display:grid;grid-template-columns:minmax(0,1fr) 3.5em;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.top5 .ball{width:20px;height:20px}
+.top5 em{font-style:normal;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body data-page="statistik.html">
+<header class="band top" id="top"></header>
+
+<main class="band"><div class="wrap">
+  <h1 data-t="sH">Was andere angeben</h1>
+  <p class="lead" id="note"></p>
+  <div class="bars" id="bars"></div>
+
+  <h2 data-t="sTop"></h2>
+  <ol class="top5" id="top5"></ol>
+
+  <h2 data-t="sWeeks"></h2>
+  <div class="weeks" id="weeks" aria-hidden="true"></div>
+  <p class="small" id="weeksNote"></p>
+
+  <div class="row" style="margin-top:24px"><button type="button" id="csv" data-t="csv"></button><span class="toast" id="toast" role="status"></span></div>
+  <div id="csvBox" hidden><textarea id="csvText" readonly rows="6" style="width:100%"></textarea></div>
+</div></main>
+
+<footer class="band"><div class="wrap">
+  <h2 data-t="sHow" style="margin-top:0"></h2>
+  <p data-t="sHowT"></p>
+</div></footer>
+
+<script src="app.js"></script>
+<script src="statistik.js"></script>
+</body>
+</html>
