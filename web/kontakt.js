@@ -1,16 +1,10 @@
 {
-const {CFG, $, L, lang, onLang} = KIH;
+const {CFG, $, L} = KIH;
 const started = Date.now();
-function legal(){ const de = lang() === 'de'; document.querySelector('[data-lang=de]').hidden = !de; document.querySelector('[data-lang=en]').hidden = de; }
-legal(); onLang(legal);
 // Ohne Anschluss (oder ohne Turnstile-Schlüssel): Formular und die Absätze darüber ausblenden, stattdessen ehrlich sagen
 const kontaktAn = !!(CFG.CONTACT_URL && CFG.TURNSTILE_SITEKEY);
 $('cf').hidden = !kontaktAn;
 $('cOffNote').hidden = kontaktAn;
-for (const [part, url] of [['stats', CFG.STATS_URL], ['contact', kontaktAn]]){
-  document.querySelectorAll(`[data-needs=${part}]`).forEach(e => e.hidden = !url);
-  document.querySelectorAll(`[data-off=${part}]`).forEach(e => e.hidden = !!url);
-}
 
 // Turnstile (Cloudflare) nur hier und nur mit Formular laden; das Token geht mit der Nachricht an den Server
 let token = '', tsKaputt = false, tsId = null;
@@ -22,7 +16,8 @@ function turnstileLaden(){
   sc.onload = () => {
     // language 'auto': Turnstile nimmt die Browsersprache (nicht jede unserer Sprachen kennt es als Kürzel)
     tsId = window.turnstile.render('#ts', {sitekey: CFG.TURNSTILE_SITEKEY, language: 'auto',
-      callback: t => { token = t; tsKaputt = false; $('cStatus').textContent = ''; }, 'expired-callback': () => { token = ''; }, 'error-callback': () => { token = ''; tsKaputt = true; $('cStatus').textContent = L().cTsFail; }});
+      // Nur Turnstile-eigene Meldungen löschen, nie „Danke …“ oder einen Fehler vom Server
+      callback: t => { token = t; const st = $('cStatus'); if (tsKaputt || st.textContent === L().cWait || st.textContent === L().cTsFail) st.textContent = ''; tsKaputt = false; }, 'expired-callback': () => { token = ''; }, 'error-callback': () => { token = ''; tsKaputt = true; $('cStatus').textContent = L().cTsFail; }});
   };
   sc.onerror = () => { tsKaputt = true; $('cStatus').textContent = L().cTsFail; };
   document.head.appendChild(sc);
@@ -37,6 +32,7 @@ $('cf').addEventListener('submit', async e=>{
   if (!msg){ $('cStatus').textContent = l.cEmpty; $('cMsg').focus(); return; }
   if ($('cMail').value.trim() && !$('cMail').checkValidity()){ $('cStatus').textContent = l.cMailBad; $('cMail').focus(); return; }
   if (!kontaktAn){ $('cStatus').textContent = l.cOff; return; }
+  if (!geladen){ geladen = true; turnstileLaden(); }   // z. B. Safari: Klick auf „Senden“ ohne vorherigen Fokus
   if (tsKaputt){ $('cStatus').textContent = l.cTsFail; return; }
   if (!token){ $('cStatus').textContent = l.cWait; return; }
   const knopf = $('cf').querySelector('button[type=submit]');

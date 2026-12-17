@@ -12,19 +12,22 @@ function bars(title, labels, vals, icons){
 }
 function kombi(k){ const r = /^([0-3]{4})-([01])$/.exec(k); return r ? {c:[...r[1]].map(Number), k:0, p:+r[2]} : null; }
 function draw(){
-  const l = L(), x = d || SAMPLE;
-  $('note').textContent = d ? l.live(x.n) : kaputt ? l.statsDown : l.sample;
-  $('csv').hidden = !d;   // CSV nur mit echten Zahlen
+  const l = L(), leer = d && d.n === 0;   // vor der ersten abgeschlossenen Woche
+  $('note').textContent = leer ? l.sEmpty : d ? l.live(d.n) : kaputt ? l.statsDown : l.sample;
+  $('csv').hidden = !d || leer;   // CSV nur mit echten Zahlen
   $('csvText').setAttribute('aria-label', l.csv);
+  // Beispielzahlen nur, wenn gar kein Zähler eingestellt ist; sonst lieber nichts als Erfundenes
+  const x = d || (CFG.STATS_JSON ? null : SAMPLE);
+  if (!x){ $('bars').innerHTML = ''; $('top5').innerHTML = ''; $('weeks').innerHTML = ''; $('weeksNote').textContent = ''; return; }
   const ord = l.subs.map((_,i)=>i).sort((p,q)=>x.k[q]-x.k[p]);
   $('bars').innerHTML = l.cats.map((c,i)=>bars(shapeIcon(i,3) + ' ' + esc(c), l.lv, x.c[i], [0,1,2,3].map(v=>shapeIcon(i,v)))).join('')
     + bars(esc(l.subH.replace(/[,:：].*$/,'')), ord.map(i=>l.subs[i]), ord.map(i=>x.k[i]), ord.map(i=>shapeIcon(SUB_CAT[i],2)))
     + bars(esc(l.respH), [l.resp[1], l.resp[0]], [x.p[1], x.p[0]], [respIcon(1), respIcon(0)])
     + bars(esc(l.sOut), l.outs, ['satz','link','plakette','qr'].map(k=>(x.out||{})[k]||0));
   $('top5').innerHTML = (x.kombi||[]).slice(0,5).map(([k,n])=>{ const s = kombi(k); return s ? `<li><span>${s.c.map((v,i)=>shapeIcon(i,v)).join('')} ${esc(sentence(s))}</span><em>${esc(n)}</em></li>` : ''; }).join('');
-  const weeks = w ? Object.values(w).slice(-26) : SAMPLE_WEEKS, max = Math.max(1, ...weeks);
+  const weeks = w ? Object.values(w).slice(-26) : d ? [] : SAMPLE_WEEKS, max = Math.max(1, ...weeks);
   $('weeks').innerHTML = weeks.map(v=>`<b style="height:${(v/max*100).toFixed(1)}%"></b>`).join('');
-  $('weeksNote').textContent = w ? '' : l.sample;
+  $('weeksNote').textContent = w || d ? '' : l.sample;
 }
 function csv(){
   const l = L(), x = d || SAMPLE, rows = [['feld','wert','anzahl']];

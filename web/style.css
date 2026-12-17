@@ -69,4 +69,4 @@ table.legend td{position:relative}
 table.legend tr.hl th,table.legend tr.hl td,p.hl{background:var(--hl)}
 #badge a{cursor:pointer}
 /* Handy: Logo und Menü in einer Zeile, Sprache und Hell/Dunkel darunter */
-@media(max-width:600px){.top{gap:4px 10px}nav{flex:1 1 auto}nav a{padding:10px 6px}.ctl{width:100%}}
+@media(max-width:600px){.top{gap:4px 10px}nav{order:2;width:100%;flex:1 1 100%;justify-content:space-between;gap:0}nav a{padding:10px 2px;font-size:15px}.ctl{order:3;width:100%}}

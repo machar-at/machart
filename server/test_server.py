@@ -14,6 +14,10 @@ _spec = importlib.util.spec_from_file_location("server", os.path.join(os.path.di
 server = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(server)
 
+# Originale sichern, bevor Http sie durch Attrappen ersetzt (Klassen laufen alphabetisch)
+ECHT_VERIFY, ECHT_PUSH = server.verify_turnstile, server.push
+VORWOCHE = lambda: server.week(datetime.date.today() - datetime.timedelta(weeks=1))
+
 GUT = {"v": 3, "c": [1, 0, 0, 3], "k": 16, "p": 1, "lang": "de", "out": "plakette"}
 
 
@@ -158,12 +162,71 @@ class Http(unittest.TestCase):
         self.assertEqual(self.post("/zaehle", GUT, origin="https://fremd.example"), 403)
         self.assertEqual(self.post("/zaehle", GUT, origin="null"), 403)
 
+    def stats_n(self):
+        with urllib.request.urlopen(self.url + "/stats.json") as r:
+            return json.load(r)["n"]
+
     def test_stats_zwischenspeicher(self):
-        with urllib.request.urlopen(self.url + "/stats.json") as r:
-            vorher = json.load(r)["n"]
-        self.post("/zaehle", GUT)
-        with urllib.request.urlopen(self.url + "/stats.json") as r:
-            self.assertEqual(json.load(r)["n"], vorher)  # erst nach STATS_CACHE neu
+        vorher = self.stats_n()
+        server.H.db.execute("INSERT INTO z VALUES (?, 'n', '', 7) ON CONFLICT(woche, feld, wert) DO UPDATE SET n = n + 7", (VORWOCHE(),))
+        self.assertEqual(self.stats_n(), vorher)  # Zwischenspeicher hält
+        server._stats_cache.clear()
+        self.assertEqual(self.stats_n(), vorher + 7)
+
+    def test_head(self):
+        req = urllib.request.Request(self.url + "/stats.json", method="HEAD")
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual((r.status, r.read()), (200, b""))
+
+
+class Turnstile(unittest.TestCase):
+    """verify_turnstile und push gegen eine Attrappe statt Cloudflare/ntfy."""
+
+    def setUp(self):
+        self.urlopen = urllib.request.urlopen
+        self.gesendet = []
+
+    def tearDown(self):
+        urllib.request.urlopen = self.urlopen
+
+    def antwort(self, wert):
+        class A:
+            def __enter__(s): return s
+            def __exit__(s, *a): pass
+            def read(s): return wert if isinstance(wert, bytes) else json.dumps(wert).encode()
+            def close(s): pass
+        def falsch(req, timeout=None):
+            self.gesendet.append(req.data)
+            if isinstance(wert, Exception):
+                raise wert
+            return A()
+        urllib.request.urlopen = falsch
+
+    def test_faelle(self):
+        fehler = lambda code: urllib.error.HTTPError("u", code, "x", {}, None)
+        faelle = [({"success": True, "hostname": "machart.example.org"}, True),
+                  ({"success": True}, True),
+                  ({"success": True, "hostname": "fremd.example"}, False),
+                  ({"success": False}, False),
+                  ({"success": False, "error-codes": ["internal-error"]}, None),
+                  (fehler(400), False), (fehler(503), None),
+                  (urllib.error.URLError("weg"), None), (b"kaputt", None), ({}, None)]
+        for wert, soll in faelle:
+            with self.subTest(wert=wert):
+                self.antwort(wert)
+                self.assertIs(ECHT_VERIFY("tok"), soll)
+
+    def test_push_gekuerzt(self):
+        alt = server.NTFY_URL
+        server.NTFY_URL = "http://ntfy.invalid/machart"
+        try:
+            self.antwort({})
+            ECHT_PUSH("A", "a@b.de", "ä" * 3000)
+            text = self.gesendet[0].decode()  # muss gültiges UTF-8 bleiben
+            self.assertLessEqual(len(self.gesendet[0]), 3500)
+            self.assertIn("gekürzt", text)
+        finally:
+            server.NTFY_URL = alt
 
 
 if __name__ == "__main__":

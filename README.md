@@ -13,3 +13,15 @@ Live: https://machart.example.org
 | `REVIEW-BACKLOG.md` | was für den Server-Dienst noch aussteht |
 
 Tests: `python3 server/test_server.py`. Schwesterprojekt: Fäden.
+
+## Lizenz
+
+- **Code** (`web/*.js`, `web/*.html`, `web/style.css`, `server/`, Skripte):
+  [GNU AGPL-3.0](LICENSE). Wer ihn ändert und als Dienst betreibt, muss die
+  Änderungen offenlegen.
+- **Plakette und Vokabular** (Gestaltung, Bereiche, Stufen, Symbole, Texte der
+  Seite): [CC BY 4.0](LICENSE-CC-BY-4.0). Frei nutzbar und nachbaubar mit
+  Namensnennung: „Machart (machart.example.org)“.
+- **Fremde Teile** behalten ihre Lizenz: QR-Bibliothek von Kazuhiko Arase (MIT,
+  `web/vendor/LICENSE`), Symbole von Lucide (ISC, `web/vendor/LICENSE-lucide`).
+- Der Name „Machart“ ist nicht mitlizenziert.

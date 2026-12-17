@@ -35,6 +35,7 @@ import threading
 import time
 import traceback
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -109,9 +110,15 @@ def verify_turnstile(token, remoteip=""):
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             antwort = json.loads(resp.read())
+        if "internal-error" in antwort.get("error-codes", []):  # Cloudflare: bitte erneut versuchen
+            fehler("Turnstile meldet internal-error, Nachricht ungeprüft angenommen")
+            return None
         # Ein Token, das für eine andere Seite gelöst wurde, zählt nicht
-        host = antwort.get("hostname")
-        return bool(antwort["success"]) and (not host or host == ORIGIN.split("://")[-1])
+        host, eigener = antwort.get("hostname"), urllib.parse.urlsplit(ORIGIN).hostname
+        if antwort["success"] and host and host != eigener:
+            fehler(f"Turnstile-Hostname {host!r} passt nicht zu {eigener!r}, als Bot gewertet")
+            return False
+        return bool(antwort["success"])
     except urllib.error.HTTPError as e:
         if e.code < 500:
             fehler(f"Turnstile lehnt ab (HTTP {e.code}), als Bot gewertet")
@@ -279,10 +286,13 @@ class H(BaseHTTPRequestHandler):
         # Antwortet nur; ist der Client schon weg, fängt Server.handle_error das ohne Meldung ab.
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def do_HEAD(self):  # für Prüfer wie vhosts-pruefen/Uptime: wie GET, ohne Rumpf
+        self.do_GET()
 
     def do_POST(self):
         grenze = MAX_BODY.get(self.path)
