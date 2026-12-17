@@ -52,6 +52,8 @@ class Speicher(unittest.TestCase):
     def test_zaehlen_und_summen(self):
         for _ in range(6):
             server.bump(self.db, GUT)
+        self.assertEqual(server.stats(self.db)["n"], 0)  # laufende Woche erst nach ihrem Ende
+        self.db.execute("UPDATE z SET woche = ?", (server.week(datetime.date.today() - datetime.timedelta(weeks=1)),))
         st = server.stats(self.db)
         self.assertEqual(st["n"], 6)
         self.assertEqual(st["c"][0], [0, 6, 0, 0])
@@ -62,6 +64,7 @@ class Speicher(unittest.TestCase):
     def test_kombi_erst_ab_fuenf(self):
         for _ in range(4):
             server.bump(self.db, GUT)
+        self.db.execute("UPDATE z SET woche = ?", (server.week(datetime.date.today() - datetime.timedelta(weeks=1)),))
         self.assertEqual(server.stats(self.db)["kombi"], [])
 
     def test_kontakt_loescht_alte(self):
@@ -88,6 +91,10 @@ class Speicher(unittest.TestCase):
 class Http(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        server.TURNSTILE_SECRET = "test"
+        cls.gepusht = []
+        server.verify_turnstile = lambda token, ip="": {"mensch": True, "bot": False, "ausfall": None}[token]
+        server.push = lambda *c: cls.gepusht.append(c)
         server.H.db = sqlite3.connect(":memory:", check_same_thread=False)
         server.setup(server.H.db)
         cls.httpd = server.Server(("127.0.0.1", 0), server.H)
@@ -98,9 +105,9 @@ class Http(unittest.TestCase):
     def tearDownClass(cls):
         cls.httpd.shutdown()
 
-    def post(self, pfad, daten):
+    def post(self, pfad, daten, origin=server.ORIGIN):
         body = daten if isinstance(daten, bytes) else json.dumps(daten).encode()
-        req = urllib.request.Request(self.url + pfad, data=body, method="POST")
+        req = urllib.request.Request(self.url + pfad, data=body, method="POST", headers={"Origin": origin} if origin else {})
         try:
             return urllib.request.urlopen(req).status
         except urllib.error.HTTPError as e:
@@ -120,6 +127,7 @@ class Http(unittest.TestCase):
         with urllib.request.urlopen(self.url + "/wochen.json") as r:
             w = json.load(r)
         self.assertEqual(len(w), 26)
+        self.assertNotIn(server.week(), w)  # laufende Woche fehlt
         self.assertEqual(list(w), sorted(w))
         self.assertTrue(all(type(v) is int for v in w.values()))
 
@@ -129,8 +137,33 @@ class Http(unittest.TestCase):
             self.assertIn("n", json.load(r))
 
     def test_kontakt(self):
-        self.assertEqual(self.post("/kontakt", {"name": "", "mail": "", "msg": "Hallo", "website": "", "sec": 4}), 204)
-        self.assertEqual(self.post("/kontakt", {"msg": "Bot", "website": "x", "sec": 4}), 400)
+        nachricht = {"name": "", "mail": "", "msg": "Hallo", "website": "", "sec": 4}
+        self.assertEqual(self.post("/kontakt", {**nachricht, "turnstile": "mensch"}), 204)
+        self.assertEqual(self.post("/kontakt", {**nachricht, "turnstile": "ausfall"}), 204)  # Cloudflare weg: trotzdem annehmen
+        self.assertEqual(self.post("/kontakt", {**nachricht, "turnstile": "bot"}), 400)
+        self.assertEqual(self.post("/kontakt", nachricht), 400)  # ohne Token
+        self.assertEqual(self.post("/kontakt", {"msg": "Bot", "website": "x", "sec": 4, "turnstile": "mensch"}), 400)
+        self.assertEqual(len([c for c in self.gepusht if c[2] == "Hallo"]), 2)
+
+    def test_ohne_secret_503(self):
+        server.TURNSTILE_SECRET = ""
+        try:
+            self.assertEqual(self.post("/kontakt", {"msg": "Hallo", "website": "", "sec": 4, "turnstile": "mensch"}), 503)
+            self.assertEqual(self.post("/zaehle", GUT), 204)  # Zähler läuft weiter
+        finally:
+            server.TURNSTILE_SECRET = "test"
+
+    def test_herkunft(self):
+        self.assertEqual(self.post("/zaehle", GUT, origin=None), 403)
+        self.assertEqual(self.post("/zaehle", GUT, origin="https://fremd.example"), 403)
+        self.assertEqual(self.post("/zaehle", GUT, origin="null"), 403)
+
+    def test_stats_zwischenspeicher(self):
+        with urllib.request.urlopen(self.url + "/stats.json") as r:
+            vorher = json.load(r)["n"]
+        self.post("/zaehle", GUT)
+        with urllib.request.urlopen(self.url + "/stats.json") as r:
+            self.assertEqual(json.load(r)["n"], vorher)  # erst nach STATS_CACHE neu
 
 
 if __name__ == "__main__":
