@@ -42,13 +42,22 @@ import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-OUTS = {"satz", "link", "plakette", "qr"}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # kern.py und schnittstelle.py liegen daneben
+try:  # nur API und MCP brauchen sie; fehlen oder klemmen die Bausteine, laufen Zähler, Kontakt und Löschfrist weiter
+    import schnittstelle  # noqa: E402
+    import mcp  # noqa: E402
+except Exception as e:  # noqa: BLE001
+    schnittstelle = mcp = None
+    print(f"<3>FEHLER API aus: schnittstelle/kern nicht ladbar ({e!r}) -- setup-server.sh machart", file=sys.stderr, flush=True)
+
+OUTS = {"satz", "link", "plakette", "qr"}  # mcp zählt server.mcp() selbst, nur als eigener Balken
 LANGS = {"de", "en", "fr", "it", "es", "pt", "nl", "pl"}
 KEEP_DAYS = 90
 MAX_PER_DAY = 50
 KINDS = 5  # Unterpunkte: Text, Bilder, Code, Ton, Übersetzung
 CATS = 4
-MAX_BODY = {"/zaehle": 512, "/kontakt": 16384}
+MAX_BODY = {"/zaehle": 512, "/kontakt": 16384, "/mcp": 16384}
+MCP_ALLOW = (("Allow", "POST, OPTIONS"),)  # GET und DELETE auf /mcp: kein Stream, keine Sitzung
 # Steuerzeichen außer Tab/Zeilenumbruch, Bidi-Steuerung und -Marken, unsichtbare Zeichen,
 # Zeilentrenner (täuschen die Anzeige im Terminal und in der ntfy-App) und einzelne
 # Ersatzzeichen (halbe Emoji aus JSON: sqlite kann sie nicht speichern).
@@ -298,7 +307,7 @@ def ueberlast_wegschreiben(db):
 # stats.json gibt sie nicht aus (nur die bekannten Felder), sie sind nur für den Betreiber.
 FEHLERGRUENDE = ("herkunft", "zu-gross", "kaputt", "zaehle-ungueltig", "kontakt-ungueltig",
                  "kontakt-bot", "kontakt-tageslimit", "kontakt-ohne-secret", "kontakt-db-fehler",
-                 "turnstile-ungeprueft", "push-fehlgeschlagen", "ueberlast", "unerwartet")
+                 "turnstile-ungeprueft", "push-fehlgeschlagen", "ueberlast", "unerwartet", "mcp-aus")
 
 
 def fehler_zaehlen(db, grund):
@@ -344,7 +353,7 @@ def stats(db, min_kombi=5):
         "k": [g("sub", i) for i in range(KINDS)],
         "p": [g("p", 0), g("p", 1)],
         "lang": {l: g("lang", l) for l in sorted(LANGS)},
-        "out": {o: g("out", o) for o in sorted(OUTS)},
+        "out": {o: g("out", o) for o in sorted(OUTS | {"mcp"})},
         "kombi": kombi,  # nur Kombinationen mit mindestens min_kombi Nennungen
         "seit": seit,
     }
@@ -402,11 +411,14 @@ class H(BaseHTTPRequestHandler):
     def fehler(self, text):
         print(f"FEHLER {self.command} {self.path}: {text}", file=sys.stderr, flush=True)
 
-    def send(self, code, body=b""):
+    def send(self, code, body=b"", ctype="application/json", koepfe=()):
         # Antwortet nur; ist der Client schon weg, fängt Server.handle_error das ohne Meldung ab.
+        # Cache-Control und Access-Control-Allow-Origin setzt nginx (map im vhost), nicht der Dienst.
         self.send_response(code)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
+        for k, v in koepfe:
+            self.send_header(k, v)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -419,6 +431,9 @@ class H(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_POST(self):
+        pfad = urllib.parse.urlsplit(self.path).path
+        if pfad == "/mcp":  # auch mit Query (manche Clients hängen eine an); vor der Herkunftsprüfung:
+            return self.mcp()  # MCP-Clients senden keinen oder einen fremden Origin
         grenze = MAX_BODY.get(self.path)
         if grenze is None:
             return self.send(404)
@@ -457,6 +472,42 @@ class H(BaseHTTPRequestHandler):
             fehler_zaehlen(self.db, "unerwartet")
             self.send(500)
 
+    def mcp(self):
+        laenge = self.headers.get("Content-Length", "")
+        n = int(laenge) if laenge.isdecimal() else 0
+        if not 0 < n <= MAX_BODY["/mcp"]:
+            return self.send(413 if n else 400)
+        roh = self.rfile.read(n)
+        if mcp is None:
+            fehler_zaehlen(self.db, "mcp-aus")
+            return self.send(503, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32603,"message":"temporarily unavailable"}}')
+        version = self.headers.get("MCP-Protocol-Version")  # fehlt er, gilt 2025-03-26 (Spezifikation)
+        if version is not None and version not in mcp.VERSIONEN:
+            return self.send(400, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"unsupported MCP-Protocol-Version"}}')
+        try:
+            code, obj, angabe = mcp.bearbeite(roh)
+        except Exception as e:  # nie ohne Antwort; Typ und Stelle ins Journal, keine Werte
+            stelle = traceback.extract_tb(e.__traceback__)[-1]
+            print(f"<3>FEHLER POST /mcp unerwartet: {type(e).__name__} in {os.path.basename(stelle.filename)}:{stelle.lineno}",
+                  file=sys.stderr, flush=True)
+            fehler_zaehlen(self.db, "unerwartet")
+            return self.send(500, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32603,"message":"internal error"}}')
+        # Zählen nur ohne Browser: nginx setzt X-Machart-Browser, wenn ein Origin kam (der selbst
+        # nicht ankommt). Sonst könnte jede Webseite über die Adressen ihrer Besucher zählen lassen.
+        # Nur der eigene Balken (out=mcp): Agenten rufen oft mehrmals je Werk auf, die
+        # Verteilungen und die Summe bleiben bei dem, was Menschen am Generator kopieren.
+        if angabe and not self.headers.get("X-Machart-Browser"):
+            try:
+                with lock, self.db:
+                    self.db.execute("INSERT INTO z VALUES (?,'out','mcp',1) ON CONFLICT(woche, feld, wert) DO UPDATE SET n = n + 1",
+                                    (week(),))
+            except sqlite3.Error as e:
+                self.fehler(e)
+        if obj is None:
+            return self.send(code)
+        # ASCII-Escapes: ein einzelnes Ersatzzeichen in id oder Methode bricht so nichts ab
+        self.send(code, json.dumps(obj).encode(), "application/json; charset=utf-8")
+
     def kontakt(self, d):
         c = contact_ok(d)
         token = d.get("turnstile") if isinstance(d, dict) else None
@@ -485,7 +536,32 @@ class H(BaseHTTPRequestHandler):
         finally:  # auch wenn der Client nicht mehr wartet: melden, sonst holt es nachmelden
             melde_stand(self.db, nid, push(*c))
 
+    def do_OPTIONS(self):  # CORS-Vorabfrage für API und MCP; Allow-Origin setzt nginx
+        if not self.path.startswith(("/api/v3", "/mcp")):
+            return self.send(404)
+        self.send(204, koepfe=(("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
+                               ("Access-Control-Allow-Headers", "content-type, mcp-protocol-version, mcp-session-id"),
+                               ("Access-Control-Max-Age", "86400")))
+
+    def do_DELETE(self):  # keine Sitzungen, also nichts zu beenden
+        if self.path != "/mcp":
+            return self.send(404)
+        self.send(405, koepfe=MCP_ALLOW)
+
     def do_GET(self):
+        teile = urllib.parse.urlsplit(self.path)
+        if teile.path == "/mcp":  # kein Server-Stream (Streamable HTTP ohne SSE)
+            return self.send(405, koepfe=MCP_ALLOW)
+        if teile.path == "/api/v3" or teile.path.startswith("/api/v3/"):
+            try:
+                if schnittstelle is None:
+                    code, obj = 503, {"error": "API temporarily unavailable"}
+                else:
+                    code, obj = schnittstelle.api(teile.path, teile.query)  # nur Rechnung, zählt nie
+            except Exception as e:  # nie ohne Antwort; Typ ins Journal, Pfad gekürzt (nicht die ganze Anfrage)
+                print(f"<3>FEHLER GET {teile.path[:100]}: api unerwartet: {type(e).__name__}", file=sys.stderr, flush=True)
+                code, obj = 500, {"error": "internal error"}
+            return self.send(code, json.dumps(obj).encode(), "application/json; charset=utf-8")
         try:
             if self.path == "/stats.json":
                 return self.send(200, cached_json("stats", stats, self.db))

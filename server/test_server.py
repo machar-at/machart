@@ -232,6 +232,196 @@ class Http(unittest.TestCase):
             self.assertEqual((r.status, r.read()), (200, b""))
 
 
+class Api(unittest.TestCase):
+    """GET /api/v3 (schnittstelle.py) über HTTP, gegen kern.py."""
+
+    @classmethod
+    def setUpClass(cls):
+        server.H.db = sqlite3.connect(":memory:", check_same_thread=False)
+        server.setup(server.H.db)
+        cls.httpd = server.Server(("127.0.0.1", 0), server.H)
+        cls.url = f"http://127.0.0.1:{cls.httpd.server_address[1]}"
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+
+    def get(self, pfad, methode="GET"):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(self.url + pfad, method=methode)) as r:
+                return r.status, json.loads(r.read() or b"null"), r.headers
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"null"), e.headers
+
+    def test_aus_feldern(self):
+        code, a, kopf = self.get("/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de")
+        self.assertEqual(code, 200)
+        self.assertEqual(a["code"], "v3-c0333-k1-p0")
+        self.assertEqual(a["link"], "https://machar.at/zeige.html#v3-c0333-k1-p0")
+        self.assertEqual(a["sentence"], "Recherche: von KI; Inhalt: von KI (Text); Schliff: von KI; Idee: selbst. Nicht von mir durchgesehen.")
+        self.assertEqual(a["svg"], server.schnittstelle.kern.plakette(((0, 3, 3, 3), 1, 0), "de"))
+        self.assertEqual(a["statement"], {"idea": 0, "research": 3, "content": 3, "polish": 3, "details": ["text"], "own_view": False})
+        self.assertNotIn("machar.at/p/", json.dumps(a))  # nichts zum Nachladen
+        self.assertIn("charset=utf-8", kopf["Content-Type"])
+
+    def test_aus_code_grosszuegig(self):
+        code, a, _ = self.get("/api/v3/V3-c0303-kFF-p1-f2?lang=en")  # groß, -f, überzählige Bits
+        self.assertEqual((code, a["code"]), (200, "v3-c0303-k10-p1"))
+        self.assertEqual(a["sentence"], "Research: by AI; Polish: by AI (translation); Idea, Content: myself. Reflects my own view.")
+
+    def test_ungueltig_erklaert(self):
+        for pfad, teil in [("/api/v3?idea=4&research=0&content=0&polish=0&own_view=false", "'idea'"),
+                           ("/api/v3?idea=0&research=0&content=0&polish=0", "own_view"),
+                           ("/api/v3?idea=0&research=0&content=0&polish=0&own_view=false&lang=xx", "'lang'"),
+                           ("/api/v3?idea=0&research=0&content=0&polish=0&own_view=false&details=video", "'details'"),
+                           ("/api/v3?idea=0&idea=1&research=0&content=0&polish=0&own_view=false", "twice"),
+                           ("/api/v3?idea=0&research=0&content=0&polish=0&own_view=false&titel=x", "unknown parameter"),
+                           ("/api/v3?idea=%C2%B2&research=0&content=0&polish=0&own_view=false", "'idea'"),
+                           ("/api/v3?idea=" + "1" * 5000 + "&research=0&content=0&polish=0&own_view=false", "'idea'"),
+                           ("/api/v3?idea=0&research=0&content=3&polish=0&own_view=false&details=text,text", "twice"),
+                           ("/api/v3/kaputt", "not a Machart code"),
+                           ("/api/v3/v3-c0000-k0-p0?idea=1", "unknown parameter")]:
+            with self.subTest(pfad=pfad):
+                code, a, _ = self.get(pfad)
+                self.assertEqual(code, 400)
+                self.assertIn(teil, a["error"])
+                self.assertEqual(a["help"], "https://machar.at/llms.txt")
+
+    def test_zaehlt_nie(self):
+        vorher = server.H.db.execute("SELECT COUNT(*) FROM z").fetchone()[0]
+        self.get("/api/v3/v3-c0333-k1-p0")
+        self.get("/api/v3?idea=9")
+        self.assertEqual(server.H.db.execute("SELECT COUNT(*) FROM z").fetchone()[0], vorher)
+
+    def test_options_und_head(self):
+        req = urllib.request.Request(self.url + "/api/v3", method="OPTIONS")
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(r.status, 204)
+            self.assertIn("GET", r.headers["Access-Control-Allow-Methods"])
+        with urllib.request.urlopen(urllib.request.Request(self.url + "/api/v3/v3-c0000-k0-p1", method="HEAD")) as r:
+            self.assertEqual((r.status, r.read()), (200, b""))
+
+
+class Mcp(unittest.TestCase):
+    """POST /mcp (mcp.py) über HTTP: Protokoll, Werkzeuge, Zählen."""
+
+    @classmethod
+    def setUpClass(cls):
+        server.H.db = sqlite3.connect(":memory:", check_same_thread=False)
+        server.setup(server.H.db)
+        cls.httpd = server.Server(("127.0.0.1", 0), server.H)
+        cls.url = f"http://127.0.0.1:{cls.httpd.server_address[1]}"
+        threading.Thread(target=cls.httpd.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+
+    def rpc(self, obj, methode="POST", origin="https://claude.ai"):
+        body = obj if isinstance(obj, bytes) else json.dumps(obj).encode()
+        req = urllib.request.Request(self.url + "/mcp", data=body if methode == "POST" else None, method=methode,
+                                     headers={"Content-Type": "application/json", "Origin": origin})
+        try:
+            with urllib.request.urlopen(req) as r:
+                roh = r.read()
+                return r.status, json.loads(roh) if roh else None
+        except urllib.error.HTTPError as e:
+            roh = e.read()
+            return e.code, json.loads(roh) if roh else None
+
+    def ruf(self, name, args, rid=7):
+        return self.rpc({"jsonrpc": "2.0", "id": rid, "method": "tools/call", "params": {"name": name, "arguments": args}})
+
+    def test_initialize_version_und_ehrlichkeit(self):
+        for gewuenscht, soll in [("2025-06-18", "2025-06-18"), ("2024-01-01", server.mcp.VERSIONEN[0])]:
+            code, a = self.rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                                "params": {"protocolVersion": gewuenscht, "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}})
+            self.assertEqual((code, a["result"]["protocolVersion"]), (200, soll))
+        self.assertIn("as honest as you can", a["result"]["instructions"])
+        self.assertIn("own_view true only if the person explicitly confirmed", a["result"]["instructions"])
+
+    def test_benachrichtigung_202(self):
+        self.assertEqual(self.rpc({"jsonrpc": "2.0", "method": "notifications/initialized"}), (202, None))
+
+    def test_werkzeuge(self):
+        code, a = self.rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        namen = [t["name"] for t in a["result"]["tools"]]
+        self.assertEqual(namen, ["machart_statement", "machart_explain"])
+        self.assertIn("own_view", a["result"]["tools"][0]["inputSchema"]["required"])
+
+    def test_angabe_und_zaehlen(self):
+        n = lambda feld, wert: (server.H.db.execute("SELECT SUM(n) FROM z WHERE feld = ? AND wert = ?", (feld, wert)).fetchone()[0] or 0)
+        vorher, kombi = n("out", "mcp"), n("kombi", "0333-0")
+        code, a = self.ruf("machart_statement", {"idea": 0, "research": 3, "content": 3, "polish": 3, "details": ["text"],
+                                                  "own_view": False, "lang": "de"})
+        self.assertIn("Markdown: [Machart:", a["result"]["content"][0]["text"])  # Text reicht auch ohne structuredContent
+        r = a["result"]
+        self.assertEqual((code, r["structuredContent"]["code"]), (200, "v3-c0333-k1-p0"))
+        self.assertFalse(r.get("isError"))
+        self.assertEqual(r["content"][1]["resource"]["mimeType"], "image/svg+xml")
+        self.assertEqual((n("out", "mcp"), n("kombi", "0333-0")), (vorher + 1, kombi))  # eigener Balken, nicht in kombi
+        self.ruf("machart_statement", {"idea": 0, "research": 3, "content": 3, "polish": 3, "own_view": False, "lang": "de", "count": False})
+        self.assertEqual(n("out", "mcp"), vorher + 1)  # count false zählt nicht
+
+    def test_ungueltig_als_werkzeugfehler(self):
+        L = {"lang": "de"}
+        for args, teil in [({"idea": 0, "research": 0, "content": 0, "polish": 0, **L}, "own_view"),
+                           ({"idea": 5, "research": 0, "content": 0, "polish": 0, "own_view": True, **L}, "'idea'"),
+                           ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": True, "werk": "x", **L}, "unknown argument"),
+                           ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": "ja", **L}, "own_view"),
+                           ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": True}, "'lang' is required"),
+                           ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": True, "count": "nein", **L}, "'count'")]:
+            with self.subTest(args=args):
+                code, a = self.ruf("machart_statement", args)
+                self.assertEqual(code, 200)
+                self.assertTrue(a["result"]["isError"])
+                self.assertIn(teil, a["result"]["content"][0]["text"])
+
+    def test_erklaeren(self):
+        code, a = self.ruf("machart_explain", {"code": "v3-c0003-k10-p1", "lang": "en"})
+        self.assertNotIn("svg", a["result"]["structuredContent"])  # nur lesen, keine fertige Plakette
+        self.assertEqual(a["result"]["structuredContent"]["sentence"],
+                         "Polish: by AI (translation); Idea, Research, Content: myself. Reflects my own view.")
+
+    def test_protokollfehler(self):
+        self.assertEqual(self.ruf("gibtsnicht", {})[1]["error"]["code"], -32602)
+        self.assertEqual(self.rpc({"jsonrpc": "2.0", "id": 3, "method": "prompts/list"})[1]["error"]["code"], -32601)
+        self.assertEqual(self.rpc([{"jsonrpc": "2.0", "id": 4, "method": "ping"}])[0], 400)
+        self.assertEqual(self.rpc(b"{kaputt")[1]["error"]["code"], -32700)
+        self.assertEqual(self.rpc({"jsonrpc": "2.0", "id": 5, "method": "ping"}, origin="https://irgendwo.example"), (200, {"jsonrpc": "2.0", "id": 5, "result": {}}))
+        self.assertEqual(self.rpc(None, methode="GET")[0], 405)
+        self.assertEqual(self.rpc(None, methode="DELETE")[0], 405)
+        # halbes Unicode-Zeichen in id und Methode: Antwort statt Abbruch
+        self.assertEqual(self.rpc(b'{"jsonrpc":"2.0","id":"\\ud800","method":"\\ud800"}')[1]["error"]["code"], -32601)
+
+    def test_versionskopf_und_browser(self):
+        def mit(kopf, wert):
+            req = urllib.request.Request(self.url + "/mcp", data=json.dumps({"jsonrpc": "2.0", "id": 9, "method": "ping"}).encode(),
+                                         method="POST", headers={"Content-Type": "application/json", kopf: wert})
+            try:
+                with urllib.request.urlopen(req) as r:
+                    return r.status
+            except urllib.error.HTTPError as e:
+                return e.code
+        self.assertEqual(mit("MCP-Protocol-Version", "2025-06-18"), 200)
+        self.assertEqual(mit("MCP-Protocol-Version", "1999-01-01"), 400)
+        n = lambda: server.H.db.execute("SELECT COALESCE(SUM(n),0) FROM z WHERE feld='out' AND wert='mcp'").fetchone()[0]
+        vorher = n()
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "machart_statement", "arguments":
+               {"idea": 0, "research": 0, "content": 3, "polish": 0, "own_view": False, "lang": "en"}}}).encode()
+        with urllib.request.urlopen(urllib.request.Request(self.url + "/mcp", data=body, method="POST",
+                                                           headers={"X-Machart-Browser": "1"})) as r:
+            self.assertEqual(r.status, 200)
+        self.assertEqual(n(), vorher)  # aus einem Browser: rechnet, zählt nicht
+
+    def test_ressource_lesen(self):
+        code, a = self.rpc({"jsonrpc": "2.0", "id": 8, "method": "resources/read", "params": {"uri": "machart://badge/de/v3-c0030-k1-p0.svg"}})
+        self.assertEqual(a["result"]["contents"][0]["text"], server.schnittstelle.kern.plakette(((0, 0, 3, 0), 1, 0), "de"))
+        code, a = self.rpc({"jsonrpc": "2.0", "id": 8, "method": "resources/read", "params": {"uri": "machart://badge/xx/v3-c0030-k1-p0.svg"}})
+        self.assertEqual(a["error"]["code"], -32002)
+
+
 class Turnstile(unittest.TestCase):
     """verify_turnstile und push gegen eine Attrappe statt Cloudflare/ntfy."""
 

@@ -60,6 +60,12 @@ Plain-text form, e.g. for footers, commit messages or alt text. Build it like th
   de: Schliff: von KI (Übersetzung); Idee, Recherche, Inhalt: selbst. Gibt meine eigene Sicht wieder.
   en: Polish: by AI (translation); Idea, Research, Content: myself. Reflects my own view.
 
+**If you prefer a tool**
+
+- MCP server: `https://machar.at/mcp` (Streamable HTTP, no sign-in). Tools `machart_statement` (create, same fields as the JSON schema) and `machart_explain` (explain a code). Add it in your agent's MCP settings.
+- JSON: `GET https://machar.at/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v3/<code>?lang=en`. Returns code, link, sentence, svg, markdown, html, meta tag and git trailer.
+- Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.
+
 **Where to put it**
 
 - Web page: a visible link, plus `<meta name="machart" content="<code>">` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code (inline SVG) or the SVG file from the generator and put it into the work; it loads nothing.
@@ -72,6 +78,8 @@ Plain-text form, e.g. for footers, commit messages or alt text. Build it like th
 
 - [Specification](https://machar.at/spec.html): the same rules for people, German and English, with a table of all words
 - [JSON schema](https://machar.at/schema/v3.json): a statement as an object (idea, research, content, polish, details, own_view)
+- [MCP server](https://machar.at/mcp): tools machart_statement and machart_explain (Streamable HTTP, no sign-in)
+- [JSON API](https://machar.at/api/v3/v3-c0333-k1-p0?lang=en): GET, explain a code or build one from parameters
 - [Explanation page](https://machar.at/zeige.html#v3-c0333-k1-p0): what readers see when they open a link
 
 ## Optional

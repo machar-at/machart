@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Baut server/machart_daten.json aus web/app.js und prüft server/kern.py dagegen.
+
+app.js läuft dafür in Chromium (Playwright): Nur dort misst badge() die
+Beschriftungen wirklich und entscheidet, welche gestaucht werden. Aus echten
+Plaketten werden die Bausteine geschnitten (Rahmen, Kürzelfeld, je Bereich und
+Stufe ein Feld, je eigener Sicht ein Feld, Trennstriche); kern.plakette() setzt
+sie nur zusammen. Danach vergleicht das Skript für ALLE kanonischen Angaben
+(10 976 je Sprache) Plakette und Satz aus Python mit badge()/sentence() im
+Browser, über SHA-256. Jede Abweichung bricht ab, nichts wird halb geschrieben.
+
+Aufruf: python3 -I werkzeuge/kern-bauen.py   (nach jeder Änderung an app.js;
+braucht python-playwright und /usr/bin/chromium)
+"""
+import functools
+import hashlib
+import http.server
+import importlib.util
+import json
+import os
+import re
+import sys
+import threading
+
+from playwright.sync_api import sync_playwright
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WEB = os.path.join(REPO, "web")
+ZIEL = os.path.join(REPO, "server", "machart_daten.json")
+SUB_CAT = (2, 2, 2, 2, 3)
+
+
+def stopp(text):
+    sys.exit("FEHLER " + text)
+
+
+def felder_von(svg):
+    """Die sechs Felder (<g>…</g>, nie verschachtelt) einer Plakette ohne Links."""
+    g = list(re.finditer(r"<g>.*?</g>", svg, re.S))
+    if len(g) != 6:
+        stopp(f"Plakette hat {len(g)} statt 6 Felder -- badge() hat sich geändert, dieses Skript anpassen")
+    return g
+
+
+def angaben():
+    """Alle kanonischen Angaben in fester Reihenfolge (Bits nur für Bereiche über 0)."""
+    for n in range(256):
+        c = (n >> 6 & 3, n >> 4 & 3, n >> 2 & 3, n & 3)
+        maske = sum(1 << j for j, cat in enumerate(SUB_CAT) if c[cat])
+        for k in range(32):
+            if k & ~maske:
+                continue
+            for p in (0, 1):
+                yield c, k, p
+
+
+def main():
+    class Still(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+    handler = functools.partial(Still, directory=WEB)
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    with open(os.path.join(WEB, "app.js"), "rb") as f:
+        app_sha = hashlib.sha256(f.read()).hexdigest()
+
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(executable_path="/usr/bin/chromium")
+        pg = b.new_page()
+        fehler = []
+        pg.on("pageerror", lambda e: fehler.append(str(e)))
+        pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/zeige.html")
+        pg.wait_for_function("window.KIH && KIH.badge && KIH.T")
+        if fehler:
+            stopp(f"app.js meldet Fehler: {fehler}")
+        T = pg.evaluate("()=>KIH.T")
+
+        def bad(c, k, p, lang):
+            return pg.evaluate("([s, l]) => KIH.badge(s, l)", [{"c": list(c), "k": k, "p": p}, lang])
+
+        daten = {"app_js_sha256": app_sha, "sprachen": {}}
+        for lang, w in T.items():
+            s0 = bad((0, 0, 0, 0), 0, 0, lang)
+            g = felder_von(s0)
+            vor = s0[:s0.index('aria-label="') + len('aria-label="')]
+            desc_ende = s0.index("</desc>") + len("</desc>")
+            f0 = g[0].group(0)
+            teil = {
+                "woerter": {k: w[k] for k in ("cats", "lv", "subs", "colon", "none", "ok", "notOk")},
+                "kopf": vor,
+                "rahmen": s0[desc_ende:g[0].start()],
+                "f0": f0[f0.index("</title>") + len("</title>"):-len("</g>")],
+                "linie1": s0[g[0].end():g[1].start()],
+                "linie5": s0[g[4].end():g[5].start()],
+                "felder": [[felder_von(bad(tuple(v if j == i else 0 for j in range(4)), 0, 0, lang))[i + 1].group(0)
+                            for v in range(4)] for i in range(4)],
+                "sicht": [felder_von(bad((0, 0, 0, 0), 0, p, lang))[5].group(0) for p in (0, 1)],
+            }
+            if not s0.endswith(g[5].group(0) + "</svg>"):
+                stopp("Plakette endet nicht mit dem Sichtfeld und </svg> -- Skript anpassen")
+            daten["sprachen"][lang] = teil
+
+        # Erst in eine Probedatei, damit ein Fehler unten nichts Halbes hinterlässt
+        probe = ZIEL + ".neu"
+        with open(probe, "w", encoding="utf-8") as f:
+            json.dump(daten, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+            f.write("\n")
+        spec = importlib.util.spec_from_file_location("kern", os.path.join(REPO, "server", "kern.py"))
+        kern = importlib.util.module_from_spec(spec)
+        os.environ["MACHART_DATEN"] = probe
+        spec.loader.exec_module(kern)
+
+        liste = list(angaben())
+        geprueft = 0
+        for lang in T:
+            # Im Browser: SHA-256 von badge() und sentence() für dieselben Angaben in derselben Reihenfolge
+            browser = pg.evaluate("""async ([liste, l]) => {
+                const hex = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))]
+                    .map(b => b.toString(16).padStart(2, '0')).join('');
+                const out = [];
+                for (const [c, k, p] of liste) { const s = {c, k, p};
+                    out.push([await hex(KIH.badge(s, l)), await hex(KIH.sentence(s, l)), KIH.encode(s)]); }
+                return out; }""", [[[list(c), k, p] for c, k, p in liste], lang])
+            for (c, k, p), (b_hex, s_hex, code) in zip(liste, browser):
+                st = (c, k, p)
+                if kern.encode(st) != code or kern.decode(code) != st:
+                    stopp(f"Code weicht ab: {code} / {kern.encode(st)} ({lang})")
+                if hashlib.sha256(kern.satz(st, lang).encode()).hexdigest() != s_hex:
+                    stopp(f"Satz weicht ab: {code} {lang}: {kern.satz(st, lang)!r}")
+                if hashlib.sha256(kern.plakette(st, lang).encode()).hexdigest() != b_hex:
+                    stopp(f"Plakette weicht ab: {code} {lang}")
+                geprueft += 1
+        b.close()
+    srv.shutdown()
+    os.replace(probe, ZIEL)
+    print(f"gebaut: server/machart_daten.json ({len(daten['sprachen'])} Sprachen); "
+          f"Plakette, Satz und Code an {geprueft} Angaben gegen den Browser geprüft")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,102 @@
+"""Schnittstellen für Programme und Agenten: JSON-API (GET /api/v3) und MCP (POST /mcp).
+
+Reine Funktionen ohne HTTP und ohne Datenbank; server.py verdrahtet sie. Die
+API rechnet nur und zählt nie (GET wird von Crawlern und Link-Vorschauen
+abgerufen). Schlüssel englisch wie web/schema/v3.json. Konzept:
+konzept-agenten.md. Fehlermeldungen sind englisch und sagen, was erlaubt
+ist: Agenten lernen aus ihnen.
+"""
+import urllib.parse
+
+import kern
+
+BEREICHE = ("idea", "research", "content", "polish")
+DETAILS = ("text", "images", "code", "audio", "translation")  # Bits 1, 2, 4, 8, 16
+HILFE = kern.SITE + "llms.txt"
+KEIN_CODE = "not a Machart code; expected v3-c<4 digits 0-3>-k<hex>-p<0|1>"
+
+
+class Ungueltig(ValueError):
+    """Eingabe passt nicht; die Meldung geht so an den Aufrufer."""
+
+
+def zustand(eingabe):
+    """Angabe aus einem Objekt nach dem JSON-Schema (Werte wie aus JSON oder Query-Text)."""
+    c = []
+    for b in BEREICHE:
+        v = eingabe.get(b)
+        if isinstance(v, str) and v in ("0", "1", "2", "3"):  # nicht isdigit(): „²“ und „٣“ zählen dort auch
+            v = int(v)
+        if type(v) is not int or not 0 <= v <= 3:
+            raise Ungueltig(f"'{b}' must be 0, 1, 2 or 3 (0 myself, 1 discussed with AI, 2 together with AI, 3 by AI)")
+        c.append(v)
+    roh = eingabe.get("details", [])
+    if isinstance(roh, str):
+        roh = [d for d in roh.split(",") if d]
+    if not isinstance(roh, list) or any(d not in DETAILS for d in roh):
+        raise Ungueltig(f"'details' must be a list of {', '.join(DETAILS)}")
+    if len(set(roh)) != len(roh):  # sonst ergäbe die Summe der Bits still einen anderen Unterpunkt
+        raise Ungueltig("'details' lists an item twice")
+    sicht = eingabe.get("own_view")
+    if isinstance(sicht, str):
+        sicht = {"true": True, "1": True, "false": False, "0": False}.get(sicht.lower())
+    if type(sicht) is not bool:
+        raise Ungueltig("'own_view' is required: true only if the person confirmed the work reflects their own view, "
+                        "otherwise false")
+    k = sum(1 << DETAILS.index(d) for d in roh)  # ohne Doppelte (oben geprüft) dasselbe wie ODER
+    return kern.clean(c, k, int(sicht))
+
+
+def sprache(lang):
+    lang = lang or "en"
+    if lang not in kern.SPRACHEN:
+        raise Ungueltig(f"'lang' must be one of {', '.join(kern.SPRACHEN)}")
+    return lang
+
+
+def antwort(st, lang):
+    """Alles, was man zum Einbinden braucht; nichts davon lädt etwas von machar.at nach."""
+    code, link, satz = kern.encode(st), kern.link(st), kern.satz(st, lang)
+    svg = kern.plakette(st, lang)
+    return {
+        "code": code,
+        "link": link,
+        "lang": lang,
+        "sentence": satz,
+        "statement": {**dict(zip(BEREICHE, st[0])),
+                      "details": [d for j, d in enumerate(DETAILS) if st[1] >> j & 1], "own_view": bool(st[2])},
+        "svg": svg,
+        "markdown": f"[Machart: {satz}]({link})",
+        "html": f'<a href="{kern.esc(link)}">{svg}</a>',
+        "meta": f'<meta name="machart" content="{code}">',
+        "git_trailer": f"Machart: {code}",
+        "http_header": f"Machart: {code}",
+        "note": "Put the svg into the work itself (file or inline); do not load anything from machar.at.",
+    }
+
+
+def api(pfad, query):
+    """(Status, Objekt) für GET /api/v3?… und GET /api/v3/<code>."""
+    try:
+        q = urllib.parse.parse_qs(query, keep_blank_values=True)
+        doppelt = [k for k, v in q.items() if len(v) > 1]
+        if doppelt:
+            raise Ungueltig(f"parameter given twice: {', '.join(doppelt)}")
+        q = {k: v[0] for k, v in q.items()}
+        if pfad == "/api/v3":
+            erlaubt = set(BEREICHE) | {"details", "own_view", "lang"}
+            fremd = sorted(set(q) - erlaubt)
+            if fremd:
+                raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: {', '.join(sorted(erlaubt))}")
+            return 200, antwort(zustand(q), sprache(q.get("lang")))
+        if pfad.startswith("/api/v3/"):
+            fremd = sorted(set(q) - {"lang"})
+            if fremd:
+                raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: lang")
+            st = kern.decode(urllib.parse.unquote(pfad[len("/api/v3/"):]))
+            if st is None:
+                raise Ungueltig(KEIN_CODE)
+            return 200, antwort(st, sprache(q.get("lang")))
+        return 404, {"error": "not found", "help": HILFE}
+    except Ungueltig as e:
+        return 400, {"error": str(e), "help": HILFE}
