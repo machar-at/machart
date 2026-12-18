@@ -45,7 +45,7 @@ https://machar.at/zeige.html#v3-c0333-k1-p0</pre>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
       <li>MCP-Server: <code>https://machar.at/mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code>. In den MCP-Einstellungen des Agenten eintragen.</li>
-      <li>JSON: <code>GET https://machar.at/api/v3?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET https://machar.at/api/v3/&lt;code&gt;?lang=de</code>. Liefert Code, Link, Satz, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
+      <li>JSON: <code>GET https://machar.at/api/v3?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET https://machar.at/api/v3/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
       <li>Beide rechnen nur. Sie nehmen keinen Freitext an und speichern nichts über das Werk; es gelten dieselben Regeln zur Ehrlichkeit.</li>
     </ul>
     <h2>Anweisung für Agenten zum Einfügen</h2>
@@ -74,7 +74,7 @@ https://machar.at/zeige.html#v3-c0333-k1-p0</pre>
     <h2>Prefer a tool?</h2>
     <ul>
       <li>MCP server: <code>https://machar.at/mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code>. Add it in your agent's MCP settings.</li>
-      <li>JSON: <code>GET https://machar.at/api/v3?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET https://machar.at/api/v3/&lt;code&gt;?lang=en</code>. Returns code, link, sentence, SVG, markdown, HTML, meta tag and git trailer.</li>
+      <li>JSON: <code>GET https://machar.at/api/v3?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET https://machar.at/api/v3/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, SVG, markdown, HTML, meta tag and git trailer.</li>
       <li>Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.</li>
     </ul>
     <h2>Instruction for agents, ready to paste</h2>

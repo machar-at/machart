@@ -107,6 +107,12 @@ def valid(d):
 
 def setup(db):
     db.execute("PRAGMA secure_delete = ON")  # gelöschte Nachrichten wirklich überschreiben
+    # WAL: eine Zählung kostet ein fsync statt mehrerer, und Lesende (Timer, Werkzeuge)
+    # warten nicht auf Schreibende. NORMAL reicht mit WAL: ein Absturz verliert höchstens
+    # die letzten Zählungen, nie die Datenbank. Gelöschtes kann bis zum Checkpoint in der
+    # -wal stehen: nach jedem Löschen deshalb wal_leeren().
+    db.execute("PRAGMA journal_mode = WAL")
+    db.execute("PRAGMA synchronous = NORMAL")
     db.execute("CREATE TABLE IF NOT EXISTS z (woche TEXT, feld TEXT, wert TEXT, n INTEGER, "
                "PRIMARY KEY (woche, feld, wert))")
     db.execute("CREATE TABLE IF NOT EXISTS nachricht (id INTEGER PRIMARY KEY, tag TEXT, name TEXT, mail TEXT, text TEXT)")
@@ -118,6 +124,18 @@ def setup(db):
     if "beansprucht" not in spalten:  # Zeitpunkt (Epoch) des letzten 0 -> 2
         db.execute("ALTER TABLE nachricht ADD COLUMN beansprucht INTEGER NOT NULL DEFAULT 0")
     db.commit()
+
+
+def wal_leeren(db):
+    """Alles aus der -wal in die Datenbank und die -wal auf 0 Byte: gelöschte Nachrichten
+    stehen danach nirgends mehr (secure_delete überschreibt sie in der Datenbank).
+    False, wenn ein anderer Leser (Dienst, Timer, Werkzeug) das verhinderte: dann bleibt
+    die -wal stehen, laut im Journal; der nächste Lauf versucht es wieder."""
+    with lock:
+        blockiert = db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+    if blockiert:
+        fehler("wal_checkpoint(TRUNCATE) blockiert -- gelöschte Nachrichten können noch in der -wal stehen")
+    return not blockiert
 
 
 def fehler(text):
@@ -166,7 +184,9 @@ def verify_turnstile(token, remoteip=""):
         fehler(f"Turnstile: Secret ungültig {codes} -- /etc/machart.env prüfen; Nachricht ungeprüft angenommen")
         return None
     if not antwort["success"]:
-        fehler(f"Turnstile lehnt das Token ab {codes}, als Bot gewertet")
+        # Ohne Priorität err: eine Bot-Flut soll das Journal nicht mit Fehlern füllen
+        # (gezählt wird sie als kontakt-bot); echte Störungen oben bleiben err.
+        print(f"Turnstile lehnt das Token ab {codes}, als Bot gewertet", file=sys.stderr, flush=True)
         return False
     # Ein Token, das für eine andere Seite gelöst wurde, zählt nicht
     host, eigene = antwort.get("hostname"), [urllib.parse.urlsplit(o).hostname for o in ORIGINS]
@@ -213,13 +233,16 @@ def contact_ok(d):
 
 
 def purge(db, today=None):
-    """Nachrichten älter als KEEP_DAYS löschen (höchstens einmal am Tag, außer beim Start)."""
+    """Nachrichten älter als KEEP_DAYS löschen (höchstens einmal am Tag, außer beim Start).
+    False, wenn die -wal danach nicht geleert werden konnte (wal_leeren)."""
     global _zuletzt_geloescht
     today = today or datetime.date.today()
     with lock, db:
         # <= : eine Nachricht vom Tag X ist am Tag X+90 weg ("spätestens nach 90 Tagen")
         db.execute("DELETE FROM nachricht WHERE tag <= ?", ((today - datetime.timedelta(days=KEEP_DAYS)).isoformat(),))
+    geleert = wal_leeren(db)
     _zuletzt_geloescht = today
+    return geleert
 
 
 def purge_daily(db):
@@ -635,7 +658,7 @@ def main():
     except sqlite3.OperationalError as e:
         sys.exit(f"FEHLER: {a.db} nicht zu öffnen ({e})")
     setup(H.db)
-    purge(H.db)
+    wal_ok = purge(H.db)
     if a.nachrichten:
         zeilen = H.db.execute("SELECT id, tag, name, mail, text, gemeldet = 1 FROM nachricht ORDER BY id").fetchall()
         for i, tag, name, mail, text, ok in zeilen:
@@ -662,6 +685,8 @@ def main():
                 zahlen_schreiben(H.db, a.zahlen)
             except (OSError, sqlite3.Error) as e:
                 meldungen.append(f"Zahlen nach {a.zahlen} nicht geschrieben ({e!r})")
+        if a.aufraeumen and not wal_ok:
+            meldungen.append("-wal nach dem Löschen nicht geleert (Leser blockierte), nächster Lauf versucht es wieder")
         if a.aufraeumen and (offen := offen_zahl(H.db)):
             meldungen.append(f"{offen} Nachricht(en) weiter nicht gemeldet (ntfy?) -- ssh server ... --nachrichten")
         if meldungen:
@@ -672,6 +697,8 @@ def main():
             weg = H.db.execute("DELETE FROM nachricht WHERE id = ?", (a.loeschen,)).rowcount
         if not weg:
             sys.exit(f"Keine Nachricht #{a.loeschen} gefunden")
+        if not wal_leeren(H.db):
+            sys.exit("FEHLER: gelöscht, aber die -wal ist noch nicht geleert (Dienst liest gerade?) -- gleich noch einmal --loeschen oder --aufraeumen")
         return
     if not (NTFY_URL and os.environ.get("NTFY_USER") and os.environ.get("NTFY_PASSWORT")):
         fehler("NTFY_URL/NTFY_USER/NTFY_PASSWORT fehlen (/etc/machart.env) -- keine Pushes, Nachrichten nur in der DB")

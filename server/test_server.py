@@ -271,6 +271,45 @@ class Http(unittest.TestCase):
             self.assertEqual(sorted(os.listdir(ordner)), ["stats.json", "wochen.json"])
 
 
+class Wal(unittest.TestCase):
+    """Gelöschte Nachrichten dürfen nicht in der -wal liegen bleiben (Versprechen: weg nach 90 Tagen)."""
+
+    def test_geloescht_nirgends_mehr(self):
+        with tempfile.TemporaryDirectory() as t:
+            pfad = os.path.join(t, "m.sqlite")
+            db = sqlite3.connect(pfad, check_same_thread=False)
+            server.setup(db)
+            self.assertEqual(db.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+            alt = (datetime.date.today() - datetime.timedelta(days=server.KEEP_DAYS + 1)).isoformat()
+            with db:
+                db.execute("INSERT INTO nachricht (tag, name, mail, text) VALUES (?, '', '', 'GEHEIMNIS-123')", (alt,))
+            server.purge(db)
+            self.assertEqual(os.path.getsize(pfad + "-wal"), 0)
+            for name in os.listdir(t):
+                with open(os.path.join(t, name), "rb") as f:
+                    self.assertNotIn(b"GEHEIMNIS-123", f.read(), name)
+            db.close()
+
+    def test_blockierter_checkpoint_laut(self):
+        # Ein zweiter Leser mitten in einer Lese-Transaktion hält die -wal fest: das darf nicht still bleiben
+        with tempfile.TemporaryDirectory() as t:
+            pfad = os.path.join(t, "m.sqlite")
+            db = sqlite3.connect(pfad, check_same_thread=False, timeout=0.1)
+            server.setup(db)
+            with db:
+                db.execute("INSERT INTO nachricht (tag, name, mail, text) VALUES ('2000-01-01', '', '', 'x')")
+            leser = sqlite3.connect(pfad, timeout=0.1, isolation_level=None)
+            leser.execute("BEGIN")
+            leser.execute("SELECT COUNT(*) FROM nachricht").fetchone()
+            with db:
+                db.execute("DELETE FROM nachricht")
+            self.assertFalse(server.wal_leeren(db))
+            leser.execute("COMMIT")
+            self.assertTrue(server.wal_leeren(db))
+            leser.close()
+            db.close()
+
+
 class Werkzeuge(unittest.TestCase):
     """server.py als Timer (--aufraeumen, --zahlen) über die Kommandozeile."""
 
@@ -360,6 +399,7 @@ class Api(unittest.TestCase):
             return e.code, json.loads(e.read() or b"null"), e.headers
 
     def test_aus_feldern(self):
+        # folgt der 301 auf /api/v3/<code>?lang=de
         code, a, kopf = self.get("/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de")
         self.assertEqual(code, 200)
         self.assertEqual(a["code"], "v3-c0333-k1-p0")
@@ -388,7 +428,13 @@ class Api(unittest.TestCase):
                            ("/api/v3/v3-c0303-k10-p1", "/api/v3/v3-c0303-k10-p1?lang=en"),
                            ("/api/v3/v3-c0303-k10-p1?lang=", "/api/v3/v3-c0303-k10-p1?lang=en"),
                            ("/api/v3/v3-c0303-k10-p1?lang=en&", "/api/v3/v3-c0303-k10-p1?lang=en"),
-                           ("/api/v3/v3-c0303-k10-p1?lang=e%6E", "/api/v3/v3-c0303-k10-p1?lang=en")]:
+                           ("/api/v3/v3-c0303-k10-p1?lang=e%6E", "/api/v3/v3-c0303-k10-p1?lang=en"),
+                           # Angabe aus Feldern: jede Reihenfolge und Schreibweise auf dieselbe URL
+                           ("/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de",
+                            "/api/v3/v3-c0333-k1-p0?lang=de"),
+                           ("/api/v3?own_view=FALSE&polish=3&content=3&research=3&idea=0&details=,text,&lang=de",
+                            "/api/v3/v3-c0333-k1-p0?lang=de"),
+                           ("/api/v3?idea=0&research=0&content=0&polish=0&own_view=1", "/api/v3/v3-c0000-k0-p1?lang=en")]:
             with self.subTest(pfad=pfad), self.assertRaises(urllib.error.HTTPError) as e:
                 oeffner.open(self.url + pfad)
             self.assertEqual((e.exception.code, e.exception.headers["Location"]), (301, ziel))

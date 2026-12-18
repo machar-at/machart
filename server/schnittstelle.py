@@ -75,6 +75,10 @@ def antwort(st, lang):
     }
 
 
+def umleitung(code, lang):
+    return 301, {"location": f"/api/v3/{code}?lang={lang}", "help": HILFE}
+
+
 def api(pfad, query):
     """(Status, Objekt) für GET /api/v3?… und GET /api/v3/<code>.
 
@@ -82,8 +86,10 @@ def api(pfad, query):
     %-Kodierung, Sprache weggelassen), aber gerechnet wird nur die kanonische URL
     /api/v3/<code>?lang=xx (Sprache immer ausgeschrieben, wie in llms.txt): alles
     andere bekommt 301 dorthin (Objekt mit "location"). nginx hält die URL roh als
-    Schlüssel; so liegt jede Angabe je Sprache nur einmal im Zwischenspeicher. Die
-    Form /api/v3?… bleibt offen für Varianten (Reihenfolge der Parameter)."""
+    Schlüssel; so liegt jede Angabe je Sprache nur einmal im Zwischenspeicher.
+    /api/v3?… (Angabe aus Feldern) wird nur geprüft und leitet immer per 301 auf
+    dieselbe kanonische URL: Reihenfolge und Schreibweise der Felder kosten so nur
+    eine kleine Umleitung, gerechnet und gespeichert wird die Antwort einmal."""
     try:
         q = urllib.parse.parse_qs(query, keep_blank_values=True)
         doppelt = [k for k, v in q.items() if len(v) > 1]
@@ -95,7 +101,7 @@ def api(pfad, query):
             fremd = sorted(set(q) - erlaubt)
             if fremd:
                 raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: {', '.join(sorted(erlaubt))}")
-            return 200, antwort(zustand(q), sprache(q.get("lang")))
+            return umleitung(kern.encode(zustand(q)), sprache(q.get("lang")))
         if pfad.startswith("/api/v3/"):
             fremd = sorted(set(q) - {"lang"})
             if fremd:
@@ -106,7 +112,7 @@ def api(pfad, query):
                 raise Ungueltig(KEIN_CODE)
             code, lang = kern.encode(st), sprache(q.get("lang"))
             if roh != code or query != f"lang={lang}":  # roh: wie nginx die URL sieht
-                return 301, {"location": f"/api/v3/{code}?lang={lang}", "help": HILFE}
+                return umleitung(code, lang)
             return 200, antwort(st, lang)
         return 404, {"error": "not found", "help": HILFE}
     except Ungueltig as e:

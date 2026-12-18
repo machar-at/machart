@@ -102,6 +102,7 @@ Wort-Aliase (acht Sprachen mal Synonyme wären Pflege und Mehrdeutigkeit); eine
 ### Stufe 2: JSON zum Abholen (zuerst)
 
     GET https://machar.at/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de
+                                                                (301 auf /api/v3/<code>?lang=de, seit 2026-12-18)
     GET https://machar.at/api/v3/v3-c0333-k1-p0?lang=en      (einen Code erklären)
 
 Antwort mit `code` (kanonisch), `link`, `sentence`, `markdown`, `html`, `meta`

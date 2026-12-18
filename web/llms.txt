@@ -63,7 +63,7 @@ Plain-text form, e.g. for footers, commit messages or alt text. Build it like th
 **If you prefer a tool**
 
 - MCP server: `https://machar.at/mcp` (Streamable HTTP, no sign-in). Tools `machart_statement` (create, same fields as the JSON schema) and `machart_explain` (explain a code). Add it in your agent's MCP settings.
-- JSON: `GET https://machar.at/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v3/<code>?lang=en`. Returns code, link, sentence, svg, markdown, html, meta tag and git trailer.
+- JSON: `GET https://machar.at/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v3/<code>?lang=en`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, svg, markdown, html, meta tag and git trailer.
 - Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.
 
 **Where to put it**
