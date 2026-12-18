@@ -14,116 +14,116 @@ const CFG = {
 
 // Übersetzungen. de und en geprüft; die übrigen sollten Muttersprachler gegenlesen.
 const T = {
-de:{asH:'Kopieren als',as:['Plakette','Satz','Link','Einbettcode','QR-Code','SVG-Datei'],pendH:'Noch offen:',pendT:'Erst dann lässt sich der Hinweis kopieren.',sEmpty:'Noch keine abgeschlossene Woche. Die Zahlen einer Woche erscheinen am Montag danach.',legalNav:'Rechtliches',cWait:'Einen Moment, die Prüfung gegen Bots läuft noch.',cTsFail:'Die Bot-Prüfung von Cloudflare ließ sich nicht laden (vielleicht ein Blocker). Ohne sie kann das Formular nicht senden.',agents:'Für KI-Agenten und Schnittstellen',copyShown:'Kopieren ging nicht – hier zum Markieren und Kopieren:',downloaded:'Bild als Datei gespeichert.',qrMissing:'Der QR-Code konnte nicht erzeugt werden.',cMailBad:'Bitte prüf die E-Mail-Adresse.',cLimit:'Heute sind schon sehr viele Nachrichten eingegangen. Bitte morgen noch einmal.',statsDown:'Die Zahlen sind gerade nicht abrufbar.',choose:'Bitte wähle noch, ob der Inhalt für dich spricht.',makeOwn:'Eigene Angabe erstellen',noData:'Dieser Link enthält keine gültige Angabe.',resp:['ungeprüft','meins'],respH:'Spricht für mich?',name:'Deutsch',colon:': ',
- ki:'KI',cats:['Idee','Recherche','Inhalt','Schliff'],hints:['Thema, Konzept, Aufbau','Fakten, Quellen, Vorlagen','der Text, das Bild, der Code oder der Ton selbst','Korrektur, Stil, Übersetzung'],lv:['selbst','mit KI besprochen','gemeinsam mit KI','von KI'],subs:['Text','Bilder','Code','Ton','Übersetzung'],q:'Wobei hat KI mitgewirkt?',subH:'genauer, freiwillig:',
+de:{asH:'Kopieren als',as:['Plakette','Satz','Link','Einbettcode','QR-Code','SVG-Datei'],pendH:'Noch offen:',pendT:'Erst dann lässt sich die Angabe kopieren.',sEmpty:'Noch keine abgeschlossene Woche. Die Zahlen einer Woche erscheinen am Montag danach.',legalNav:'Rechtliches',cWait:'Einen Moment, die Prüfung gegen Bots läuft noch.',cTsFail:'Die Bot-Prüfung von Cloudflare ließ sich nicht laden (vielleicht ein Blocker). Ohne sie kann das Formular nicht senden.',agents:'Für KI-Agenten und Schnittstellen',copyShown:'Kopieren ging nicht – hier zum Markieren und Kopieren:',downloaded:'Bild als Datei gespeichert.',qrMissing:'Der QR-Code konnte nicht erzeugt werden.',cMailBad:'Bitte prüf die E-Mail-Adresse.',cLimit:'Gerade kommen zu viele Nachrichten an. Bitte versuch es später noch einmal.',statsDown:'Die Zahlen sind gerade nicht abrufbar.',choose:'Bitte wähle noch, ob das Werk für dich spricht.',makeOwn:'Eigene Angabe erstellen',noData:'Dieser Link enthält keine gültige Angabe.',resp:['ungeprüft','meins'],respH:'Spricht für mich?',name:'Deutsch',colon:': ',
+ ki:'KI',cats:['Idee','Recherche','Inhalt','Schliff'],hints:['Thema, Konzept, Aufbau','Fakten, Quellen, Vorlagen','der eigentliche Text, das Bild, der Code oder der Ton','Korrektur, Stil, Übersetzung'],lv:['selbst','mit KI besprochen','gemeinsam mit KI','von KI'],subs:['Text','Bilder','Code','Ton','Übersetzung'],q:'Wobei hat KI mitgewirkt?',subH:'genauer, freiwillig:',
  yes:'Ja, spricht für mich',partly:'Nein, ungeprüft übernommen',ok:'Spricht für mich.',notOk:'Ungeprüft übernommen.',all:'Alles',none:'Ohne KI erstellt.',
  nav:['Statistik','Kontakt'],
- h1:'Wie viel KI steckt drin?',lead:'Der Hinweis ist eine Selbstauskunft: Er sagt, was du angibst, nicht was nachweisbar ist.',
- q3:'Spricht der Inhalt für dich?',
- copied:'Kopiert.',fail:'Kopieren ging nicht. Bitte markieren und kopieren.',
- checkHead:'Angabe der Person, die das veröffentlicht hat',checkNote:'Eine Selbstauskunft, nicht überprüft.',
+ h1:'Wie viel KI steckt drin?',lead:'Gib an, wobei KI an deinem Werk mitgewirkt hat, und kopier das als Plakette, Satz oder Link. Eine Selbstauskunft, kein Nachweis.',
+ q3:'Spricht das Werk für dich?',
+ copied:'Kopiert.',fail:'Das Bild ließ sich weder kopieren noch speichern.',
+ checkHead:'Angabe der Person, die das veröffentlicht hat',subsH:'Unterpunkte',zeigeT:'Angabe',checkNote:'Eine Selbstauskunft; keine Garantie.',
  
- sH:'Was andere angeben',sample:'Beispielzahlen, bis der Zähler läuft.',live:n=>`${n} Hinweise der letzten zwölf Monate, gezählt beim Kopieren.`,
- sOut:'Kopiert wurde',outs:['Satz','Link','Plakette','QR','Agenten (MCP)'],sWeeks:'Hinweise je Woche',sTop:'Häufigste Angaben',
- sHow:'So wird gezählt',sHowT:'Gezählt wird nur, wenn jemand einen Hinweis kopiert: die Stufe je Bereich, die Unterpunkte, ob der Inhalt für einen spricht, Sprache und was kopiert wurde. Kein Cookie, keine IP-Adresse, nur Wochensummen. Kombinationen erscheinen erst ab fünf Nennungen. Die Zahlen lassen sich fälschen; sie sind ein Stimmungsbild, keine Messung. Die laufende Woche erscheint erst nach ihrem Ende.',
+ sH:'Was andere angeben',sample:'Beispielzahlen, bis der Zähler läuft.',live:n=>`${n} Angaben der letzten zwölf Monate, gezählt beim Kopieren, Teilen und Speichern.`,
+ sOut:'Verwendet als',outs:['Satz','Link','Plakette','QR','Agenten (MCP)'],sWeeks:'Angaben je Woche',sTop:'Häufigste Angaben',
+ sHow:'So wird gezählt',sHowT:'Gezählt wird nur, wenn jemand eine Angabe kopiert, teilt oder speichert: die Stufe je Bereich, die Unterpunkte, ob das Werk für die Person spricht, die Sprache und die Form. Keine Cookies, keine IP-Adresse, nur Wochensummen. Wochen mit weniger als fünf Angaben fehlen in den Summen; Kombinationen erscheinen erst ab fünf Nennungen. Die Zahlen lassen sich fälschen; sie sind ein Stimmungsbild, keine Messung. Die laufende Woche erscheint erst nach ihrem Ende.',
  cH:'Kontakt',cLead:'Fragen, Fehler, Übersetzungen, Ideen: Schreib uns.',cName:'Name',cMail:'E-Mail',opt:'freiwillig',cMailH:'nur wenn du eine Antwort möchtest',cMsg:'Nachricht',cSend:'Senden',cSent:'Danke, deine Nachricht ist angekommen.',cSending:'Wird gesendet …',cFail:'Senden ging nicht. Bitte später noch einmal.',cOff:'Das Kontaktformular folgt in Kürze.',cEmpty:'Bitte schreib eine Nachricht.',
  legalH:'Datenschutz und Impressum'},
-en:{asH:'Copy as',as:['Badge','Sentence','Link','Embed code','QR code','SVG file'],pendH:'Still open:',pendT:'Only then can the note be copied.',sEmpty:'No completed week yet. A week’s figures appear on the following Monday.',legalNav:'Legal',cWait:'One moment, the bot check is still running.',cTsFail:'The Cloudflare bot check could not load (perhaps a blocker). Without it the form cannot send.',agents:'For AI agents and APIs',copyShown:'Copying failed – select and copy here:',downloaded:'Image saved as a file.',qrMissing:'The QR code could not be created.',cMailBad:'Please check the email address.',cLimit:'We have received a lot of messages today. Please try again tomorrow.',statsDown:'The figures are not available right now.',choose:'Please choose whether the content speaks for you.',makeOwn:'Create your own',noData:'This link contains no valid statement.',resp:['unchecked','mine'],respH:'Speaks for me?',name:'English',colon:': ',
- ki:'AI',cats:['Idea','Research','Content','Polish'],hints:['topic, concept, structure','facts, sources, references','the text, image, code or audio itself','proofreading, style, translation'],lv:['myself','discussed with AI','together with AI','by AI'],subs:['text','images','code','audio','translation'],q:'Where did AI play a part?',subH:'more precisely, optional:',
+en:{asH:'Copy as',as:['Badge','Sentence','Link','Embed code','QR code','SVG file'],pendH:'Still open:',pendT:'Only then can the statement be copied.',sEmpty:'No completed week yet. A week’s figures appear on the following Monday.',legalNav:'Legal',cWait:'One moment, the bot check is still running.',cTsFail:'The Cloudflare bot check could not load (perhaps a blocker). Without it the form cannot send.',agents:'For AI agents and APIs',copyShown:'Copying failed. Select and copy here:',downloaded:'Image saved as a file.',qrMissing:'The QR code could not be created.',cMailBad:'Please check the email address.',cLimit:'Too many messages right now. Please try again later.',statsDown:'The figures are not available right now.',choose:'Please choose whether the work speaks for you.',makeOwn:'Create your own',noData:'This link contains no valid statement.',resp:['unchecked','mine'],respH:'Speaks for me?',name:'English',colon:': ',
+ ki:'AI',cats:['Idea','Research','Content','Polish'],hints:['topic, concept, structure','facts, sources, references','the actual text, image, code or audio','proofreading, style, translation'],lv:['myself','discussed with AI','together with AI','by AI'],subs:['text','images','code','audio','translation'],q:'Where did AI play a part?',subH:'more precisely, optional:',
  yes:'Yes, it speaks for me',partly:'No, used unchecked',ok:'Speaks for me.',notOk:'Used unchecked.',all:'Everything',none:'Made without AI.',
  nav:['Statistics','Contact'],
- h1:'How much AI is in it?',lead:'The note is a self-declaration: it says what you state, not what can be proven.',
- q3:'Does the content speak for you?',
- copied:'Copied.',fail:'Copying failed. Please select and copy.',
- checkHead:'Statement by the person who published this',checkNote:'Self-declared, not verified.',
+ h1:'How much AI is in it?',lead:'State where AI was involved in your work and copy it as a badge, sentence or link. Self-declared, not proof.',
+ q3:'Does the work speak for you?',
+ copied:'Copied.',fail:'The image could not be copied or saved.',
+ checkHead:'Statement by the person who published this',subsH:'Details',zeigeT:'Statement',checkNote:'Self-declared; no guarantee.',
  
- sH:'What others state',sample:'Sample figures until the counter runs.',live:n=>`${n} notes in the last twelve months, counted when copied.`,
- sOut:'Copied',outs:['Sentence','Link','Badge','QR','Agents (MCP)'],sWeeks:'Notes per week',sTop:'Most common statements',
- sHow:'How we count',sHowT:'We count only when someone copies a note: the level per area, the details, whether the content speaks for them, language and what was copied. No cookie, no IP address, weekly totals only. Combinations appear only once named five times. The figures can be faked; they are a rough picture, not a measurement. The current week only appears once it has ended.',
- cH:'Contact',cLead:'Questions, bugs, translations, ideas: write to us.',cName:'Name',cMail:'Email',opt:'optional',cMailH:'only if you want a reply',cMsg:'Message',cSend:'Send',cSent:'Thank you, your message has arrived.',cSending:'Sending …',cFail:'Sending failed. Please try again later.',cOff:'The contact form is coming soon.',cEmpty:'Please write a message.',
+ sH:'What others state',sample:'Sample figures until the counter runs.',live:n=>`${n} statements in the last twelve months, counted when copied, shared or saved.`,
+ sOut:'Used as',outs:['Sentence','Link','Badge','QR','Agents (MCP)'],sWeeks:'Statements per week',sTop:'Most common statements',
+ sHow:'How we count',sHowT:'We count only when someone copies, shares or saves a statement: the level per area, the details, whether the work speaks for them, the language and the form. No cookies, no IP address, weekly totals only. Weeks with fewer than five statements are left out of the totals; combinations appear only once they occur five times. The figures can be faked; they are a rough picture, not a measurement. The current week only appears once it has ended.',
+ cH:'Contact',cLead:'Questions, bugs, translations, ideas: write to us.',cName:'Name',cMail:'Email',opt:'optional',cMailH:'only if you want a reply',cMsg:'Message',cSend:'Send',cSent:'Thanks, your message was received.',cSending:'Sending…',cFail:'Sending failed. Please try again later.',cOff:'The contact form is coming soon.',cEmpty:'Please write a message.',
  legalH:'Privacy and legal notice'},
-fr:{asH:'Copier comme',as:['Badge','Phrase','Lien','Code HTML','Code QR','Fichier SVG'],pendH:'Encore à faire :',pendT:'Ensuite seulement, la mention peut être copiée.',sEmpty:'Pas encore de semaine terminée. Les chiffres d’une semaine apparaissent le lundi suivant.',legalNav:'Mentions légales',cWait:'Un instant, la vérification anti-robots est en cours.',cTsFail:'La vérification anti-robots de Cloudflare n’a pas pu se charger (peut-être un bloqueur). Sans elle, le formulaire ne peut pas envoyer.',agents:'Pour agents IA et API',copyShown:'La copie a échoué – sélectionnez et copiez ici :',downloaded:'Image enregistrée comme fichier.',qrMissing:'Le code QR n’a pas pu être créé.',cMailBad:'Veuillez vérifier l’adresse e-mail.',cLimit:'Nous avons déjà reçu beaucoup de messages aujourd’hui. Réessayez demain.',statsDown:'Les chiffres ne sont pas disponibles pour le moment.',choose:'Veuillez indiquer si le contenu parle pour vous.',makeOwn:'Créer la vôtre',noData:'Ce lien ne contient pas de déclaration valide.',resp:['non vérifié','le mien'],respH:'Parle pour moi ?',name:'Français',colon:' : ',
- ki:'IA',cats:['Idée','Recherche','Contenu','Finition'],hints:['sujet, concept, plan','faits, sources, modèles','le texte, l’image, le code ou le son eux-mêmes','relecture, style, traduction'],lv:['moi-même','discuté avec l’IA','avec l’IA','par l’IA'],subs:['texte','images','code','son','traduction'],q:'Où l’IA a-t-elle contribué ?',subH:'plus précisément, facultatif :',
- yes:'Oui, il parle pour moi',partly:'Non, repris sans vérification',ok:'Parle pour moi.',notOk:'Repris sans vérification.',all:'Tout',none:'Réalisé sans IA.',
+fr:{asH:'Copier comme',as:['Badge','Phrase','Lien','Code HTML','Code QR','Fichier SVG'],pendH:'Encore à faire :',pendT:'Ensuite seulement, la déclaration peut être copiée.',sEmpty:'Pas encore de semaine terminée. Les chiffres d’une semaine apparaissent le lundi suivant.',legalNav:'Mentions légales',cWait:'Un instant, la vérification anti-robots est en cours.',cTsFail:'La vérification anti-robots de Cloudflare n’a pas pu se charger (peut-être un bloqueur). Sans elle, le formulaire ne peut pas envoyer.',agents:'Pour agents IA et API',copyShown:'La copie a échoué – sélectionnez et copiez ici :',downloaded:'Image enregistrée comme fichier.',qrMissing:'Le code QR n’a pas pu être créé.',cMailBad:'Veuillez vérifier l’adresse e-mail.',cLimit:'Trop de messages en ce moment. Réessayez plus tard.',statsDown:'Les chiffres ne sont pas disponibles pour le moment.',choose:'Veuillez indiquer si l’œuvre parle pour vous.',makeOwn:'Créer la vôtre',noData:'Ce lien ne contient pas de déclaration valide.',resp:['non vérifié','le mien'],respH:'Parle pour moi ?',name:'Français',colon:' : ',
+ ki:'IA',cats:['Idée','Recherche','Contenu','Finition'],hints:['sujet, concept, plan','faits, sources, modèles','le texte, l’image, le code ou le son proprement dits','relecture, style, traduction'],lv:['moi-même','discuté avec l’IA','avec l’IA','par l’IA'],subs:['texte','images','code','son','traduction'],q:'Où l’IA a-t-elle contribué ?',subH:'plus précisément, facultatif :',
+ yes:'Oui, elle parle pour moi',partly:'Non, reprise sans vérification',ok:'Parle pour moi.',notOk:'Repris sans vérification.',all:'Tout',none:'Réalisé sans IA.',
  nav:['Statistiques','Contact'],
- h1:'Combien d’IA y a-t-il dedans ?',lead:'La mention est une auto-déclaration : elle dit ce que vous indiquez, pas ce qui est prouvé.',
- q3:'Le contenu parle-t-il pour vous ?',
- copied:'Copié.',fail:'La copie a échoué. Sélectionnez et copiez.',
- checkHead:'Déclaration de la personne qui a publié ceci',checkNote:'Auto-déclaration, non vérifiée.',
+ h1:'Combien d’IA y a-t-il dedans ?',lead:'Indiquez où l’IA a participé à votre œuvre et copiez le résultat comme badge, phrase ou lien. Une auto-déclaration, pas une preuve.',
+ q3:'L’œuvre parle-t-elle pour vous ?',
+ copied:'Copié.',fail:'L’image n’a pu être ni copiée ni enregistrée.',
+ checkHead:'Déclaration de la personne qui a publié ceci',subsH:'Détails',zeigeT:'Déclaration',checkNote:'Une auto-déclaration ; aucune garantie.',
  
- sH:'Ce que déclarent les autres',sample:'Chiffres d’exemple en attendant le compteur.',live:n=>`${n} mentions sur les douze derniers mois, comptées à la copie.`,
- sOut:'Copié',outs:['Phrase','Lien','Badge','QR','Agents (MCP)'],sWeeks:'Mentions par semaine',sTop:'Déclarations les plus fréquentes',
- sHow:'Comment nous comptons',sHowT:'Nous comptons seulement quand quelqu’un copie une mention : le niveau par domaine, les détails, si le contenu parle pour la personne, langue et ce qui a été copié. Pas de cookie, pas d’adresse IP, seulement des totaux hebdomadaires. Les combinaisons n’apparaissent qu’à partir de cinq occurrences. Les chiffres peuvent être faussés ; ils donnent une tendance, pas une mesure. La semaine en cours n’apparaît qu’une fois terminée.',
+ sH:'Ce que déclarent les autres',sample:'Chiffres d’exemple en attendant le compteur.',live:n=>`${n} déclarations sur les douze derniers mois, comptées à la copie, au partage ou à l’enregistrement.`,
+ sOut:'Utilisé comme',outs:['Phrase','Lien','Badge','QR','Agents (MCP)'],sWeeks:'Déclarations par semaine',sTop:'Déclarations les plus fréquentes',
+ sHow:'Comment nous comptons',sHowT:'Nous comptons seulement quand quelqu’un copie, partage ou enregistre une déclaration : le niveau par domaine, les détails, si l’œuvre parle pour la personne, la langue et la forme. Pas de cookies, pas d’adresse IP, seulement des totaux hebdomadaires. Les semaines de moins de cinq déclarations ne comptent pas dans les totaux ; les combinaisons n’apparaissent qu’à partir de cinq occurrences. Les chiffres peuvent être faussés ; ils donnent une tendance, pas une mesure. La semaine en cours n’apparaît qu’une fois terminée.',
  cH:'Contact',cLead:'Questions, erreurs, traductions, idées : écrivez-nous.',cName:'Nom',cMail:'E-mail',opt:'facultatif',cMailH:'seulement si vous souhaitez une réponse',cMsg:'Message',cSend:'Envoyer',cSent:'Merci, votre message est bien arrivé.',cSending:'Envoi en cours …',cFail:'L’envoi a échoué. Réessayez plus tard.',cOff:'Le formulaire de contact arrive bientôt.',cEmpty:'Veuillez écrire un message.',
  legalH:'Confidentialité et mentions légales'},
-it:{asH:'Copia come',as:['Badge','Frase','Link','Codice HTML','Codice QR','File SVG'],pendH:'Ancora da fare:',pendT:'Solo allora la nota si può copiare.',sEmpty:'Nessuna settimana conclusa finora. I dati di una settimana compaiono il lunedì successivo.',legalNav:'Note legali',cWait:'Un momento, il controllo anti-bot è ancora in corso.',cTsFail:'Il controllo anti-bot di Cloudflare non si è caricato (forse un blocco). Senza, il modulo non può inviare.',agents:'Per agenti IA e API',copyShown:'Copia non riuscita – seleziona e copia qui:',downloaded:'Immagine salvata come file.',qrMissing:'Non è stato possibile creare il codice QR.',cMailBad:'Controlla l’indirizzo e-mail.',cLimit:'Oggi abbiamo già ricevuto molti messaggi. Riprova domani.',statsDown:'Le cifre non sono disponibili al momento.',choose:'Scegli se il contenuto parla per te.',makeOwn:'Crea la tua',noData:'Questo link non contiene una dichiarazione valida.',resp:['non verificato','mio'],respH:'Parla per me?',name:'Italiano',colon:': ',
- ki:'IA',cats:['Idea','Ricerca','Contenuto','Rifinitura'],hints:['tema, concetto, struttura','fatti, fonti, modelli','il testo, l’immagine, il codice o l’audio stessi','correzione, stile, traduzione'],lv:['da me','discusso con l’IA','insieme all’IA','dall’IA'],subs:['testo','immagini','codice','audio','traduzione'],q:'Dove ha contribuito l’IA?',subH:'più nel dettaglio, facoltativo:',
- yes:'Sì, parla per me',partly:'No, ripreso senza verifica',ok:'Parla per me.',notOk:'Ripreso senza verifica.',all:'Tutto',none:'Realizzato senza IA.',
+it:{asH:'Copia come',as:['Badge','Frase','Link','Codice HTML','Codice QR','File SVG'],pendH:'Ancora da fare:',pendT:'Solo allora la dichiarazione si può copiare.',sEmpty:'Nessuna settimana conclusa finora. I dati di una settimana compaiono il lunedì successivo.',legalNav:'Note legali',cWait:'Un momento, il controllo anti-bot è ancora in corso.',cTsFail:'Il controllo anti-bot di Cloudflare non si è caricato (forse un blocco). Senza, il modulo non può inviare.',agents:'Per agenti IA e API',copyShown:'Copia non riuscita – seleziona e copia qui:',downloaded:'Immagine salvata come file.',qrMissing:'Non è stato possibile creare il codice QR.',cMailBad:'Controlla l’indirizzo e-mail.',cLimit:'Troppi messaggi in questo momento. Riprova più tardi.',statsDown:'Le cifre non sono disponibili al momento.',choose:'Scegli se l’opera parla per te.',makeOwn:'Crea la tua',noData:'Questo link non contiene una dichiarazione valida.',resp:['non verificato','mio'],respH:'Parla per me?',name:'Italiano',colon:': ',
+ ki:'IA',cats:['Idea','Ricerca','Contenuto','Rifinitura'],hints:['tema, concetto, struttura','fatti, fonti, modelli','il vero e proprio testo, immagine, codice o audio','correzione, stile, traduzione'],lv:['da me','discusso con l’IA','insieme all’IA','dall’IA'],subs:['testo','immagini','codice','audio','traduzione'],q:'Dove ha contribuito l’IA?',subH:'più nel dettaglio, facoltativo:',
+ yes:'Sì, parla per me',partly:'No, ripresa senza verifica',ok:'Parla per me.',notOk:'Ripreso senza verifica.',all:'Tutto',none:'Realizzato senza IA.',
  nav:['Statistiche','Contatto'],
- h1:'Quanta IA c’è dentro?',lead:'La nota è un’autodichiarazione: dice ciò che dichiari, non ciò che è dimostrabile.',
- q3:'Il contenuto parla per te?',
- copied:'Copiato.',fail:'Copia non riuscita. Seleziona e copia.',
- checkHead:'Dichiarazione di chi ha pubblicato questo contenuto',checkNote:'Autodichiarazione, non verificata.',
+ h1:'Quanta IA c’è dentro?',lead:'Indica dove l’IA ha contribuito alla tua opera e copialo come badge, frase o link. Un’autodichiarazione, non una prova.',
+ q3:'L’opera parla per te?',
+ copied:'Copiato.',fail:'Non è stato possibile copiare né salvare l’immagine.',
+ checkHead:'Dichiarazione di chi ha pubblicato quest’opera',subsH:'Dettagli',zeigeT:'Dichiarazione',checkNote:'Un’autodichiarazione; nessuna garanzia.',
  
- sH:'Cosa dichiarano gli altri',sample:'Cifre di esempio finché il contatore non è attivo.',live:n=>`${n} note negli ultimi dodici mesi, contate alla copia.`,
- sOut:'Copiato',outs:['Frase','Link','Badge','QR','Agenti (MCP)'],sWeeks:'Note per settimana',sTop:'Dichiarazioni più frequenti',
- sHow:'Come contiamo',sHowT:'Contiamo solo quando qualcuno copia una nota: il livello per area, i dettagli, se il contenuto parla per la persona, lingua e cosa è stato copiato. Nessun cookie, nessun indirizzo IP, solo totali settimanali. Le combinazioni compaiono solo da cinque occorrenze. Le cifre si possono falsare; danno un’idea, non una misura. La settimana in corso compare solo quando è finita.',
+ sH:'Cosa dichiarano gli altri',sample:'Cifre di esempio finché il contatore non è attivo.',live:n=>`${n} dichiarazioni negli ultimi dodici mesi, contate quando copiate, condivise o salvate.`,
+ sOut:'Usato come',outs:['Frase','Link','Badge','QR','Agenti (MCP)'],sWeeks:'Dichiarazioni per settimana',sTop:'Dichiarazioni più frequenti',
+ sHow:'Come contiamo',sHowT:'Contiamo solo quando qualcuno copia, condivide o salva una dichiarazione: il livello per area, i dettagli, se l’opera parla per la persona, la lingua e la forma. Nessun cookie, nessun indirizzo IP, solo totali settimanali. Le settimane con meno di cinque dichiarazioni restano fuori dai totali; le combinazioni compaiono solo da cinque occorrenze. Le cifre si possono falsare; danno un’idea, non una misura. La settimana in corso compare solo quando è finita.',
  cH:'Contatto',cLead:'Domande, errori, traduzioni, idee: scrivici.',cName:'Nome',cMail:'E-mail',opt:'facoltativo',cMailH:'solo se desideri una risposta',cMsg:'Messaggio',cSend:'Invia',cSent:'Grazie, il tuo messaggio è arrivato.',cSending:'Invio in corso …',cFail:'Invio non riuscito. Riprova più tardi.',cOff:'Il modulo di contatto arriverà presto.',cEmpty:'Scrivi un messaggio.',
  legalH:'Privacy e note legali'},
-es:{asH:'Copiar como',as:['Insignia','Frase','Enlace','Código HTML','Código QR','Archivo SVG'],pendH:'Falta:',pendT:'Solo entonces se puede copiar la nota.',sEmpty:'Todavía no hay ninguna semana cerrada. Las cifras de una semana aparecen el lunes siguiente.',legalNav:'Aviso legal',cWait:'Un momento, la comprobación contra bots sigue en curso.',cTsFail:'La comprobación contra bots de Cloudflare no se pudo cargar (quizá un bloqueador). Sin ella el formulario no puede enviar.',agents:'Para agentes de IA y API',copyShown:'No se pudo copiar – selecciona y copia aquí:',downloaded:'Imagen guardada como archivo.',qrMissing:'No se pudo crear el código QR.',cMailBad:'Revisa la dirección de correo.',cLimit:'Hoy ya hemos recibido muchos mensajes. Inténtalo mañana.',statsDown:'Las cifras no están disponibles ahora.',choose:'Elige si el contenido habla por ti.',makeOwn:'Crea la tuya',noData:'Este enlace no contiene una declaración válida.',resp:['sin revisar','mío'],respH:'¿Habla por mí?',name:'Español',colon:': ',
- ki:'IA',cats:['Idea','Búsqueda','Contenido','Pulido'],hints:['tema, concepto, estructura','datos, fuentes, referencias','el texto, la imagen, el código o el audio en sí','corrección, estilo, traducción'],lv:['por mí','comentado con IA','junto con IA','por IA'],subs:['texto','imágenes','código','audio','traducción'],q:'¿Dónde participó la IA?',subH:'con más detalle, opcional:',
- yes:'Sí, habla por mí',partly:'No, usado sin revisar',ok:'Habla por mí.',notOk:'Usado sin revisar.',all:'Todo',none:'Hecho sin IA.',
+es:{asH:'Copiar como',as:['Insignia','Frase','Enlace','Código HTML','Código QR','Archivo SVG'],pendH:'Falta:',pendT:'Solo entonces se puede copiar la declaración.',sEmpty:'Todavía no hay ninguna semana cerrada. Las cifras de una semana aparecen el lunes siguiente.',legalNav:'Aviso legal',cWait:'Un momento, la comprobación contra bots sigue en curso.',cTsFail:'La comprobación contra bots de Cloudflare no se pudo cargar (quizá un bloqueador). Sin ella el formulario no puede enviar.',agents:'Para agentes de IA y API',copyShown:'No se pudo copiar – selecciona y copia aquí:',downloaded:'Imagen guardada como archivo.',qrMissing:'No se pudo crear el código QR.',cMailBad:'Revisa la dirección de correo.',cLimit:'Demasiados mensajes ahora mismo. Inténtalo más tarde.',statsDown:'Las cifras no están disponibles ahora.',choose:'Elige si la obra habla por ti.',makeOwn:'Crea la tuya',noData:'Este enlace no contiene una declaración válida.',resp:['sin revisar','mío'],respH:'¿Habla por mí?',name:'Español',colon:': ',
+ ki:'IA',cats:['Idea','Búsqueda','Contenido','Pulido'],hints:['tema, concepto, estructura','datos, fuentes, referencias','el texto, la imagen, el código o el audio propiamente dichos','corrección, estilo, traducción'],lv:['por mí','comentado con IA','junto con IA','por IA'],subs:['texto','imágenes','código','audio','traducción'],q:'¿Dónde participó la IA?',subH:'con más detalle, opcional:',
+ yes:'Sí, habla por mí',partly:'No, usada sin revisar',ok:'Habla por mí.',notOk:'Usado sin revisar.',all:'Todo',none:'Hecho sin IA.',
  nav:['Estadística','Contacto'],
- h1:'¿Cuánta IA hay dentro?',lead:'La nota es una autodeclaración: dice lo que indicas, no lo que se puede demostrar.',
- q3:'¿El contenido habla por ti?',
- copied:'Copiado.',fail:'No se pudo copiar. Selecciona y copia.',
- checkHead:'Declaración de quien publicó esto',checkNote:'Autodeclaración, no verificada.',
+ h1:'¿Cuánta IA hay dentro?',lead:'Indica dónde intervino la IA en tu obra y cópialo como insignia, frase o enlace. Una autodeclaración, no una prueba.',
+ q3:'¿La obra habla por ti?',
+ copied:'Copiado.',fail:'No se pudo copiar ni guardar la imagen.',
+ checkHead:'Declaración de quien publicó esto',subsH:'Detalles',zeigeT:'Declaración',checkNote:'Una autodeclaración; sin garantía.',
  
- sH:'Lo que indican otros',sample:'Cifras de ejemplo hasta que funcione el contador.',live:n=>`${n} notas de los últimos doce meses, contadas al copiar.`,
- sOut:'Copiado',outs:['Frase','Enlace','Insignia','QR','Agentes (MCP)'],sWeeks:'Notas por semana',sTop:'Indicaciones más frecuentes',
- sHow:'Cómo contamos',sHowT:'Solo contamos cuando alguien copia una nota: el nivel por área, los detalles, si el contenido habla por la persona, idioma y lo que se copió. Sin cookies, sin dirección IP, solo totales semanales. Las combinaciones aparecen solo a partir de cinco menciones. Las cifras se pueden falsear; dan una idea, no una medición. La semana en curso solo aparece cuando termina.',
+ sH:'Lo que indican otros',sample:'Cifras de ejemplo hasta que funcione el contador.',live:n=>`${n} declaraciones de los últimos doce meses, contadas al copiar, compartir o guardar.`,
+ sOut:'Usado como',outs:['Frase','Enlace','Insignia','QR','Agentes (MCP)'],sWeeks:'Declaraciones por semana',sTop:'Declaraciones más frecuentes',
+ sHow:'Cómo contamos',sHowT:'Solo contamos cuando alguien copia, comparte o guarda una declaración: el nivel por área, los detalles, si la obra habla por la persona, el idioma y la forma. Sin cookies, sin dirección IP, solo totales semanales. Las semanas con menos de cinco declaraciones quedan fuera de los totales; las combinaciones aparecen solo a partir de cinco menciones. Las cifras se pueden falsear; dan una idea, no una medición. La semana en curso solo aparece cuando termina.',
  cH:'Contacto',cLead:'Preguntas, errores, traducciones, ideas: escríbenos.',cName:'Nombre',cMail:'Correo',opt:'opcional',cMailH:'solo si quieres respuesta',cMsg:'Mensaje',cSend:'Enviar',cSent:'Gracias, tu mensaje ha llegado.',cSending:'Enviando …',cFail:'No se pudo enviar. Inténtalo más tarde.',cOff:'El formulario de contacto llegará pronto.',cEmpty:'Escribe un mensaje.',
  legalH:'Privacidad y aviso legal'},
-pt:{asH:'Copiar como',as:['Selo','Frase','Link','Código HTML','Código QR','Ficheiro SVG'],pendH:'Falta:',pendT:'Só então a nota pode ser copiada.',sEmpty:'Ainda não há nenhuma semana concluída. Os números de uma semana aparecem na segunda-feira seguinte.',legalNav:'Informação legal',cWait:'Um momento, a verificação contra bots ainda está a decorrer.',cTsFail:'A verificação contra bots da Cloudflare não carregou (talvez um bloqueador). Sem ela o formulário não pode enviar.',agents:'Para agentes de IA e APIs',copyShown:'Não foi possível copiar – selecione e copie aqui:',downloaded:'Imagem guardada como ficheiro.',qrMissing:'Não foi possível criar o código QR.',cMailBad:'Verifique o endereço de e-mail.',cLimit:'Hoje já recebemos muitas mensagens. Tente amanhã.',statsDown:'Os números não estão disponíveis de momento.',choose:'Escolha se o conteúdo fala em seu nome.',makeOwn:'Criar a sua',noData:'Este link não contém uma declaração válida.',resp:['não revisto','meu'],respH:'Fala por mim?',name:'Português',colon:': ',
- ki:'IA',cats:['Ideia','Pesquisa','Conteúdo','Acabamento'],hints:['tema, conceito, estrutura','factos, fontes, referências','o texto, a imagem, o código ou o áudio em si','revisão, estilo, tradução'],lv:['por mim','discutido com IA','em conjunto com IA','pela IA'],subs:['texto','imagens','código','áudio','tradução'],q:'Onde participou a IA?',subH:'com mais detalhe, opcional:',
- yes:'Sim, fala por mim',partly:'Não, usado sem revisão',ok:'Fala por mim.',notOk:'Usado sem revisão.',all:'Tudo',none:'Feito sem IA.',
+pt:{asH:'Copiar como',as:['Selo','Frase','Link','Código HTML','Código QR','Ficheiro SVG'],pendH:'Falta:',pendT:'Só então a declaração pode ser copiada.',sEmpty:'Ainda não há nenhuma semana concluída. Os números de uma semana aparecem na segunda-feira seguinte.',legalNav:'Informação legal',cWait:'Um momento, a verificação contra bots ainda está a decorrer.',cTsFail:'A verificação contra bots da Cloudflare não carregou (talvez um bloqueador). Sem ela o formulário não pode enviar.',agents:'Para agentes de IA e APIs',copyShown:'Não foi possível copiar – selecione e copie aqui:',downloaded:'Imagem guardada como ficheiro.',qrMissing:'Não foi possível criar o código QR.',cMailBad:'Verifique o endereço de e-mail.',cLimit:'Demasiadas mensagens neste momento. Tente mais tarde.',statsDown:'Os números não estão disponíveis de momento.',choose:'Escolha se a obra fala em seu nome.',makeOwn:'Criar a sua',noData:'Este link não contém uma declaração válida.',resp:['não revisto','meu'],respH:'Fala por mim?',name:'Português',colon:': ',
+ ki:'IA',cats:['Ideia','Pesquisa','Conteúdo','Acabamento'],hints:['tema, conceito, estrutura','factos, fontes, referências','o texto, a imagem, o código ou o áudio propriamente ditos','revisão, estilo, tradução'],lv:['por mim','discutido com IA','em conjunto com IA','pela IA'],subs:['texto','imagens','código','áudio','tradução'],q:'Onde participou a IA?',subH:'com mais detalhe, opcional:',
+ yes:'Sim, fala por mim',partly:'Não, usada sem revisão',ok:'Fala por mim.',notOk:'Usado sem revisão.',all:'Tudo',none:'Feito sem IA.',
  nav:['Estatística','Contacto'],
- h1:'Quanta IA tem aqui?',lead:'A nota é uma autodeclaração: diz o que indica, não o que se pode provar.',
- q3:'O conteúdo fala em seu nome?',
- copied:'Copiado.',fail:'Não foi possível copiar. Selecione e copie.',
- checkHead:'Declaração de quem publicou isto',checkNote:'Autodeclaração, não verificada.',
+ h1:'Quanta IA tem aqui?',lead:'Indique onde a IA participou na sua obra e copie como selo, frase ou link. Uma autodeclaração, não uma prova.',
+ q3:'A obra fala em seu nome?',
+ copied:'Copiado.',fail:'Não foi possível copiar nem guardar a imagem.',
+ checkHead:'Declaração de quem publicou isto',subsH:'Detalhes',zeigeT:'Declaração',checkNote:'Uma autodeclaração; sem garantia.',
  
- sH:'O que outros indicam',sample:'Números de exemplo até o contador funcionar.',live:n=>`${n} notas nos últimos doze meses, contadas ao copiar.`,
- sOut:'Copiado',outs:['Frase','Link','Selo','QR','Agentes (MCP)'],sWeeks:'Notas por semana',sTop:'Indicações mais frequentes',
- sHow:'Como contamos',sHowT:'Só contamos quando alguém copia uma nota: o nível por área, os detalhes, se o conteúdo fala pela pessoa, idioma e o que foi copiado. Sem cookies, sem endereço IP, apenas totais semanais. As combinações só aparecem a partir de cinco menções. Os números podem ser falseados; dão uma ideia, não uma medição. A semana em curso só aparece depois de terminar.',
+ sH:'O que outros indicam',sample:'Números de exemplo até o contador funcionar.',live:n=>`${n} declarações nos últimos doze meses, contadas ao copiar, partilhar ou guardar.`,
+ sOut:'Usado como',outs:['Frase','Link','Selo','QR','Agentes (MCP)'],sWeeks:'Declarações por semana',sTop:'Declarações mais frequentes',
+ sHow:'Como contamos',sHowT:'Só contamos quando alguém copia, partilha ou guarda uma declaração: o nível por área, os detalhes, se a obra fala pela pessoa, o idioma e a forma. Sem cookies, sem endereço IP, apenas totais semanais. As semanas com menos de cinco declarações ficam fora dos totais; as combinações só aparecem a partir de cinco menções. Os números podem ser falseados; dão uma ideia, não uma medição. A semana em curso só aparece depois de terminar.',
  cH:'Contacto',cLead:'Perguntas, erros, traduções, ideias: escreva-nos.',cName:'Nome',cMail:'E-mail',opt:'opcional',cMailH:'só se quiser resposta',cMsg:'Mensagem',cSend:'Enviar',cSent:'Obrigado, a sua mensagem chegou.',cSending:'A enviar …',cFail:'Não foi possível enviar. Tente mais tarde.',cOff:'O formulário de contacto chega em breve.',cEmpty:'Escreva uma mensagem.',
  legalH:'Privacidade e informação legal'},
-nl:{asH:'Kopiëren als',as:['Badge','Zin','Link','HTML-code','QR-code','SVG-bestand'],pendH:'Nog open:',pendT:'Pas dan kun je de vermelding kopiëren.',sEmpty:'Nog geen afgesloten week. De cijfers van een week verschijnen de maandag erna.',legalNav:'Juridisch',cWait:'Even geduld, de controle tegen bots loopt nog.',cTsFail:'De botcontrole van Cloudflare kon niet laden (misschien een blocker). Zonder kan het formulier niet versturen.',agents:'Voor AI-agents en API’s',copyShown:'Kopiëren lukte niet – selecteer en kopieer hier:',downloaded:'Afbeelding opgeslagen als bestand.',qrMissing:'De QR-code kon niet worden gemaakt.',cMailBad:'Controleer het e-mailadres.',cLimit:'Vandaag zijn er al veel berichten binnengekomen. Probeer het morgen opnieuw.',statsDown:'De cijfers zijn nu niet beschikbaar.',choose:'Kies of de inhoud voor jou spreekt.',makeOwn:'Maak je eigen',noData:'Deze link bevat geen geldige verklaring.',resp:['ongetoetst','van mij'],respH:'Spreekt voor mij?',name:'Nederlands',colon:': ',
- ki:'AI',cats:['Idee','Onderzoek','Inhoud','Afwerking'],hints:['onderwerp, concept, opbouw','feiten, bronnen, voorbeelden','de tekst, afbeelding, code of audio zelf','correctie, stijl, vertaling'],lv:['zelf','met AI besproken','samen met AI','door AI'],subs:['tekst','afbeeldingen','code','audio','vertaling'],q:'Waarbij heeft AI meegewerkt?',subH:'preciezer, optioneel:',
+nl:{asH:'Kopiëren als',as:['Badge','Zin','Link','HTML-code','QR-code','SVG-bestand'],pendH:'Nog open:',pendT:'Pas dan kun je de verklaring kopiëren.',sEmpty:'Nog geen afgesloten week. De cijfers van een week verschijnen de maandag erna.',legalNav:'Juridisch',cWait:'Even geduld, de controle tegen bots loopt nog.',cTsFail:'De botcontrole van Cloudflare kon niet laden (misschien een blocker). Zonder kan het formulier niet versturen.',agents:'Voor AI-agents en API’s',copyShown:'Kopiëren lukte niet – selecteer en kopieer hier:',downloaded:'Afbeelding opgeslagen als bestand.',qrMissing:'De QR-code kon niet worden gemaakt.',cMailBad:'Controleer het e-mailadres.',cLimit:'Er komen nu te veel berichten binnen. Probeer het later opnieuw.',statsDown:'De cijfers zijn nu niet beschikbaar.',choose:'Kies of het werk voor jou spreekt.',makeOwn:'Maak je eigen',noData:'Deze link bevat geen geldige verklaring.',resp:['ongetoetst','van mij'],respH:'Spreekt voor mij?',name:'Nederlands',colon:': ',
+ ki:'AI',cats:['Idee','Onderzoek','Inhoud','Afwerking'],hints:['onderwerp, concept, opbouw','feiten, bronnen, voorbeelden','de eigenlijke tekst, afbeelding, code of audio','correctie, stijl, vertaling'],lv:['zelf','met AI besproken','samen met AI','door AI'],subs:['tekst','afbeeldingen','code','audio','vertaling'],q:'Waarbij heeft AI meegewerkt?',subH:'preciezer, optioneel:',
  yes:'Ja, spreekt voor mij',partly:'Nee, ongetoetst overgenomen',ok:'Spreekt voor mij.',notOk:'Ongetoetst overgenomen.',all:'Alles',none:'Gemaakt zonder AI.',
  nav:['Statistiek','Contact'],
- h1:'Hoeveel AI zit erin?',lead:'De vermelding is een eigen verklaring: ze zegt wat jij aangeeft, niet wat aantoonbaar is.',
- q3:'Spreekt de inhoud voor jou?',
- copied:'Gekopieerd.',fail:'Kopiëren lukte niet. Selecteer en kopieer.',
- checkHead:'Verklaring van wie dit heeft gepubliceerd',checkNote:'Eigen verklaring, niet gecontroleerd.',
+ h1:'Hoeveel AI zit erin?',lead:'Geef aan waar AI aan je werk heeft meegewerkt en kopieer dat als badge, zin of link. Een eigen verklaring, geen bewijs.',
+ q3:'Spreekt het werk voor jou?',
+ copied:'Gekopieerd.',fail:'De afbeelding kon niet worden gekopieerd of opgeslagen.',
+ checkHead:'Verklaring van wie dit heeft gepubliceerd',subsH:'Details',zeigeT:'Verklaring',checkNote:'Een eigen verklaring; geen garantie.',
  
- sH:'Wat anderen aangeven',sample:'Voorbeeldcijfers tot de teller draait.',live:n=>`${n} vermeldingen in de laatste twaalf maanden, geteld bij het kopiëren.`,
- sOut:'Gekopieerd',outs:['Zin','Link','Badge','QR','Agents (MCP)'],sWeeks:'Vermeldingen per week',sTop:'Meest gekozen',
- sHow:'Zo tellen we',sHowT:'We tellen alleen als iemand een vermelding kopieert: het niveau per gebied, de details, of de inhoud voor iemand spreekt, taal en wat er gekopieerd is. Geen cookie, geen IP-adres, alleen weektotalen. Combinaties verschijnen pas vanaf vijf keer. De cijfers zijn te vervalsen; ze geven een indruk, geen meting. De lopende week verschijnt pas als die voorbij is.',
+ sH:'Wat anderen aangeven',sample:'Voorbeeldcijfers tot de teller draait.',live:n=>`${n} verklaringen in de laatste twaalf maanden, geteld bij kopiëren, delen of opslaan.`,
+ sOut:'Gebruikt als',outs:['Zin','Link','Badge','QR','Agents (MCP)'],sWeeks:'Verklaringen per week',sTop:'Meest gekozen',
+ sHow:'Zo tellen we',sHowT:'We tellen alleen als iemand een verklaring kopieert, deelt of opslaat: het niveau per gebied, de details, of het werk voor iemand spreekt, de taal en de vorm. Geen cookies, geen IP-adres, alleen weektotalen. Weken met minder dan vijf verklaringen tellen niet mee in de totalen; combinaties verschijnen pas vanaf vijf keer. De cijfers zijn te vervalsen; ze geven een indruk, geen meting. De lopende week verschijnt pas als die voorbij is.',
  cH:'Contact',cLead:'Vragen, fouten, vertalingen, ideeën: schrijf ons.',cName:'Naam',cMail:'E-mail',opt:'optioneel',cMailH:'alleen als je antwoord wilt',cMsg:'Bericht',cSend:'Versturen',cSent:'Dank je, je bericht is aangekomen.',cSending:'Wordt verzonden …',cFail:'Versturen lukte niet. Probeer het later opnieuw.',cOff:'Het contactformulier komt binnenkort.',cEmpty:'Schrijf een bericht.',
  legalH:'Privacy en colofon'},
-pl:{asH:'Kopiuj jako',as:['Plakietka','Zdanie','Link','Kod HTML','Kod QR','Plik SVG'],pendH:'Brakuje jeszcze:',pendT:'Dopiero wtedy można skopiować informację.',sEmpty:'Nie ma jeszcze zakończonego tygodnia. Liczby z tygodnia pojawiają się w następny poniedziałek.',legalNav:'Informacje prawne',cWait:'Chwileczkę, trwa jeszcze sprawdzanie przeciw botom.',cTsFail:'Nie udało się załadować sprawdzania Cloudflare (może bloker). Bez niego formularz nie może wysłać.',agents:'Dla agentów AI i API',copyShown:'Nie udało się skopiować – zaznacz i skopiuj tutaj:',downloaded:'Obraz zapisano jako plik.',qrMissing:'Nie udało się utworzyć kodu QR.',cMailBad:'Sprawdź adres e-mail.',cLimit:'Dziś dotarło już wiele wiadomości. Spróbuj jutro.',statsDown:'Liczby są teraz niedostępne.',choose:'Wybierz, czy treść mówi za ciebie.',makeOwn:'Utwórz własną',noData:'Ten link nie zawiera prawidłowej deklaracji.',resp:['bez kontroli','moje'],respH:'Mówi za mnie?',name:'Polski',colon:': ',
- ki:'AI',cats:['Pomysł','Źródła','Treść','Szlif'],hints:['temat, koncepcja, struktura','fakty, źródła, wzorce','sam tekst, obraz, kod lub dźwięk','korekta, styl, tłumaczenie'],lv:['samodzielnie','omówione z AI','razem z AI','przez AI'],subs:['tekst','obrazy','kod','dźwięk','tłumaczenie'],q:'Gdzie AI miała udział?',subH:'dokładniej, opcjonalnie:',
+pl:{asH:'Kopiuj jako',as:['Plakietka','Zdanie','Link','Kod HTML','Kod QR','Plik SVG'],pendH:'Brakuje jeszcze:',pendT:'Dopiero wtedy można skopiować deklarację.',sEmpty:'Nie ma jeszcze zakończonego tygodnia. Liczby z tygodnia pojawiają się w następny poniedziałek.',legalNav:'Informacje prawne',cWait:'Chwileczkę, trwa jeszcze sprawdzanie przeciw botom.',cTsFail:'Nie udało się załadować sprawdzania Cloudflare (może bloker). Bez niego formularz nie może wysłać.',agents:'Dla agentów AI i API',copyShown:'Nie udało się skopiować – zaznacz i skopiuj tutaj:',downloaded:'Obraz zapisano jako plik.',qrMissing:'Nie udało się utworzyć kodu QR.',cMailBad:'Sprawdź adres e-mail.',cLimit:'Za dużo wiadomości w tej chwili. Spróbuj później.',statsDown:'Liczby są teraz niedostępne.',choose:'Wybierz, czy dzieło mówi za ciebie.',makeOwn:'Utwórz własną',noData:'Ten link nie zawiera prawidłowej deklaracji.',resp:['bez kontroli','moje'],respH:'Mówi za mnie?',name:'Polski',colon:': ',
+ ki:'AI',cats:['Pomysł','Źródła','Treść','Szlif'],hints:['temat, koncepcja, struktura','fakty, źródła, wzorce','właściwy tekst, obraz, kod lub dźwięk','korekta, styl, tłumaczenie'],lv:['samodzielnie','omówione z AI','razem z AI','przez AI'],subs:['tekst','obrazy','kod','dźwięk','tłumaczenie'],q:'Gdzie AI miała udział?',subH:'dokładniej, opcjonalnie:',
  yes:'Tak, mówi za mnie',partly:'Nie, przejęte bez kontroli',ok:'Mówi za mnie.',notOk:'Przejęte bez kontroli.',all:'Wszystko',none:'Stworzone bez AI.',
  nav:['Statystyka','Kontakt'],
- h1:'Ile jest w tym AI?',lead:'Informacja to deklaracja własna: mówi, co podajesz, a nie co da się udowodnić.',
- q3:'Czy treść mówi za ciebie?',
- copied:'Skopiowano.',fail:'Nie udało się skopiować. Zaznacz i skopiuj.',
- checkHead:'Deklaracja osoby, która to opublikowała',checkNote:'Deklaracja własna, niesprawdzona.',
+ h1:'Ile jest w tym AI?',lead:'Podaj, w czym AI pomogła przy twoim dziele, i skopiuj to jako plakietkę, zdanie lub link. Deklaracja własna, nie dowód.',
+ q3:'Czy dzieło mówi za ciebie?',
+ copied:'Skopiowano.',fail:'Nie udało się skopiować ani zapisać obrazu.',
+ checkHead:'Deklaracja osoby, która to opublikowała',subsH:'Szczegóły',zeigeT:'Deklaracja',checkNote:'Deklaracja własna; bez gwarancji.',
  
- sH:'Co podają inni',sample:'Przykładowe liczby, dopóki licznik nie działa.',live:n=>`${n} informacji z ostatnich dwunastu miesięcy, liczonych przy kopiowaniu.`,
- sOut:'Skopiowano',outs:['Zdanie','Link','Plakietka','QR','Agenci (MCP)'],sWeeks:'Informacje na tydzień',sTop:'Najczęstsze deklaracje',
- sHow:'Jak liczymy',sHowT:'Liczymy tylko wtedy, gdy ktoś kopiuje informację: poziom w każdym obszarze, szczegóły, czy treść mówi za daną osobę, język i to, co skopiowano. Bez ciasteczek, bez adresu IP, tylko sumy tygodniowe. Kombinacje pojawiają się dopiero od pięciu wskazań. Liczby można sfałszować; dają obraz, a nie pomiar. Bieżący tydzień pojawia się dopiero po jego zakończeniu.',
+ sH:'Co podają inni',sample:'Przykładowe liczby, dopóki licznik nie działa.',live:n=>`${n} deklaracji z ostatnich dwunastu miesięcy, liczonych przy kopiowaniu, udostępnianiu lub zapisywaniu.`,
+ sOut:'Użyto jako',outs:['Zdanie','Link','Plakietka','QR','Agenci (MCP)'],sWeeks:'Deklaracje na tydzień',sTop:'Najczęstsze deklaracje',
+ sHow:'Jak liczymy',sHowT:'Liczymy tylko wtedy, gdy ktoś kopiuje, udostępnia lub zapisuje deklarację: poziom w każdym obszarze, szczegóły, czy dzieło mówi za daną osobę, język i formę. Bez ciasteczek, bez adresu IP, tylko sumy tygodniowe. Tygodnie z mniej niż pięcioma deklaracjami nie wchodzą do sum; kombinacje pojawiają się dopiero od pięciu wskazań. Liczby można sfałszować; dają obraz, a nie pomiar. Bieżący tydzień pojawia się dopiero po jego zakończeniu.',
  cH:'Kontakt',cLead:'Pytania, błędy, tłumaczenia, pomysły: napisz do nas.',cName:'Imię',cMail:'E-mail',opt:'opcjonalnie',cMailH:'tylko jeśli chcesz odpowiedzi',cMsg:'Wiadomość',cSend:'Wyślij',cSent:'Dziękujemy, wiadomość dotarła.',cSending:'Wysyłanie …',cFail:'Nie udało się wysłać. Spróbuj później.',cOff:'Formularz kontaktowy wkrótce.',cEmpty:'Napisz wiadomość.',
  legalH:'Prywatność i nota prawna'}
 };
@@ -144,11 +144,13 @@ let lang = LANGS.includes(store('kih-lang')) ? store('kih-lang') : LANGS.include
 const listeners = [];
 const L = () => T[lang];
 
-// Modell: {c:[Stufe 0–3 je Bereich], k: Bitmaske der Unterpunkte (5), p: Verantwortung 0|1}
-// Bereiche 0 Idee, 1 Recherche, 2 Inhalt, 3 Feinschliff. Unterpunkte nur für das, was die Plakette
-// nicht zeigt: beim Inhalt Text/Bilder/Code/Ton, beim Feinschliff Übersetzung.
+// Modell: {c:[Stufe 0–3 je Bereich], k: Bitmaske der Unterpunkte (5), p: spricht für mich 0|1, bei c0000 immer 1}
+// Bereiche 0 Idee, 1 Recherche, 2 Inhalt, 3 Schliff. Unterpunkte nur für das, was die Plakette
+// nicht zeigt: beim Inhalt Text/Bilder/Code/Ton, beim Schliff Übersetzung.
 const SUB_CAT = [2,2,2,2, 3];
-const clean = s => ({c:s.c.slice(), k:s.k & SUB_CAT.reduce((m,cat,i)=>s.c[cat] ? m | 1<<i : m, 0), p:s.p === 0 || s.p === 1 ? s.p : null});
+// Alles selbst (c0000): nichts von KI übernommen, also spricht es für einen (p1); die Frage entfällt
+const clean = s => ({c:s.c.slice(), k:s.k & SUB_CAT.reduce((m,cat,i)=>s.c[cat] ? m | 1<<i : m, 0),
+  p:s.c.every(v=>!v) ? 1 : s.p === 0 || s.p === 1 ? s.p : null});
 // Gewählte Unterpunkte eines Bereichs, als Texte
 const subsOf = (st, i, l) => SUB_CAT.map((cat,j)=>cat === i && st.k>>j&1 ? l.subs[j] : null).filter(Boolean);
 
@@ -168,12 +170,6 @@ function sentence(s, code = lang){
   }
   return teile.join('; ') + '.' + own;
 }
-// Zusatz unter der Plakette: nur die Unterpunkte, meistens leer
-function extra(s, code = lang){
-  const l = T[code], st = clean(s);
-  return [2,3].map(i=>{ const subs = subsOf(st, i, l); return subs.length ? l.cats[i] + l.colon + subs.join(', ') : ''; })
-    .filter(Boolean).join('; ');
-}
 // Link: #v3-c<vier Ziffern>-k<hex>-p<0|1>; der Lesende sieht ihn in seiner Sprache
 const encode = s => { const t = clean(s); return `v3-c${t.c.join('')}-k${t.k.toString(16)}-p${t.p}`; };
 function decode(h){
@@ -188,7 +184,7 @@ const PAL = [
   ['#ffffff','#ffb3c4','#ff4f7a','#e0002b'],   // Idee: rot, Quadrat
   ['#ffffff','#ffe14d','#ffa600','#f25500'],   // Recherche: gelb bis orange, Dreieck
   ['#ffffff','#94f5b8','#1ed96a','#00873a'],   // Inhalt: grün, Raute
-  ['#ffffff','#b8c8ff','#5c7cff','#1433ff']    // Feinschliff: blau, Kreis
+  ['#ffffff','#b8c8ff','#5c7cff','#1433ff']    // Schliff: blau, Kreis
 ];
 const STROKE = ['#a3001f','#a83a00','#00602a','#0a1fa8'];
 // Form je Bereich: Farbe und Form bleiben die Paare nach Kandinsky (Quadrat rot, Dreieck gelb,
@@ -239,11 +235,11 @@ function respMark(x, y, p, s = 11, ink = '#000'){
 }
 const respIcon = p => `<svg class="ball" viewBox="0 0 28 28" aria-hidden="true">${respMark(14,14,p,11,'currentColor')}</svg>`;
 
-// Plakette: Profil-Leiste. Rahmen, links das Kürzel, dann vier Formen mit Namen, rechts die Verantwortung.
+// Plakette: Profil-Leiste. Rahmen, links das Kürzel, dann vier Formen mit Namen, rechts „spricht für mich“ (meins/ungeprüft).
 function badge(s, code = lang, opt = {}){
   const l = T[code], st = clean(s);
-  // Sechs Felder: Kürzel, vier Bereiche, Verantwortung. Das Kürzel braucht wenig Platz, die fette
-  // Verantwortung mehr (sonst klebt sie am Strich). Feste Größe 404 × 62 in jeder Sprache;
+  // Sechs Felder: Kürzel, vier Bereiche, „spricht für mich“. Das Kürzel braucht wenig Platz, das fette
+  // letzte Feld mehr (sonst klebt sie am Strich). Feste Größe 404 × 62 in jeder Sprache;
   // zu lange Beschriftungen werden gestaucht.
   const CW = [58, 66, 66, 66, 66, 74], PAD = [3, 3, 3, 3, 3, 6], m = 4, h = 62;
   const x0 = i => m + CW.slice(0, i).reduce((a, b) => a + b, 0), w = x0(6) + m, cx = i => x0(i) + CW[i]/2;
@@ -252,7 +248,7 @@ function badge(s, code = lang, opt = {}){
     return `<text x="${x}" y="52" text-anchor="middle" ${FONT} font-size="12"${bold ? ' font-weight="600"' : ''} fill="#000"${tw > max ? ` textLength="${max}" lengthAdjust="spacingAndGlyphs"` : ''}>${esc(t)}</text>`; };
   const line = x => `<line x1="${x}" x2="${x}" y1="8" y2="${h-8}" stroke="#000" stroke-width="1.5"/>`;
   // Jedes Feld: Tooltip (<title>); mit opt.href zusätzlich ein eigener Link mit Ansage für Screenreader und Fokusrahmen
-  const all = sentence(st, code), ex = extra(st, code);
+  const all = sentence(st, code);   // trägt die Unterpunkte selbst (in Klammern am Bereich)
   // Name je Feld beginnt mit dem sichtbaren Wort (WCAG 2.5.3: Sprachsteuerung sagt, was sie sieht);
   // die Ziffern in Formen und Skala sind aria-hidden, sie stehen im Namen als „(n/3)“
   const say = [(opt.href ? l.ki + l.colon : '') + all, ...l.cats.map((c,i)=>c + l.colon + l.lv[st.c[i]] + ' (' + st.c[i] + '/3)'),
@@ -272,7 +268,7 @@ function badge(s, code = lang, opt = {}){
   // Mit Links trägt Feld 0 („KI: …“) den ganzen Satz; die Gruppe heißt nur Machart, sonst hörte man ihn zweimal
   const role = opt.href ? `role="group" aria-label="Machart"` : `role="img" aria-label="${esc(all)}"`;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="machart-plakette" lang="${code}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" ${role}>`+
-    `<title>${esc(all)}</title><desc>${esc(all + (ex ? ' ' + ex + '.' : ''))}</desc>`+
+    `<title>${esc(all)}</title><desc>${esc(all)}</desc>`+
     (opt.href ? `<style>.machart-plakette a:hover .hit{fill-opacity:.06}.machart-plakette a:focus .hit{fill-opacity:0;stroke:#000;stroke-width:2}.machart-plakette a:focus{outline:none}</style>` : '')+
     `<rect x=".75" y=".75" width="${w-1.5}" height="${h-1.5}" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>`+cells+'</svg>';
 }
@@ -305,7 +301,7 @@ function fill(){
   const l = L();
   document.documentElement.lang = lang;
   // Jede Seite ein eigener Titel (WCAG 2.4.2); die Startseite heißt nur „Machart“
-  const titel = {'statistik.html': l.nav[0], 'kontakt.html': l.nav[1], 'rechtliches.html': l.legalNav, 'spec.html': l.agents, 'zeige.html': l.checkHead}[document.body.dataset.page];
+  const titel = {'statistik.html': l.nav[0], 'kontakt.html': l.nav[1], 'rechtliches.html': l.legalNav, 'spec.html': l.agents, 'zeige.html': l.zeigeT}[document.body.dataset.page];
   document.title = titel ? 'Machart · ' + titel : 'Machart';
   [...l.nav, l.legalNav].forEach((t,i)=>$('nav'+i).textContent = t);
   document.querySelectorAll('[data-t]').forEach(e=>{ const v = l[e.dataset.t]; if (typeof v === 'string') e.textContent = v; });
@@ -322,7 +318,7 @@ function setLang(code){ lang = code; store('kih-lang', code); fill(); listeners.
 // Link zur Erklärungsseite: eigene Domain aus CFG, sonst der Ordner der aktuellen Seite
 const showUrl = s => (CFG.SITE || location.origin + location.pathname.replace(/[^/]*$/, '')) + 'zeige.html#' + encode(s);
 window.KIH = {T, showUrl, CFG, $, esc, store, L, lang: () => lang, onLang: f => listeners.push(f),
-  SUB_CAT, subsOf, clean, sentence, extra, encode, decode, fieldOf, shapeIcon, respIcon, respMark, setPair: k => { PAIR = k; }, badge};
+  SUB_CAT, subsOf, clean, sentence, encode, decode, fieldOf, shapeIcon, respIcon, respMark, setPair: k => { PAIR = k; }, badge};
 
 // app.js steht am Ende von <body>; der Kopf ist also schon da.
 header(); fill();

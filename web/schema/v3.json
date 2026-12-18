@@ -29,7 +29,7 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 3,
-      "description": "Content (the text, image, code or audio itself): 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI"
+      "description": "Content (the actual text, image, code or audio): 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI"
     },
     "polish": {
       "type": "integer",
@@ -53,7 +53,7 @@
     },
     "own_view": {
       "type": "boolean",
-      "description": "true = speaks for the author, they stand behind it (p1). Agents: true only after a human confirmed it; otherwise false (p0)."
+      "description": "true = speaks for the author, they stand behind it (p1). Always true if all four levels are 0. Agents: true only after a human confirmed it; otherwise false (p0)."
     }
   },
   "examples": [

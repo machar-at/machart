@@ -26,7 +26,7 @@ function highlight(scroll){
 function draw(scroll){
   const seen = decode(location.hash);
   $('ok').hidden = !seen; $('none').hidden = !!seen;
-  document.title = 'Machart · ' + (seen ? L().checkHead : L().noData);   // auch nach hashchange (fill() läuft nur bei Sprache)
+  document.title = 'Machart · ' + (seen ? L().zeigeT : L().noData);   // auch nach hashchange (fill() läuft nur bei Sprache)
   if (!seen) return;
   $('badge').innerHTML = badge(seen, undefined, {href: '#' + encode(seen)});
   $('angabe').innerHTML = table(seen);

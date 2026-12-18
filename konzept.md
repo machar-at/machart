@@ -33,7 +33,7 @@ welcher Mensch dafür einsteht, nicht aber, ob es stimmt.
 
 **Nicht-Ziele**
 
-- **Kein Nachweis.** Der Hinweis ist eine Selbstauskunft; die Prüfseite sagt das
+- **Kein Nachweis.** Die Angabe ist eine Selbstauskunft; die Prüfseite sagt das
   selbst. Keine KI-Erkennung.
 - Keine Rechtsberatung. Ein Satz verweist darauf, wann Art. 50 der
   KI-Verordnung greift (Deepfakes, Texte zu öffentlichen Themen ohne
@@ -49,19 +49,23 @@ Vorlagen) · Inhalt (Text, Bild, Code oder Ton selbst) · Schliff
 CRediT-Rollen. Stufen: selbst · mit KI besprochen · gemeinsam mit KI · von KI.
 Unterpunkte nur für das, was die Plakette nicht zeigt: beim Inhalt Text,
 Bilder, Code, Ton (bei gemischten Inhalten), beim Schliff Übersetzung
-(sonst sähe eine KI-Übersetzung aus wie Korrektur). Sie stehen als kurzer
-Zusatz unter der Plakette, meistens steht dort nichts. Der volle Satz ist nur
-Textfassung und Alternativtext. Dazu **spricht für mich**: „Spricht der Inhalt für dich?“ (bis 2026-12-18 „eigene Sicht“),
+(sonst sähe eine KI-Übersetzung aus wie Korrektur). Die Plakette zeigt sie
+nicht; sie stehen im Satz in Klammern am Bereich („Inhalt (Text), Schliff: von
+KI“). Der Satz ist Textfassung und Alternativtext: gleiche Stufen zusammen, die
+meiste KI zuerst, „selbst“ am Ende, alle vier gleich als „Alles von KI (…)“.
+Dazu **spricht für mich**: „Spricht das Werk für dich?“ (bis 2026-12-18 „eigene Sicht“),
 im Feld rechts als Symbol: Person = „meins“, Roboter = „ungeprüft“
 (Alternative Gehirn / Gehirn mit Schaltkreis, umschaltbar über `PAIR` in
 `app.js`; Icons von Lucide, ISC-Lizenz; Recherche und Vergleich in
 `web/archiv/mensch-ki-symbole.html`, `symbolpaar.html`), also so, wie die KI es geliefert hat (Varianten in
-`web/archiv/kopf-varianten.html`), ohne Voreinstellung; kopieren erst nach der Wahl. Ersetzt das
+`web/archiv/kopf-varianten.html`), ohne Voreinstellung; kopieren erst nach der Wahl.
+Bei „alles selbst“ (c0000) entfällt die Frage: ohne KI gibt es nichts ungeprüft zu
+übernehmen, es gilt immer p1. Ersetzt das
 frühere Häkchen „verbürgt“, das wie ein Prüfsiegel wirkte (Fable-Review). Sechs Felder
-(„KI“, vier Bereiche, Verantwortung), in jeder Sprache 404 × 62 Pixel; das Feld „KI“
+(„KI“, vier Bereiche, „spricht für mich“), in jeder Sprache 404 × 62 Pixel; das Feld „KI“
 ist schmaler (58) und zeigt wie die anderen Felder oben ein Symbol, hier die Skala als
 vier Kästchen von leer (0) bis voll (3), die Enden als Ziffer im Kästchen, und darunter
-fett das Kürzel als Beschriftung (seit 2026-12-18), das Feld der Verantwortung breiter (74), damit das fette Wort nicht am
+fett das Kürzel als Beschriftung (seit 2026-12-18), das Feld „meins/ungeprüft“ breiter (74), damit das fette Wort nicht am
 Strich klebt; zu lange Wörter werden gestaucht.
 
 **Logo:** ein Etikett wie im T-Shirt (dort steht, woraus etwas gemacht ist), darauf

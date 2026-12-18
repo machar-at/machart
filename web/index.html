@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machart</title>
-<meta name="claude:search" content="Ein schlichtes Schwarz-Weiß-Werkzeug, das in wenigen Klicks einen Hinweis erzeugt, wobei und wie stark KI an einem Inhalt beteiligt war, in vier Bereichen (Idee, Recherche, Inhalt, Schliff): als Satz, bunte Profil-Plakette mit Formen in Grundfarben und QR-Code zum Kopieren. In acht europäischen Sprachen, dazu Seiten für Statistik und Kontakt. Ähnlich einem Plaketten- oder Lizenzgenerator.">
+<meta name="claude:search" content="Ein schlichtes Schwarz-Weiß-Werkzeug, das in wenigen Klicks eine Angabe erzeugt, wobei und wie stark KI an einem Werk beteiligt war, in vier Bereichen (Idee, Recherche, Inhalt, Schliff): als Satz, bunte Profil-Plakette mit Formen in Grundfarben und QR-Code zum Kopieren. In acht europäischen Sprachen, dazu Seiten für Statistik und Kontakt. Ähnlich einem Plaketten- oder Lizenzgenerator.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta property="og:description" content="Ein Hinweis, wie viel KI in einem Inhalt steckt: in wenigen Klicks als Plakette, Satz, Link oder QR-Code.">
+<meta property="og:description" content="Eine Angabe, wie viel KI in einem Werk steckt: in wenigen Klicks als Plakette, Satz, Link oder QR-Code.">
 <meta property="og:image" content="https://machar.at/vorschau.png">
 <meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
 <meta name="twitter:card" content="summary_large_image">
@@ -62,21 +62,22 @@
 <main class="band"><div class="wrap">
 
   <h1 data-t="h1">Wie viel KI steckt drin?</h1>
-  <p class="lead" data-t="lead">Der Hinweis ist eine Selbstauskunft: Er sagt, was du angibst, nicht was nachweisbar ist.</p>
+  <p class="lead" data-t="lead">Gib an, wobei KI an deinem Werk mitgewirkt hat, und kopier das als Plakette, Satz oder Link. Eine Selbstauskunft, kein Nachweis.</p>
 
   <!-- Ohne JavaScript: der Generator rechnet im Browser (Vikunja 1365) -->
-  <noscript><p class="lead nojs">Der Generator läuft im Browser und braucht JavaScript. Den Code kannst du auch von Hand bauen: <a href="spec.html">so geht’s</a>.</p></noscript>
+  <noscript><p class="lead nojs">Der Generator läuft im Browser und braucht JavaScript. Den Code kannst du auch von Hand bauen: <a href="spec.html">so geht’s</a>.</p>
+  <p class="lead nojs" lang="en">The generator runs in the browser and needs JavaScript. You can also build the code by hand: <a href="spec.html">here is how</a>.</p></noscript>
   <div class="grid" style="margin-top:28px">
     <form id="f" autocomplete="off">
       <h2 style="font-weight:700;font-size:18px;margin:0 0 14px;letter-spacing:normal;line-height:inherit" data-t="q">Wobei hat KI mitgewirkt?</h2>
       <div id="cats"></div>
-      <fieldset id="fsCheck"><legend data-t="q3">Spricht der Inhalt für dich?</legend><div class="chips" id="checked"></div></fieldset>
+      <fieldset id="fsCheck"><legend data-t="q3">Spricht das Werk für dich?</legend><div class="chips" id="checked"></div></fieldset>
     </form>
 
     <section class="out">
       <div id="badge"></div>
       <p class="cap" id="sentence"></p>
-      <p class="pend" id="pend" hidden><b data-t="pendH">Noch offen:</b> <a href="#fsCheck" id="pendQ" data-t="q3">Spricht der Inhalt für dich?</a><span data-t="pendT">Erst dann lässt sich der Hinweis kopieren.</span></p>
+      <p class="pend" id="pend" hidden><b data-t="pendH">Noch offen:</b> <a href="#fsCheck" id="pendQ" data-t="q3">Spricht das Werk für dich?</a><span data-t="pendT">Erst dann lässt sich die Angabe kopieren.</span></p>
       <div class="as" role="group" aria-labelledby="asH"><p id="asH" data-t="asH">Kopieren als</p>
         <div class="seg">
           <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpLink"></button><button type="button" id="cpEmbed"></button><button type="button" id="cpQr"></button><button type="button" id="cpSvg"></button>

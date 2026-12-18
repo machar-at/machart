@@ -21,7 +21,7 @@ function draw(){
   if (nichts){ $('bars').innerHTML = ''; $('top5').innerHTML = ''; $('weeks').innerHTML = ''; $('weeksText').innerHTML = ''; $('weeksNote').textContent = ''; return; }
   const ord = l.subs.map((_,i)=>i).sort((p,q)=>x.k[q]-x.k[p]);
   $('bars').innerHTML = l.cats.map((c,i)=>bars(shapeIcon(i,3) + ' ' + esc(c), l.lv, x.c[i], [0,1,2,3].map(v=>shapeIcon(i,v)))).join('')
-    + bars(esc(l.subH.replace(/[,:：].*$/,'')), ord.map(i=>l.subs[i]), ord.map(i=>x.k[i]), ord.map(i=>shapeIcon(SUB_CAT[i],2)))
+    + bars(esc(l.subsH), ord.map(i=>l.subs[i]), ord.map(i=>x.k[i]), ord.map(i=>shapeIcon(SUB_CAT[i],2)))
     + bars(esc(l.respH), [l.resp[1], l.resp[0]], [x.p[1], x.p[0]], [respIcon(1), respIcon(0)])
     + bars(esc(l.sOut), l.outs, ['satz','link','plakette','qr','mcp'].map(k=>x.out[k]||0));
   $('top5').innerHTML = (x.kombi||[]).slice(0,5).map(([k,n])=>{ const s = kombi(k); return s ? `<li><span>${s.c.map((v,i)=>shapeIcon(i,v)).join('')} ${esc(sentence(s))}</span><em>${esc(n)}</em></li>` : ''; }).join('');

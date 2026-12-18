@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machart · Statistik</title>
-<meta name="claude:search" content="Statistikseite des Werkzeugs Machart: schwarze Balken zeigen, welche KI-Stufe Menschen je Bereich (Idee, Recherche, Inhalt, Feinschliff) und welche Unterpunkte sie angeben, was sie kopieren, wie viele Hinweise je Woche entstehen und welche Angaben am häufigsten sind. Anonym gezählt.">
+<meta name="claude:search" content="Statistikseite des Werkzeugs Machart: schwarze Balken zeigen, welche KI-Stufe Menschen je Bereich (Idee, Recherche, Inhalt, Schliff) und welche Unterpunkte sie angeben, was sie kopieren, wie viele Angaben je Woche entstehen und welche Angaben am häufigsten sind. Anonym gezählt.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:image" content="https://machar.at/vorschau.png">
 <meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
@@ -28,13 +28,14 @@
   <h1 data-t="sH">Was andere angeben</h1>
   <p class="lead" id="note"></p>
   <!-- Ohne JavaScript: Balken und Wochen zeichnet statistik.js -->
-  <noscript><p class="lead nojs">Die Zahlen werden im Browser gezeichnet und brauchen JavaScript. Die Rohzahlen gibt es als <a href="stats.json">stats.json</a> und <a href="wochen.json">wochen.json</a>.</p></noscript>
+  <noscript><p class="lead nojs">Die Zahlen werden im Browser gezeichnet und brauchen JavaScript. Die Rohzahlen gibt es als <a href="stats.json">stats.json</a> und <a href="wochen.json">wochen.json</a>.</p>
+  <p class="lead nojs" lang="en">The figures are drawn in the browser and need JavaScript. The raw numbers are in <a href="stats.json">stats.json</a> and <a href="wochen.json">wochen.json</a>.</p></noscript>
   <div class="bars" id="bars"></div>
 
   <h2 data-t="sTop" data-st>Häufigste Angaben</h2>
   <ol class="top5" id="top5"></ol>
 
-  <h2 data-t="sWeeks" data-st>Hinweise je Woche</h2>
+  <h2 data-t="sWeeks" data-st>Angaben je Woche</h2>
   <div class="weeks" id="weeks" aria-hidden="true" data-st></div>
   <ul class="sr" id="weeksText"></ul>
   <p class="small" id="weeksNote"></p>
@@ -43,7 +44,7 @@
 
 <footer class="band"><div class="wrap">
   <h2 data-t="sHow" style="margin-top:0">So wird gezählt</h2>
-  <p data-t="sHowT">Gezählt wird nur, wenn jemand einen Hinweis kopiert: die Stufe je Bereich, die Unterpunkte, ob der Inhalt für einen spricht, Sprache und was kopiert wurde. Kein Cookie, keine IP-Adresse, nur Wochensummen. Kombinationen erscheinen erst ab fünf Nennungen. Die Zahlen lassen sich fälschen; sie sind ein Stimmungsbild, keine Messung. Die laufende Woche erscheint erst nach ihrem Ende.</p>
+  <p data-t="sHowT">Gezählt wird nur, wenn jemand eine Angabe kopiert, teilt oder speichert: die Stufe je Bereich, die Unterpunkte, ob das Werk für die Person spricht, die Sprache und die Form. Keine Cookies, keine IP-Adresse, nur Wochensummen. Wochen mit weniger als fünf Angaben fehlen in den Summen; Kombinationen erscheinen erst ab fünf Nennungen. Die Zahlen lassen sich fälschen; sie sind ein Stimmungsbild, keine Messung. Die laufende Woche erscheint erst nach ihrem Ende.</p>
 </div></footer>
 
 <script src="app.js"></script>

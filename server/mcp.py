@@ -37,7 +37,7 @@ EHRLICH = (
     "in doubt about a level, choose the higher one. If parts were made outside what you know, say so and ask "
     "instead of guessing. Before you finish, show the person your levels with one short reason per area so they "
     "can correct facts you could not know. Set own_view true only if the person explicitly confirmed that the "
-    "work speaks for them; otherwise false. Put the returned svg or link into the work itself; nothing "
+    "work speaks for them; otherwise false. If all four levels are 0, the statement always counts as own_view true (nothing was taken from AI). Put the returned svg or link into the work itself; nothing "
     "needs to be loaded from machar.at. Each successful statement adds one to an anonymous weekly count of "
     "MCP statements (no levels, no IP, nothing about the work); set count false to opt out. "
     "Rules: " + schnittstelle.HILFE
@@ -56,7 +56,8 @@ EINGABE = {
         "details": {"type": "array", "uniqueItems": True, "items": {"type": "string", "enum": list(schnittstelle.DETAILS)},
                     "description": "Optional. text, images, code, audio refine content; translation refines polish."},
         "own_view": {"type": "boolean",
-                     "description": "true only if the person explicitly confirmed the work speaks for them (they stand behind it)."},
+                     "description": "true only if the person explicitly confirmed the work speaks for them (they stand behind it). "
+                                    "Ignored (always true) if all four levels are 0."},
         "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Language of the work (sentence and badge)."},
         "count": {"type": "boolean", "description": "Optional, default true: count anonymously in the weekly totals."},
     },

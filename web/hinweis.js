@@ -3,10 +3,12 @@ if (/^#v3-/.test(location.hash)) location.replace('zeige.html' + location.hash);
 
 // Hauptseite: Auswahl je Bereich, Satz, Plakette, QR, Kopieren, Zählen
 {
-const {CFG, showUrl, $, esc, store, L, lang, onLang, SUB_CAT, clean, sentence, extra, encode, decode, fieldOf, shapeIcon, badge} = KIH;
+const {CFG, showUrl, $, esc, store, L, lang, onLang, SUB_CAT, clean, sentence, encode, decode, fieldOf, shapeIcon, badge} = KIH;
 
 // Beispiel: Idee besprochen, Schliff von KI, darunter Übersetzung. „Spricht für mich“ bewusst ohne Voreinstellung.
 let st = {c:[1,0,0,3], k:(1<<4), p:null};
+// Alles selbst (c0000): die Frage „Spricht für mich?“ entfällt, clean() setzt p1
+const allesSelbst = s => s.c.every(v=>!v);
 const link = () => st.p === null ? '' : showUrl(st);
 
 // QR mit fester Größe (sonst raten Browser beim PNG die Maße) und voller Ruhezone von 4 Modulen (margin zählt in Pixeln)
@@ -66,7 +68,7 @@ async function copyImage(svg, out, withHtml){
   try{
     const items = {'image/png': png};
     if (withHtml){
-      const alt = esc(sentence(st) + (extra(st) ? ' ' + extra(st) + '.' : ''));
+      const alt = esc(sentence(st));   // der Satz nennt die Unterpunkte schon
       items['text/html'] = png.then(dataUrl).then(u => new Blob([`<a href="${esc(link())}"><img src="${u}" width="404" height="62" alt="${alt}" title="${alt}"></a>`], {type:'text/html'}));
     }
     await navigator.clipboard.write([new ClipboardItem(items)]);
@@ -97,10 +99,11 @@ function form(){
     (SUB_CAT.includes(i) ? `<div class="subs" id="subs${i}"${st.c[i]?'':' hidden'}><span class="small">${esc(l.subH)}</span><span class="chips">`+
     SUB_CAT.map((cat,j)=>cat===i ? `<label><input type="checkbox" id="k${j}"${st.k>>j&1?' checked':''}><span>${esc(l.subs[j])}</span></label>` : '').join('')+
     `</span></div>` : '') + `</fieldset>`).join('');
-  $('checked').innerHTML = [l.yes, l.partly].map((t,i)=>`<label><input type="radio" name="p" id="p${i}" value="${1-i}"${st.p===1-i?' checked':''}><span>${esc(t)}</span></label>`).join('');
+  $('checked').innerHTML = [l.yes, l.partly].map((t,i)=>`<label><input type="radio" name="p" id="p${i}" value="${1-i}"${st.p===1-i && !allesSelbst(st)?' checked':''}><span>${esc(t)}</span></label>`).join('');
 }
 function render(){
   st.c.forEach((v,i)=>{ const e = $('subs'+i); if (e) e.hidden = !v; });
+  $('fsCheck').hidden = allesSelbst(st);
   $('sentence').textContent = sentence(st);
   $('badge').innerHTML = badge(st, undefined, {href: '#form'});
   $('pend').hidden = st.p !== null;
@@ -111,7 +114,9 @@ function render(){
 function read(){
   st.c = [0,1,2,3].map(i=>+document.querySelector(`input[name=c${i}]:checked`).value);
   st.k = SUB_CAT.reduce((m,_,j)=>m | ($('k'+j).checked ? 1<<j : 0), 0);
-  const pe = document.querySelector('input[name=p]:checked'); st.p = pe ? +pe.value : null;
+  // Alles selbst: p1, die Wahl darüber bleibt für später stehen
+  const pe = document.querySelector('input[name=p]:checked');
+  if (allesSelbst(st)) st.p = 1; else st.p = pe ? +pe.value : null;
   render();
 }
 
@@ -122,12 +127,13 @@ $('badge').addEventListener('click', e=>{
   const f = fieldOf(a.getAttribute('href'));
   if (f === 0) focusField($(`c0-${st.c[0]}`));
   else if (f >= 1 && f <= 4) focusField($(`c${f-1}-${st.c[f-1]}`));
-  else if (f === 5) focusField($(st.p === null ? 'p0' : 'p' + (1 - st.p)));
+  else if (f === 5) focusField(allesSelbst(st) ? $(`c0-${st.c[0]}`) : $(st.p === null ? 'p0' : 'p' + (1 - st.p)));   // alles selbst: keine Frage, also zur ersten
 });
 
 // Start: zuletzt gewählte Bereiche; „spricht für mich“ wird jedes Mal neu gewählt
 const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3')))); }catch(e){ return null; } })();
-if (saved) st = Object.assign(saved, {p:null});
+// alles selbst: keine Frage, p1 gilt (clean()); sonst wird neu gewählt, sonst sperrte „Noch offen“ das Kopieren
+if (saved) st = Object.assign(saved, {p: allesSelbst(saved) ? 1 : null});
 const COPY = ['cpBadge','cpSentence','cpLink','cpEmbed','cpQr','cpSvg'];   // Reihenfolge wie l.as
 function draw(){
   const l = L();

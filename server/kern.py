@@ -3,7 +3,7 @@
 Plakette und Wörter kommen aus server/machart_daten.json, das
 werkzeuge/kern-bauen.py aus web/app.js erzeugt (in Chromium, nur dort gibt es
 die echte Textmessung). Hier wird nur zusammengesetzt. Dasselbe Skript prüft
-für alle 10 976 Angaben je Sprache, dass plakette() und satz() Byte für Byte
+für alle 10 975 Angaben je Sprache, dass plakette() und satz() Byte für Byte
 dem entsprechen, was badge() und sentence() im Browser liefern.
 
 Nur Python-Standardbibliothek.
@@ -33,7 +33,8 @@ def esc(s):
 def clean(c, k, p):
     """Wie clean() in app.js: Bits eines Bereichs auf 0 fallen weg."""
     maske = sum(1 << j for j, cat in enumerate(SUB_CAT) if c[cat])
-    return tuple(c), k & maske, p
+    # Alles selbst: nichts von KI übernommen, also immer p1 (wie clean() in app.js)
+    return tuple(c), k & maske, 1 if not any(c) else p
 
 
 def decode(code):
@@ -76,25 +77,13 @@ def satz(st, lang):
     return "; ".join(teile) + "." + own
 
 
-def extra(st, lang):
-    """Wie extra() in app.js: nur die Unterpunkte."""
-    w = DATEN["sprachen"][lang]["woerter"]
-    teile = []
-    for i in (2, 3):
-        subs = _subs(st, i, w)
-        if subs:
-            teile.append(w["cats"][i] + w["colon"] + ", ".join(subs))
-    return "; ".join(teile)
-
-
 def plakette(st, lang):
     """Die Plakette als SVG-Text, wie badge(st, lang) ohne Links."""
     b = DATEN["sprachen"][lang]
-    s, ex = satz(st, lang), extra(st, lang)
-    alles = esc(s)
+    alles = esc(satz(st, lang))  # der Satz nennt die Unterpunkte schon, desc wiederholt sie nicht
     c, _, p = st
     return (b["kopf"] + alles + '">'
-            + "<title>" + alles + "</title><desc>" + esc(s + (" " + ex + "." if ex else "")) + "</desc>"
+            + "<title>" + alles + "</title><desc>" + alles + "</desc>"
             + b["rahmen"] + "<g><title>" + alles + "</title>" + b["f0"] + "</g>" + b["linie1"]
             + "".join(b["felder"][i][v] for i, v in enumerate(c))
             + b["linie5"] + b["sicht"][p] + "</svg>")
