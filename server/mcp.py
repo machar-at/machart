@@ -29,15 +29,15 @@ SERVER_INFO = {"name": "machart", "title": "Machart", "version": "1.0.0"}
 
 EHRLICH = (
     "Machart states how much AI was involved in a work: idea, research, content, polish, each 0 to 3 "
-    "(0 myself, 1 discussed with AI, 2 together with AI, 3 by AI), plus whether the work reflects the person's "
-    "own view. A statement is optional: only make one if the person wants it. If you make one, make it as honest "
+    "(0 myself, 1 discussed with AI, 2 together with AI, 3 by AI), plus whether the work speaks for the "
+    "person (they stand behind it). A statement is optional: only make one if the person wants it. If you make one, make it as honest "
     "as you can: go through what actually happened in this session (and anything else you know about how the "
     "work was made) and judge your own share per area, each area on its own. An idea or outline the person gave "
     "you stays 0 even if you built everything from it. Do not round down to make the work look more human; when "
     "in doubt about a level, choose the higher one. If parts were made outside what you know, say so and ask "
     "instead of guessing. Before you finish, show the person your levels with one short reason per area so they "
     "can correct facts you could not know. Set own_view true only if the person explicitly confirmed that the "
-    "work reflects their own view; otherwise false. Put the returned svg or link into the work itself; nothing "
+    "work speaks for them; otherwise false. Put the returned svg or link into the work itself; nothing "
     "needs to be loaded from machar.at. Each successful statement adds one to an anonymous weekly count of "
     "MCP statements (no levels, no IP, nothing about the work); set count false to opt out. "
     "Rules: " + schnittstelle.HILFE
@@ -56,7 +56,7 @@ EINGABE = {
         "details": {"type": "array", "uniqueItems": True, "items": {"type": "string", "enum": list(schnittstelle.DETAILS)},
                     "description": "Optional. text, images, code, audio refine content; translation refines polish."},
         "own_view": {"type": "boolean",
-                     "description": "true only if the person explicitly confirmed the work reflects their own view."},
+                     "description": "true only if the person explicitly confirmed the work speaks for them (they stand behind it)."},
         "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Language of the work (sentence and badge)."},
         "count": {"type": "boolean", "description": "Optional, default true: count anonymously in the weekly totals."},
     },

@@ -17,7 +17,7 @@ Teil hinter `#` (den der Browser nie an den Server schickt):
 | `v3` | Version des Schemas |
 | `c` + 4 Ziffern | Stufe je Bereich in der Reihenfolge Idee, Recherche, Inhalt, Schliff: `0` selbst, `1` mit KI besprochen, `2` gemeinsam mit KI, `3` von KI |
 | `k` + Hex | Unterpunkte als Bits: 1 Text, 2 Bilder, 4 Code, 8 Ton (gehören zu Inhalt), 16 Übersetzung (gehört zu Schliff); nur gültig, wenn der Bereich nicht 0 ist |
-| `p` + 0/1 | Eigene Sicht: `1` „gibt meine eigene Sicht wieder“, `0` „nicht von mir durchgesehen“ |
+| `p` + 0/1 | Spricht für mich: `1` „spricht für mich“ (ich stehe dahinter), `0` „ungeprüft übernommen“ (seit 2026-12-18; Feld heißt `own_view`) |
 | `-f0`…`-f5` (optional) | hebt ein Feld der Erklärseite hervor |
 
 Daraus folgt der wichtigste Satz dieses Konzepts: **Die leichteste Einbindung
@@ -33,8 +33,8 @@ abholen.
    zwischenspeicherbar.
 2. **Wir erfahren nichts über das Werk.** Keine Titel, keine URLs des Werks,
    keine Texte als Eingabe. Nur die Angabe selbst.
-3. **Die eigene Sicht gehört dem Menschen.** Ein Agent darf `p1` („gibt meine
-   eigene Sicht wieder“) nur setzen, wenn ein Mensch es ausdrücklich bestätigt
+3. **„Spricht für mich“ gehört dem Menschen.** Ein Agent darf `p1` („spricht für
+   mich“) nur setzen, wenn ein Mensch es ausdrücklich bestätigt
    hat. Ohne Bestätigung ist `p0` Pflicht. Das steht in der Spezifikation, in
    der Werkzeugbeschreibung des MCP-Servers und in jedem Beispiel.
 4. **Ehrlich zählen oder gar nicht.** Siehe „Zählen“ unten.
@@ -69,7 +69,7 @@ abholen.
   > Schliff) die Stufe 0–3 ein und baue den Link
   > `https://machar.at/zeige.html#v3-c<I><R><N><S>-k<Hex>-p0` nach
   > https://machar.at/llms.txt. Setze p1 nur, wenn ich bestätige, dass das
-  > Werk meine eigene Sicht wiedergibt. Gib Link und Satz aus.
+  > Werk für mich spricht. Gib Link und Satz aus.
 
 Aufwand: eine statische Seite, eine Textdatei, eine JSON-Datei. Ausrollen mit
 `deploy.sh`. Keine Last, kein Risiko.
@@ -82,7 +82,7 @@ auseinander, sobald sich Design oder Wörter ändern. Deshalb:
 - `badge()` bekommt feste IDs (`opt.idPrefix` statt `Math.random()` für die
   ClipPaths), damit gleiche Angabe gleiche Bytes ergibt.
 - `werkzeuge/spec-bauen.mjs` erzeugt zusätzlich **Bausteine**: je Sprache die
-  SVG-Schnipsel der sechs Felder (Kürzel; Bereich × Stufe; eigene Sicht) und
+  SVG-Schnipsel der sechs Felder (Kürzel; Bereich × Stufe; spricht für mich) und
   die Satzwörter, als eingecheckte Datei `server/machart_daten.json`.
 - Textbreiten kennt nur der Browser. Es gibt aber nur 56 Beschriftungen
   (7 je Sprache); ihre Breite misst der Bau einmal gegen eine Referenzschrift

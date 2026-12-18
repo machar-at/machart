@@ -8,7 +8,7 @@ OK    Kopf 0 · selbst … 3 · von KI
 OK    Hinweis Selbstauskunft da
 OK    Plakette 404 × 62
 OK    Feld KI: Skala oben (4 Kästchen, 0 und 3 darin), KI darunter
-OK    Abstand „meine sicht“ zum Strich ≥ 5
+OK    Abstand „meins“ zum Strich ≥ 5
 OK    Klick auf Feld Schliff hebt lg-4 hervor
 OK    Sprache en: Kopf und Zeilen übersetzt
 OK    Sprache en: Hervorhebung bleibt
@@ -25,11 +25,11 @@ OK    kaputter Hash: keine gültige Angabe
 OK    Handy: Tabelle passt in die Breite
 OK    Handy: Stufentexte für Screenreader da
 OK    Handy: gewählte Stufe am Zeilenkopf sichtbar
-OK    Handy: Text der eigenen Sicht sichtbar
+OK    Handy: Text „meins/ungeprüft“ sichtbar
 index.html
 OK    Plakette rendert, keine Fehler
 index.html: SVG-Datei
-OK    SVG-Datei ohne eigene Sicht: fragt erst nach (kein Download)
+OK    SVG-Datei ohne Wahl „spricht für mich“: fragt erst nach (kein Download)
 OK    SVG-Datei: Name mit Code
 OK    SVG-Datei: gültiges SVG, 404 × 62, ohne Links
 OK    SVG-Datei: Knopf in allen Sprachen beschriftet

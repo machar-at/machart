@@ -1,7 +1,7 @@
 # Machart
 
 Eine Plakette, die angibt, wie KI an einem Werk beteiligt war: vier Bereiche
-(Idee, Recherche, Inhalt, Schliff) mit je vier Stufen, dazu die eigene Sicht.
+(Idee, Recherche, Inhalt, Schliff) mit je vier Stufen, dazu, ob der Inhalt für einen spricht.
 Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um)
 
 | Ordner/Datei | Inhalt |

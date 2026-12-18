@@ -41,7 +41,7 @@ def zustand(eingabe):
     if isinstance(sicht, str):
         sicht = {"true": True, "1": True, "false": False, "0": False}.get(sicht.lower())
     if type(sicht) is not bool:
-        raise Ungueltig("'own_view' is required: true only if the person confirmed the work reflects their own view, "
+        raise Ungueltig("'own_view' is required: true only if the person confirmed the work speaks for them, "
                         "otherwise false")
     k = sum(1 << DETAILS.index(d) for d in roh)  # ohne Doppelte (oben geprüft) dasselbe wie ODER
     return kern.clean(c, k, int(sicht))

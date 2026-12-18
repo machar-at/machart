@@ -404,7 +404,7 @@ class Api(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(a["code"], "v3-c0333-k1-p0")
         self.assertEqual(a["link"], "https://machar.at/zeige.html#v3-c0333-k1-p0")
-        self.assertEqual(a["sentence"], "Recherche: von KI; Inhalt: von KI (Text); Schliff: von KI; Idee: selbst. Nicht von mir durchgesehen.")
+        self.assertEqual(a["sentence"], "Recherche, Inhalt (Text), Schliff: von KI; Idee: selbst. Ungeprüft übernommen.")
         self.assertEqual(a["svg"], server.schnittstelle.kern.plakette(((0, 3, 3, 3), 1, 0), "de"))
         self.assertEqual(a["statement"], {"idea": 0, "research": 3, "content": 3, "polish": 3, "details": ["text"], "own_view": False})
         self.assertNotIn("machar.at/p/", json.dumps(a))  # nichts zum Nachladen
@@ -441,7 +441,7 @@ class Api(unittest.TestCase):
             self.assertEqual(json.loads(e.exception.read())["location"], ziel)
         code, a, _ = self.get("/api/v3/v3-c0303-k10-p1?lang=en")
         self.assertEqual(code, 200)  # kanonisch: kein Umweg
-        self.assertEqual(a["sentence"], "Research: by AI; Polish: by AI (translation); Idea, Content: myself. Reflects my own view.")
+        self.assertEqual(a["sentence"], "Research, Polish (translation): by AI; Idea, Content: myself. Speaks for me.")
 
     def test_ungueltig_erklaert(self):
         for pfad, teil in [("/api/v3?idea=4&research=0&content=0&polish=0&own_view=false", "'idea'"),
@@ -557,7 +557,7 @@ class Mcp(unittest.TestCase):
         code, a = self.ruf("machart_explain", {"code": "v3-c0003-k10-p1", "lang": "en"})
         self.assertNotIn("svg", a["result"]["structuredContent"])  # nur lesen, keine fertige Plakette
         self.assertEqual(a["result"]["structuredContent"]["sentence"],
-                         "Polish: by AI (translation); Idea, Research, Content: myself. Reflects my own view.")
+                         "Polish (translation): by AI; Idea, Research, Content: myself. Speaks for me.")
 
     def test_protokollfehler(self):
         self.assertEqual(self.ruf("gibtsnicht", {})[1]["error"]["code"], -32602)

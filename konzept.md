@@ -51,8 +51,8 @@ Unterpunkte nur für das, was die Plakette nicht zeigt: beim Inhalt Text,
 Bilder, Code, Ton (bei gemischten Inhalten), beim Schliff Übersetzung
 (sonst sähe eine KI-Übersetzung aus wie Korrektur). Sie stehen als kurzer
 Zusatz unter der Plakette, meistens steht dort nichts. Der volle Satz ist nur
-Textfassung und Alternativtext. Dazu die **eigene Sicht**: „Gibt der Inhalt deine eigene Sicht wieder?“,
-im Feld rechts als Symbol: Person = „meine sicht“, Roboter = „ungeprüft“
+Textfassung und Alternativtext. Dazu **spricht für mich**: „Spricht der Inhalt für dich?“ (bis 2026-12-18 „eigene Sicht“),
+im Feld rechts als Symbol: Person = „meins“, Roboter = „ungeprüft“
 (Alternative Gehirn / Gehirn mit Schaltkreis, umschaltbar über `PAIR` in
 `app.js`; Icons von Lucide, ISC-Lizenz; Recherche und Vergleich in
 `web/archiv/mensch-ki-symbole.html`, `symbolpaar.html`), also so, wie die KI es geliefert hat (Varianten in
@@ -165,7 +165,7 @@ das Kontaktformular annimmt. In `web/app.js` oben `CFG` setzen.
 - **Erklärungsseite** `zeige.html#v3-…`: Ziel von Link und QR-Code. Nur Plakette und
   eine Tabelle in der Sprache des Lesers, die Angabe und Legende vereint (je Bereich
   alle vier Stufen, die gewählte gerahmt, die übrigen blass; Unterpunkte am Zeilenkopf;
-  letzte Zeile die eigene Sicht); Klick auf ein Feld hebt die Zeile hervor. Die Angabe steht im Link hinter `#`, der Server erfährt nichts.
+  letzte Zeile „spricht für mich?“); Klick auf ein Feld hebt die Zeile hervor. Die Angabe steht im Link hinter `#`, der Server erfährt nichts.
   Hängt an der Domain: fällt sie weg, führen gedruckte QR-Codes ins Leere.
 - **Seiten:** Generator (`index.html`), Statistik (`statistik.html`), Kontakt
   (`kontakt.html`), Rechtliches mit Lizenz, Agenten, Datenschutz und Impressum

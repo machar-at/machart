@@ -5,7 +5,7 @@ if (/^#v3-/.test(location.hash)) location.replace('zeige.html' + location.hash);
 {
 const {CFG, showUrl, $, esc, store, L, lang, onLang, SUB_CAT, clean, sentence, extra, encode, decode, fieldOf, shapeIcon, badge} = KIH;
 
-// Beispiel: Idee besprochen, Schliff von KI, darunter Übersetzung. Eigene Sicht bewusst ohne Voreinstellung.
+// Beispiel: Idee besprochen, Schliff von KI, darunter Übersetzung. „Spricht für mich“ bewusst ohne Voreinstellung.
 let st = {c:[1,0,0,3], k:(1<<4), p:null};
 const link = () => st.p === null ? '' : showUrl(st);
 
@@ -39,7 +39,7 @@ function focusField(e){
   e.closest('fieldset').scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   e.focus({preventScroll:true});
 }
-// Erst kopieren, wenn die eigene Sicht gewählt ist
+// Erst kopieren, wenn „spricht für mich“ gewählt ist
 function needChoice(){
   if (st.p !== null) return false;
   toast(L().choose); focusField($('p0'));
@@ -124,7 +124,7 @@ $('badge').addEventListener('click', e=>{
   else if (f === 5) focusField($(st.p === null ? 'p0' : 'p' + (1 - st.p)));
 });
 
-// Start: zuletzt gewählte Bereiche; die eigene Sicht wird jedes Mal neu gewählt
+// Start: zuletzt gewählte Bereiche; „spricht für mich“ wird jedes Mal neu gewählt
 const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3')))); }catch(e){ return null; } })();
 if (saved) st = Object.assign(saved, {p:null});
 const COPY = ['cpBadge','cpSentence','cpLink','cpEmbed','cpQr','cpSvg'];   // Reihenfolge wie l.as
@@ -135,7 +135,8 @@ function draw(){
 }
 draw(); onLang(draw);
 $('f').addEventListener('input', read);
-$('cpSentence').addEventListener('click', ()=>copyText(sentence(st), 'satz'));
+// Satz mit Rahmen: allein (Fußnote, Abspann) wüsste sonst niemand, was er ist und wo er erklärt wird
+$('cpSentence').addEventListener('click', ()=>copyText('Machart: ' + sentence(st) + ' ' + link(), 'satz'));
 // Link: am Handy das Teilen-Menü des Geräts (darin auch „Kopieren“), sonst kopieren
 $('cpLink').addEventListener('click', async ()=>{
   if (needChoice()) return;

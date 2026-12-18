@@ -86,7 +86,7 @@ def main():
             desc_ende = s0.index("</desc>") + len("</desc>")
             f0 = g[0].group(0)
             teil = {
-                "woerter": {k: w[k] for k in ("cats", "lv", "subs", "colon", "none", "ok", "notOk")},
+                "woerter": {k: w[k] for k in ("cats", "lv", "subs", "colon", "none", "all", "ok", "notOk")},
                 "kopf": vor,
                 "rahmen": s0[desc_ende:g[0].start()],
                 "f0": f0[f0.index("</title>") + len("</title>"):-len("</g>")],

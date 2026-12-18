@@ -53,7 +53,7 @@
     },
     "own_view": {
       "type": "boolean",
-      "description": "true = reflects the author’s own view (p1). Agents: true only after a human confirmed it; otherwise false (p0)."
+      "description": "true = speaks for the author, they stand behind it (p1). Agents: true only after a human confirmed it; otherwise false (p0)."
     }
   },
   "examples": [
@@ -94,6 +94,16 @@
         "translation"
       ],
       "own_view": true
+    },
+    {
+      "idea": 3,
+      "research": 3,
+      "content": 3,
+      "polish": 3,
+      "details": [
+        "text"
+      ],
+      "own_view": false
     }
   ]
 }

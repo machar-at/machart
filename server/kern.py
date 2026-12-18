@@ -64,16 +64,16 @@ def satz(st, lang):
     own = " " + (w["ok"] if p else w["notOk"])
     if not any(c):
         return w["none"] + own
-    used, rest = [], []
-    for i, v in enumerate(c):
-        if not v:
-            rest.append(w["cats"][i])
-            continue
-        subs = _subs(st, i, w)
-        used.append(w["cats"][i] + w["colon"] + w["lv"][v] + (" (" + ", ".join(subs) + ")" if subs else ""))
-    if rest:
-        used.append(", ".join(rest) + w["colon"] + w["lv"][0])
-    return "; ".join(used) + "." + own
+    klammer = lambda subs: " (" + ", ".join(subs) + ")" if subs else ""
+    if len(set(c)) == 1:  # alle vier gleich: „Alles von KI (Text, Übersetzung).“
+        return w["all"] + " " + w["lv"][c[0]] + klammer([x for i in range(4) for x in _subs(st, i, w)]) + "." + own
+    # gleiche Stufen zusammen, die meiste KI zuerst, Unterpunkte am Bereich
+    teile = []
+    for v in (3, 2, 1, 0):
+        bereiche = [w["cats"][i] + klammer(_subs(st, i, w)) for i in range(4) if c[i] == v]
+        if bereiche:
+            teile.append(", ".join(bereiche) + w["colon"] + w["lv"][v])
+    return "; ".join(teile) + "." + own
 
 
 def extra(st, lang):
