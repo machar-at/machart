@@ -33,5 +33,27 @@ OK    SVG-Datei ohne Wahl „spricht für mich“: fragt erst nach (kein Downloa
 OK    SVG-Datei: Name mit Code
 OK    SVG-Datei: gültiges SVG, 404 × 62, ohne Links
 OK    SVG-Datei: Knopf in allen Sprachen beschriftet
+Kopf: Farbschema
+OK    Start: automatisch, hell auf hellem Gerät
+OK    Statusfeld vor dem Klick leer
+OK    1. Klick: hell
+OK    2. Klick: dunkel
+OK    Statusfeld sagt das neue Schema an
+OK    nach Neuladen weiter dunkel
+OK    keine Fehler unter CSP
+OK    404.html: Schema schon beim Anlegen von <body> gesetzt (kein Aufblitzen)
+OK    index.html: Schema schon beim Anlegen von <body> gesetzt (kein Aufblitzen)
+OK    zeige.html: Schema schon beim Anlegen von <body> gesetzt (kein Aufblitzen)
+OK    statistik.html: Schema schon beim Anlegen von <body> gesetzt (kein Aufblitzen)
+OK    kontakt.html: Schema schon beim Anlegen von <body> gesetzt (kein Aufblitzen)
+OK    rechtliches.html: Schema schon beim Anlegen von <body> gesetzt (kein Aufblitzen)
+OK    spec.html: Schema schon beim Anlegen von <body> gesetzt (kein Aufblitzen)
+OK    Beschriftung folgt der Sprache
+OK    3. Klick: wieder automatisch
+OK    Symbol als SVG, für Screenreader verborgen
+OK    keine Skriptfehler auf allen Seiten
+OK    dunkles Gerät, automatisch: dunkel
+OK    dunkles Gerät, hell gewählt: hell
+OK    Handy: Knopf und Sprache in einer Zeile
 statistik.html (lokal ohne Dienst, nur Skriptfehler)
 OK    keine Skriptfehler

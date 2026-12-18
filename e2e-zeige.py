@@ -1,4 +1,4 @@
-# E2E der Erklärungsseite (zeige.html) und der Plakette, unter der CSP von csp-eigen.
+# E2E der Erklärungsseite (zeige.html), der Plakette und des Farbschema-Knopfs, unter der CSP von csp-eigen.
 # Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-zeige.py e2e-zeige-ergebnis.txt
 # Braucht python-playwright und /usr/bin/chromium.
 import re
@@ -63,6 +63,32 @@ with sync_playwright() as p:
     ok('SVG-Datei: Name mit Code', re.fullmatch(r'machart-v3-c[0-3]{4}-k[0-9a-f]{1,2}-p1\.svg', datei.suggested_filename) is not None, datei.suggested_filename)
     ok('SVG-Datei: gültiges SVG, 404 × 62, ohne Links', inhalt.startswith('<?xml') and 'width="404" height="62"' in inhalt and '<a ' not in inhalt, inhalt[:120])
     ok('SVG-Datei: Knopf in allen Sprachen beschriftet', all(pg.evaluate(f"()=>{{document.querySelector('#langSel').value='{k}';document.querySelector('#langSel').dispatchEvent(new Event('change'));return document.querySelector('#cpSvg').textContent.length>0}}") for k in ['de','en','fr','it','es','pt','nl','pl']))
+    res.append('Kopf: Farbschema')
+    pg=page('index.html')
+    zustand=lambda: (pg.get_attribute('#themeBtn','aria-label'), pg.evaluate("()=>document.documentElement.dataset.theme||'auto'"), pg.evaluate("()=>getComputedStyle(document.body).backgroundColor"))
+    ok('Start: automatisch, hell auf hellem Gerät', zustand()==('Farbschema: automatisch','auto','rgb(255, 255, 255)'), zustand())
+    ok('Statusfeld vor dem Klick leer', pg.locator('#themeSay').text_content()=='')
+    pg.locator('#themeBtn').click(); ok('1. Klick: hell', zustand()==('Farbschema: hell','light','rgb(255, 255, 255)'), zustand())
+    pg.locator('#themeBtn').click(); ok('2. Klick: dunkel', zustand()==('Farbschema: dunkel','dark','rgb(0, 0, 0)'), zustand())
+    ok('Statusfeld sagt das neue Schema an', pg.locator('#themeSay').text_content()=='dunkel', pg.locator('#themeSay').text_content())
+    # sobald <body> entsteht (Kopf fertig, app.js noch nicht gelaufen), muss das Schema schon stehen
+    pg.add_init_script("new MutationObserver((m,o)=>{if(document.body){window.__themaFrueh=document.documentElement.dataset.theme||'';o.disconnect()}}).observe(document,{childList:true,subtree:true})")
+    pg.reload(); pg.wait_for_timeout(300); ok('nach Neuladen weiter dunkel', zustand()==('Farbschema: dunkel','dark','rgb(0, 0, 0)'), zustand())
+    ok('keine Fehler unter CSP', not pg.errs, pg.errs)
+    for u in ['404.html','index.html','zeige.html','statistik.html','kontakt.html','rechtliches.html','spec.html']:
+        pg.goto(BASE+u); ok(f'{u}: Schema schon beim Anlegen von <body> gesetzt (kein Aufblitzen)', pg.evaluate("()=>window.__themaFrueh")=='dark', pg.evaluate("()=>window.__themaFrueh"))
+    pg.goto(BASE+'index.html'); pg.wait_for_timeout(300)
+    pg.select_option('#langSel','fr'); ok('Beschriftung folgt der Sprache', pg.get_attribute('#themeBtn','aria-label')=='Apparence\u00a0: sombre', pg.get_attribute('#themeBtn','aria-label'))
+    pg.select_option('#langSel','de')
+    pg.locator('#themeBtn').click(); ok('3. Klick: wieder automatisch', zustand()==('Farbschema: automatisch','auto','rgb(255, 255, 255)'), zustand())
+    ok('Symbol als SVG, für Screenreader verborgen', pg.locator('#themeBtn svg[aria-hidden=true]').count()==1)
+    # statistik.html holt lokal vergebens stats.json (404); fehlte thema.js, schlüge die Schleife oben fehl
+    ok('keine Skriptfehler auf allen Seiten', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
+    ctx=b.new_context(locale='de-DE', color_scheme='dark'); pd=ctx.new_page(); pd.goto(BASE+'index.html'); pd.wait_for_timeout(300)
+    ok('dunkles Gerät, automatisch: dunkel', pd.evaluate("()=>getComputedStyle(document.body).backgroundColor")=='rgb(0, 0, 0)')
+    pd.locator('#themeBtn').click(); ok('dunkles Gerät, hell gewählt: hell', pd.evaluate("()=>getComputedStyle(document.body).backgroundColor")=='rgb(255, 255, 255)')
+    pg=page('index.html', w=360)
+    ok('Handy: Knopf und Sprache in einer Zeile', abs(pg.locator('#themeBtn').bounding_box()['y']-pg.locator('#langSel').bounding_box()['y'])<2)
     res.append('statistik.html (lokal ohne Dienst, nur Skriptfehler)'); pg=page('statistik.html')
     ok('keine Skriptfehler', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
     b.close()

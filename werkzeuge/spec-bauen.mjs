@@ -172,6 +172,7 @@ const html = `<!DOCTYPE html>
 <meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
+<script src="thema.js"></script>
 <link rel="alternate" type="text/plain" href="llms.txt">
 <style>
 .spec-seite{max-width:1040px}
