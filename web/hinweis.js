@@ -91,8 +91,9 @@ function count(out){
 
 function form(){
   const l = L();
-  $('cats').innerHTML = l.cats.map((c,i)=>`<fieldset class="cat"><legend><b>${esc(c)}</b> <small>${esc(l.hints[i])}</small></legend>`+
-    `<div class="chips">${l.lv.map((v,j)=>`<label><input type="radio" name="c${i}" id="c${i}-${j}" value="${j}"${st.c[i]===j?' checked':''}><span>${shapeIcon(i,j)}${esc(v)}</span></label>`).join('')}</div>`+
+  const kopf = `<div class="kopf" aria-hidden="true"><span></span>${l.lv.map(v=>`<span>${esc(v)}</span>`).join('')}</div>`;
+  $('cats').innerHTML = kopf + l.cats.map((c,i)=>`<fieldset class="cat"><legend><b>${esc(c)}</b> <small>${esc(l.hints[i])}</small></legend>`+
+    `<div class="chips">${l.lv.map((v,j)=>`<label><input type="radio" name="c${i}" id="c${i}-${j}" value="${j}"${st.c[i]===j?' checked':''}><span>${shapeIcon(i,j)}<span class="sr">${esc(v)}</span></span></label>`).join('')}</div>`+
     (SUB_CAT.includes(i) ? `<div class="subs" id="subs${i}"${st.c[i]?'':' hidden'}><span class="small">${esc(l.subH)}</span><span class="chips">`+
     SUB_CAT.map((cat,j)=>cat===i ? `<label><input type="checkbox" id="k${j}"${st.k>>j&1?' checked':''}><span>${esc(l.subs[j])}</span></label>` : '').join('')+
     `</span></div>` : '') + `</fieldset>`).join('');

@@ -16,16 +16,31 @@
 .out{border:1.5px solid var(--ink);padding:clamp(18px,3vw,28px);position:sticky;top:12px}
 @media(max-width:820px){.out{position:static}}
 #badge svg{width:100%;max-width:404px;height:auto;display:block}
-.cat{padding-bottom:18px}
-.cat legend{padding-bottom:8px}
-/* Stufen als Leiste: vier verbundene, gleich breite Felder, Form oben, Text darunter */
-.cat>.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+/* Stufen als Tabelle: Stufennamen einmal in .kopf, im Feld nur die Form (Text in .sr; kein
+   Umbruch, der beim Auswaehlen springt). Schmal: Zusatzfelder, Leiste, Kategorie (sonst klebt
+   die erste an der Kopfzeile); breit: Kategorie links.
+   legend float: sonst ist sie kein Flex-/Grid-Element und order wirkt nicht */
+#cats{container-type:inline-size}
+.kopf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:14px;font-weight:600;line-height:1.2;text-align:center;align-items:end;padding-bottom:6px}
+.kopf>span{padding:0 2px;overflow-wrap:anywhere;hyphens:auto}
+.kopf>span:first-child{display:none}
+.cat{display:flex;flex-direction:column;padding-bottom:18px}
+.cat>legend{float:left;order:3;padding:6px 0 0}
+.cat>.chips{order:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.cat>.subs{order:1;margin:0 0 8px}
 .cat>.chips label{display:flex}
-.cat>.chips label+label span{border-left:0}
-.cat>.chips span{flex:1;justify-content:flex-start;align-items:center;text-align:center;gap:4px;font-size:14px;padding:8px 4px;min-height:64px;overflow-wrap:anywhere;hyphens:auto}
-@media(max-width:420px){.cat>.chips span{font-size:13px;padding-inline:2px}}
-.cat>.chips .ball{width:24px;height:24px}
-.cat>.chips input:checked+span{font-weight:700}
+.cat>.chips label+label>span{border-left:0}
+.cat>.chips label>span{flex:1;align-items:center;padding:8px 4px;min-height:48px}
+.cat>.chips .ball{width:28px;height:28px}
+@container (min-width:440px){
+  .kopf{grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr))}
+  .kopf>span:first-child{display:block}
+  .cat{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,4fr);align-items:center;padding-bottom:10px}
+  .cat>legend{order:0;padding:0 10px 0 0;line-height:1.25}
+  .cat>legend small{display:block;font-size:12px}
+  .cat>.chips{order:0}
+  .cat>.subs{order:0;grid-column:2;margin:8px 0 0}
+}
 .subs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:14px}
 .subs .chips span{padding:4px 10px;font-size:14px;border-width:1px}
 .cap{font-size:14px;line-height:1.45;color:var(--mute);margin:8px 0 0}
