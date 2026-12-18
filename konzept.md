@@ -59,13 +59,20 @@ im Feld rechts als Symbol: Person = „meine sicht“, Roboter = „ungeprüft�
 `web/archiv/kopf-varianten.html`), ohne Voreinstellung; kopieren erst nach der Wahl. Ersetzt das
 frühere Häkchen „verbürgt“, das wie ein Prüfsiegel wirkte (Fable-Review). Sechs Felder
 („KI“, vier Bereiche, Verantwortung), in jeder Sprache 404 × 62 Pixel; das Feld „KI“
-ist schmaler (58) und zeigt unter dem Kürzel die Skala als vier Kästchen von leer (0)
-bis voll (3), das Feld der Verantwortung breiter (74), damit das fette Wort nicht am
+ist schmaler (58) und zeigt wie die anderen Felder oben ein Symbol, hier die Skala als
+vier Kästchen von leer (0) bis voll (3), die Enden als Ziffer im Kästchen, und darunter
+fett das Kürzel als Beschriftung (seit 2026-12-18), das Feld der Verantwortung breiter (74), damit das fette Wort nicht am
 Strich klebt; zu lange Wörter werden gestaucht.
 
+**Logo:** ein Etikett wie im T-Shirt (dort steht, woraus etwas gemacht ist), darauf
+der Roboter aus der Plakette, je Aufruf in einer der vier Bereichsfarben; genau vier
+Logos (`logo()` in `app.js`). Wo eines fest sein muss (`favicon.svg`, Tab ohne
+JavaScript), ist es das rote. Seit 2026-12-18.
+
 **Plakette:** Profil-Leiste im Rahmen, links „KI“, dann vier Formen mit
-Namen. Form und Farbe = Bereich (Kreis blau, Dreieck gelb, Quadrat rot,
-Raute grün, nach Kandinsky); Stufe = Füllstand von unten (leer, ⅓, ⅔, voll)
+Namen. Form und Farbe = Bereich (Idee Quadrat rot, Recherche Dreieck gelb,
+Inhalt Raute grün, Schliff Kreis blau: die Paare aus Form und Farbe nach Kandinsky,
+die Bereiche seit 2026-12-18 im Regenbogen von Rot nach Blau); Stufe = Füllstand von unten (leer, ⅓, ⅔, voll)
 plus Zahl 0–3, lesbar ohne Farbe und ohne Legende (Fable-Review: reine
 Farbstärken waren ohne Vergleich nicht ablesbar). Tooltip je Feld; im
 Einbettcode ist jedes Feld ein Link mit Screenreader-Ansage, der zur

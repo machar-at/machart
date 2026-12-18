@@ -7,7 +7,7 @@ OK    Unterpunkt „Text“ unter Inhalt
 OK    Kopf 0 · selbst … 3 · von KI
 OK    Hinweis Selbstauskunft da
 OK    Plakette 404 × 62
-OK    Skala unter KI (4 Kästchen + 0/3)
+OK    Feld KI: Skala oben (4 Kästchen, 0 und 3 darin), KI darunter
 OK    Abstand „meine sicht“ zum Strich ≥ 5
 OK    Klick auf Feld Schliff hebt lg-4 hervor
 OK    Sprache en: Kopf und Zeilen übersetzt

@@ -182,12 +182,15 @@ const fieldOf = h => { const r = /-f([0-5])$/.exec(h || ''); return r ? +r[1] : 
 
 // Formen je Bereich, Grundfarben je Stufe (weiß = selbst … kräftig = von KI)
 const PAL = [
-  ['#ffffff','#b8c8ff','#5c7cff','#1433ff'],   // Idee: blau, Kreis
+  ['#ffffff','#ffb3c4','#ff4f7a','#e0002b'],   // Idee: rot, Quadrat
   ['#ffffff','#ffe14d','#ffa600','#f25500'],   // Recherche: gelb bis orange, Dreieck
-  ['#ffffff','#ffb3c4','#ff4f7a','#e0002b'],   // Inhalt: rot, Quadrat
-  ['#ffffff','#94f5b8','#1ed96a','#00873a']    // Feinschliff: grün, Raute
+  ['#ffffff','#94f5b8','#1ed96a','#00873a'],   // Inhalt: grün, Raute
+  ['#ffffff','#b8c8ff','#5c7cff','#1433ff']    // Feinschliff: blau, Kreis
 ];
-const STROKE = ['#0a1fa8','#a83a00','#a3001f','#00602a'];
+const STROKE = ['#a3001f','#a83a00','#00602a','#0a1fa8'];
+// Form je Bereich: Farbe und Form bleiben die Paare nach Kandinsky (Quadrat rot, Dreieck gelb,
+// Raute grün, Kreis blau); die Bereiche Idee → Schliff laufen so im Regenbogen von Rot nach Blau.
+const FORM = [2, 1, 3, 0];  // Nummer der Form in shapePath: 0 Kreis, 1 Dreieck, 2 Quadrat, 3 Raute
 // Form je Bereich. Stufe = Füllstand von unten (leer, ⅓, ⅔, voll) in der Bereichsfarbe, dazu die Zahl 0–3.
 function shapePath(i, x, y, s){
   if (i === 0) return {d:`M${x-s*0.92} ${y}a${s*0.92} ${s*0.92} 0 1 0 ${s*1.84} 0a${s*0.92} ${s*0.92} 0 1 0 ${-s*1.84} 0Z`, top:y-s*0.92, bot:y+s*0.92, ny:y};
@@ -195,13 +198,13 @@ function shapePath(i, x, y, s){
   if (i === 2) return {d:`M${x-s*0.82} ${y-s*0.82}h${s*1.64}v${s*1.64}h${-s*1.64}Z`, top:y-s*0.82, bot:y+s*0.82, ny:y};
   return {d:`M${x} ${y-s*1.08}L${x+s*1.08} ${y}L${x} ${y+s*1.08}L${x-s*1.08} ${y}Z`, top:y-s*1.08, bot:y+s*1.08, ny:y};
 }
-function shape(i, x, y, lv, s = 12, opt = {}){
+function shape(i, x, y, lv, s = 12){
   // Feste ID aus der Geometrie: gleiche Form, gleiche Bytes (Server-Plakette, Prüfsummen). Zwei gleiche
   // Formen auf einer Seite teilen sich die ID, beschneiden aber auch genau gleich.
-  const g = shapePath(i, x, y, s), id = `mc-${i}-${x}-${y}-${s}`;
+  const g = shapePath(FORM[i], x, y, s), id = `mc-${i}-${x}-${y}-${s}`;
   const hgt = (g.bot - g.top) * lv / 3, sw = (s/8).toFixed(2);
   const fill = lv ? `<clipPath id="${id}"><path d="${g.d}"/></clipPath><rect x="${x-s*1.2}" y="${(g.bot-hgt).toFixed(2)}" width="${s*2.4}" height="${hgt.toFixed(2)}" fill="${PAL[i][3]}" clip-path="url(#${id})"/>` : '';
-  const num = opt.num === false ? '' : `<text x="${x}" y="${(g.ny + s*0.36).toFixed(2)}" text-anchor="middle" ${FONT} font-size="${(s*0.95).toFixed(1)}" font-weight="700" fill="#000" stroke="#fff" stroke-width="${(s/4).toFixed(2)}" paint-order="stroke" stroke-linejoin="round">${lv}</text>`;
+  const num = `<text x="${x}" y="${(g.ny + s*0.36).toFixed(2)}" text-anchor="middle" ${FONT} font-size="${(s*0.95).toFixed(1)}" font-weight="700" fill="#000" stroke="#fff" stroke-width="${(s/4).toFixed(2)}" paint-order="stroke" stroke-linejoin="round">${lv}</text>`;
   return `<path d="${g.d}" fill="#fff"/>${fill}<path d="${g.d}" fill="none" stroke="${STROKE[i]}" stroke-width="${sw}" stroke-linejoin="round"/>${num}`;
 }
 const shapeIcon = (i, lv) => `<svg class="ball" viewBox="0 0 28 28" aria-hidden="true">${shape(i, 14, 14, lv, 11)}</svg>`;
@@ -252,11 +255,12 @@ function badge(s, code = lang, opt = {}){
     const inner = `<title>${esc(say[i])}</title><rect class="hit" x="${x0(i) + 1}" y="3" width="${CW[i] - 2}" height="${h - 6}" rx="4" fill="#000" fill-opacity="0"/>` + body;
     return opt.href ? `<a href="${esc(opt.href + '-f' + i)}" aria-label="${esc(say[i])}">${inner}</a>` : `<g>${inner}</g>`;
   };
-  // Unter „KI“ die Skala: vier Kästchen von leer (0, ohne KI) bis voll (3, von KI), in jeder Sprache lesbar
-  const ramp = [0,1,2,3].map(v=>{ const x = x0(0) + 9 + v*11, y = 41, hh = 10*v/3;
-    return `<rect x="${x}" y="${y}" width="8" height="10" fill="#fff" stroke="#000" stroke-width="1"/>` + (v ? `<rect x="${x}" y="${(y+10-hh).toFixed(2)}" width="8" height="${hh.toFixed(2)}" fill="#000"/>` : ''); }).join('')
-    + `<text x="${x0(0)+5}" y="59" ${FONT} font-size="8" fill="#000">0</text><text x="${x0(0)+CW[0]-5}" y="59" text-anchor="end" ${FONT} font-size="8" fill="#000">3</text>`;
-  const cells = field(0, `<text x="${cx(0)}" y="28" text-anchor="middle" ${FONT} font-size="19" font-weight="700" fill="#000">${esc(l.ki)}</text>${ramp}`)+
+  // Feld „KI“ wie die anderen: oben das Symbol (die Skala, vier Kästchen von leer = 0 bis
+  // voll = 3, die Enden im Kästchen selbst), unten die Beschriftung, groß und fett wie „meine sicht“
+  const ramp = [0,1,2,3].map(v=>{ const x = x0(0) + 6 + v*12, y = 16, hh = 16*v/3;
+    return `<rect x="${x}" y="${y}" width="10" height="16" fill="#fff" stroke="#000" stroke-width="1"/>` + (v ? `<rect x="${x}" y="${(y+16-hh).toFixed(2)}" width="10" height="${hh.toFixed(2)}" fill="#000"/>` : '')
+      + ((v === 0 || v === 3) ? `<text x="${x+5}" y="${y+11.6}" text-anchor="middle" ${FONT} font-size="10" font-weight="700" fill="${v ? '#fff' : '#000'}">${v}</text>` : ''); }).join('');
+  const cells = field(0, `${ramp}<text x="${cx(0)}" y="52" text-anchor="middle" ${FONT} font-size="12" font-weight="600" fill="#000">${esc(l.ki)}</text>`)+
     line(x0(1)) + l.cats.map((c,i)=>field(i+1, shape(i, cx(i+1), 24, st.c[i]) + label(c, i+1))).join('') + line(x0(5))+
     field(5, respMark(cx(5), 24, st.p, 13) + label(st.p === null ? '?' : l.resp[st.p], 5, true));
   const role = opt.href ? `role="group" aria-label="${esc(all)}"` : `role="img" aria-label="${esc(all)}"`;
@@ -266,10 +270,23 @@ function badge(s, code = lang, opt = {}){
     `<rect x=".75" y=".75" width="${w-1.5}" height="${h-1.5}" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>`+cells+'</svg>';
 }
 
+// Logo: ein Etikett wie im T-Shirt (dort steht, woraus etwas gemacht ist), darauf der
+// Roboter aus der Plakette (Lucide „bot“), gefüllt in einer der vier Bereichsfarben.
+// Je Aufruf zufällig eine; es gibt genau vier Logos. web/favicon.svg ist logo(0).
+function logo(i){
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'+
+    '<path d="M6 3h20v24a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="#fff" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/>'+
+    '<path d="M8 6.5h16" stroke="#111" stroke-width="1" stroke-dasharray="1.6 1.2"/>'+
+    '<g transform="translate(8.5 9.5) scale(.625)" fill="none" stroke="#111" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">'+
+    `<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2" fill="${PAL[i][3]}"/><path d="M2 14h2"/><path d="M20 14h2"/>`+
+    '<path d="M15 13v2" stroke="#fff"/><path d="M9 13v2" stroke="#fff"/></g></svg>';
+}
 // Kopf mit Logo, Menü und Sprache. Hell oder dunkel folgt dem Gerät.
 function header(){
   const page = document.body.dataset.page, pages = ['statistik.html','kontakt.html','rechtliches.html'];
-  $('top').innerHTML = `<a class="logo" href="index.html"><svg class="ball" viewBox="0 0 28 28" aria-hidden="true">${shape(0,14,14,2,11,{num:false})}</svg><span>Machart</span></a>`+
+  const farbe = Math.floor(Math.random() * 4), icon = document.querySelector('link[rel="icon"]');
+  if (icon) icon.href = 'data:image/svg+xml,' + encodeURIComponent(logo(farbe));  // Tab zeigt dasselbe Logo
+  $('top').innerHTML = `<a class="logo" href="index.html"><span class="marke" aria-hidden="true">${logo(farbe)}</span><span>Machart</span></a>`+
     `<nav>${pages.map((p,i)=>`<a href="${p}" id="nav${i}"${p===page?' aria-current="page"':''}></a>`).join('')}</nav>`+
     `<select id="langSel" aria-label="Sprache / Language">${LANGS.map(k=>`<option value="${k}">${esc(T[k].name)}</option>`).join('')}</select>`;
   const sel = $('langSel');

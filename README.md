@@ -11,6 +11,7 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 | `server/` | Zähler, Kontaktformular, JSON-API und MCP (`server.py`, `kern.py`, `schnittstelle.py`, `mcp.py`), `test_server.py` |
 | `werkzeuge/kern-bauen.py` | baut `server/machart_daten.json` aus `web/app.js` (nach jeder Änderung an `app.js`) |
 | `werkzeuge/ausgabe-bauen.py` | baut die Ausgabe für `deploy.sh`: Namen mit Prüfsumme, `.gz`, ohne `archiv/`; `test_ausgabe_bauen.py` |
+| `werkzeuge/vorschau-bauen.py` | baut `web/vorschau.png` (Vorschaubild beim Teilen: „know your human“, rotes Logo, machar.at; bewusst ohne Plakette) in Chromium; nach Änderungen an Logo, Schrift oder Text |
 | `deploy.sh` | baut die Ausgabe und schiebt sie nach machar.at (Server-Setup: dotfiles, `setup-server.sh machart`) |
 | `konzept.md`, `recherche.md` | Konzept und Recherche zu bestehenden Ansätzen |
 | `REVIEW-BACKLOG.md` | was für den Server-Dienst noch aussteht |
