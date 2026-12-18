@@ -134,7 +134,14 @@ function draw(){
 draw(); onLang(draw);
 $('f').addEventListener('input', read);
 $('cpSentence').addEventListener('click', ()=>copyText(sentence(st), 'satz'));
-$('cpLink').addEventListener('click', ()=>copyText(link(), 'link'));
+// Link: am Handy das Teilen-Menü des Geräts (darin auch „Kopieren“), sonst kopieren
+$('cpLink').addEventListener('click', async ()=>{
+  if (needChoice()) return;
+  if (!navigator.share || !matchMedia('(pointer:coarse)').matches) return copyText(link(), 'link');
+  try{ await navigator.share({url: link()}); count('link'); }
+  // Abbruch oder Menü schon offen: still; sonst ersatzweise kopieren
+  catch(e){ if (!['AbortError','InvalidStateError'].includes(e.name)){ console.warn('Teilen:', e); copyText(link(), 'link'); } }
+});
 $('cpBadge').addEventListener('click', ()=>copyImage(badge(st), 'plakette', true));
 // Einbettcode: das SVG selbst; jedes Feld ist ein Link zur Erklärung und zeigt beim Drüberfahren seine Stufe
 $('cpEmbed').addEventListener('click', ()=>copyText(badge(st, undefined, {href: link()}), 'plakette'));

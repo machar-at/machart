@@ -166,9 +166,16 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Machart Spezifikation</title>
+<title>Machart · Spezifikation</title>
 <meta name="claude:search" content="Spezifikation der Machart-Angabe für Agenten und Schnittstellen: Aufbau des Codes v3-c…-k…-p…, Stufen 0 bis 3 je Bereich, Unterpunkte als Bitmaske, Regel zur eigenen Sicht, Satzbausteine in acht Sprachen, Einbindung als Link, Meta-Tag, Git-Trailer und HTTP-Kopf. Deutsch und Englisch; maschinenlesbar auch als llms.txt und JSON-Schema.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="Machart · Spezifikation">
+<meta property="og:description" content="Spezifikation der Machart-Angabe für KI-Agenten und Schnittstellen.">
+<meta property="og:image" content="https://machar.at/vorschau.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Machart-Plakette: je Bereich (Idee, Recherche, Inhalt, Schliff) eine Stufe von 0 bis 3, dazu die eigene Sicht">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <link rel="alternate" type="text/plain" href="llms.txt">
 <style>
