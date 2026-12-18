@@ -1,6 +1,7 @@
 # E2E der Erklärungsseite (zeige.html) und der Plakette, unter der CSP von csp-eigen.
 # Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-zeige.py e2e-zeige-ergebnis.txt
 # Braucht python-playwright und /usr/bin/chromium.
+import re
 import sys
 from playwright.sync_api import sync_playwright
 BASE='http://127.0.0.1:8765/'; OUT=sys.argv[1]
@@ -51,6 +52,17 @@ with sync_playwright() as p:
     ok('Handy: Text der eigenen Sicht sichtbar', pg.locator('#lg-5 td.on .rt').is_visible())
     for u in ['index.html','plaketten.html']:
         res.append(u); pg=page(u); ok('Plakette rendert, keine Fehler', pg.locator('svg.machart-plakette').count()>0 and not pg.errs, pg.errs)
+    res.append('index.html: SVG-Datei')
+    pg=page('index.html')
+    pg.locator('#cpSvg').click(); pg.wait_for_timeout(200)
+    ok('SVG-Datei ohne eigene Sicht: fragt erst nach (kein Download)', pg.evaluate("()=>document.activeElement && document.activeElement.name==='p'"))
+    pg.locator('label:has(#p0)').click()
+    with pg.expect_download() as d:
+        pg.locator('#cpSvg').click()
+    datei = d.value; inhalt = open(datei.path(), encoding='utf-8').read()
+    ok('SVG-Datei: Name mit Code', re.fullmatch(r'machart-v3-c[0-3]{4}-k[0-9a-f]{1,2}-p1\.svg', datei.suggested_filename) is not None, datei.suggested_filename)
+    ok('SVG-Datei: gültiges SVG, 404 × 62, ohne Links', inhalt.startswith('<?xml') and 'width="404" height="62"' in inhalt and '<a ' not in inhalt, inhalt[:120])
+    ok('SVG-Datei: Knopf in allen Sprachen beschriftet', all(pg.evaluate(f"()=>{{document.querySelector('#langSel').value='{k}';document.querySelector('#langSel').dispatchEvent(new Event('change'));return document.querySelector('#cpSvg').textContent.length>0}}") for k in ['de','en','fr','it','es','pt','nl','pl']))
     res.append('statistik.html (lokal ohne Dienst, nur Skriptfehler)'); pg=page('statistik.html')
     ok('keine Skriptfehler', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
     b.close()

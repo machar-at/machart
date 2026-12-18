@@ -125,7 +125,7 @@ const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3'))))
 if (saved) st = Object.assign(saved, {p:null});
 $('noCount').checked = store('kih-nocount') === '1';
 $('countPart').hidden = !CFG.STATS_URL;   // ohne Zähler nichts versprechen
-const COPY = ['cpBadge','cpSentence','cpLink','cpEmbed','cpQr'];   // Reihenfolge wie l.as
+const COPY = ['cpBadge','cpSentence','cpLink','cpEmbed','cpQr','cpSvg'];   // Reihenfolge wie l.as
 function draw(){
   const l = L();
   COPY.forEach((id,i)=>$(id).textContent = l.as[i]);
@@ -139,6 +139,16 @@ $('cpBadge').addEventListener('click', ()=>copyImage(badge(st), 'plakette', true
 // Einbettcode: das SVG selbst; jedes Feld ist ein Link zur Erklärung und zeigt beim Drüberfahren seine Stufe
 $('cpEmbed').addEventListener('click', ()=>copyText(badge(st, undefined, {href: link()}), 'plakette'));
 $('cpQr').addEventListener('click', ()=>copyImage(qrSvg(link()), 'qr'));
+// SVG als Datei: fürs Werk selbst (README, Dokument), damit es nichts von machar.at nachlädt.
+// Ohne Links in den Feldern: in <img> wären sie ohnehin tot; den Link schreibt man daneben.
+$('cpSvg').addEventListener('click', ()=>{
+  if (needChoice()) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + badge(st) + '\n'], {type:'image/svg+xml'}));
+  a.download = 'machart-' + encode(st) + '.svg'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  toast(L().downloaded); count('plakette');
+});
 $('pendQ').addEventListener('click', e=>{ e.preventDefault(); focusField($('p0')); });
 $('noCount').addEventListener('change', e=>store('kih-nocount', e.target.checked ? '1' : '0'));
 }

@@ -30,5 +30,10 @@ index.html
 OK    Plakette rendert, keine Fehler
 plaketten.html
 OK    Plakette rendert, keine Fehler
+index.html: SVG-Datei
+OK    SVG-Datei ohne eigene Sicht: fragt erst nach (kein Download)
+OK    SVG-Datei: Name mit Code
+OK    SVG-Datei: gültiges SVG, 404 × 62, ohne Links
+OK    SVG-Datei: Knopf in allen Sprachen beschriftet
 statistik.html (lokal ohne Dienst, nur Skriptfehler)
 OK    keine Skriptfehler

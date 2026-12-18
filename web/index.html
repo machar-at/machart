@@ -28,8 +28,9 @@
 .pend span{display:block;font-size:14px;color:var(--mute)}
 .as{margin-top:16px}
 .as>p{margin:0 0 8px;font-weight:600;font-size:15px}
-.as .seg{flex-wrap:wrap}
-.as .seg button{flex:1 1 auto;font-size:15px;margin:0 -1.5px -1.5px 0}
+/* sechs Knöpfe: drei je Zeile, gleich breit (sonst steht einer allein in der zweiten) */
+.as .seg{display:grid;grid-template-columns:repeat(3,1fr)}
+.as .seg button{font-size:15px;margin:0 -1.5px -1.5px 0}
 .as .seg button+button{border-left:1.5px solid var(--ink)}
 </style>
 </head>
@@ -54,7 +55,7 @@
       <p class="pend" id="pend" hidden><b data-t="pendH"></b> <a href="#fsCheck" id="pendQ" data-t="q3"></a><span data-t="pendT"></span></p>
       <div class="as" role="group" aria-labelledby="asH"><p id="asH" data-t="asH"></p>
         <div class="seg">
-          <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpLink"></button><button type="button" id="cpEmbed"></button><button type="button" id="cpQr"></button>
+          <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpLink"></button><button type="button" id="cpEmbed"></button><button type="button" id="cpQr"></button><button type="button" id="cpSvg"></button>
         </div>
       </div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

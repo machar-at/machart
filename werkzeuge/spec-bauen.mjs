@@ -111,7 +111,7 @@ ${beispiele}
 
 **Where to put it**
 
-- Web page: a visible link, plus \`<meta name="machart" content="<code>">\` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code from the generator (inline SVG, loads nothing).
+- Web page: a visible link, plus \`<meta name="machart" content="<code>">\` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code (inline SVG) or the SVG file from the generator and put it into the work; it loads nothing.
 - Markdown, README, issue, pull request: \`[Machart: <sentence>](${SITE}zeige.html#<code>)\`
 - Git commit: trailer line \`Machart: <code>\` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header \`Machart: <code>\`.
@@ -197,7 +197,7 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
     </ul>
     <h2>Wohin damit</h2>
     <ul>
-      <li>Webseite: sichtbarer Link, dazu <code>&lt;meta name="machart" content="v3-…"&gt;</code> im Kopf. Nichts von machar.at ins Werk laden, ein Link genügt; für die Plakette den Einbettcode aus dem Generator nehmen (SVG direkt im Werk, lädt nichts nach).</li>
+      <li>Webseite: sichtbarer Link, dazu <code>&lt;meta name="machart" content="v3-…"&gt;</code> im Kopf. Nichts von machar.at ins Werk laden, ein Link genügt; für die Plakette den Einbettcode oder die SVG-Datei aus dem Generator ins Werk legen (lädt nichts nach).</li>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v3-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v3-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v3-…</code>.</li>
@@ -220,7 +220,7 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
     </ul>
     <h2>Where to put it</h2>
     <ul>
-      <li>Web page: a visible link, plus <code>&lt;meta name="machart" content="v3-…"&gt;</code> in the head. Load nothing from machar.at in the work, a link is enough; for the badge use the embed code from the generator (inline SVG, loads nothing).</li>
+      <li>Web page: a visible link, plus <code>&lt;meta name="machart" content="v3-…"&gt;</code> in the head. Load nothing from machar.at in the work, a link is enough; for the badge put the embed code or the SVG file from the generator into the work (loads nothing).</li>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v3-…)</code></li>
       <li>Git commit: a line <code>Machart: v3-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v3-…</code>.</li>

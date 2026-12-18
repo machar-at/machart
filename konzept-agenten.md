@@ -254,9 +254,8 @@ Review genauer:
   Bildabrufe nie.
 - **Name im Werk:** `machart` (Meta-Name, Git-Trailer, HTTP-Kopf).
 
-## Offene Fragen (für Betreiber)
+## Entschieden (Betreiber, 2026-12-18, nach Hex Hex)
 
-- Stufe 2 und 3 bauen, oder erst beobachten, ob `llms.txt` und der
-  Anweisungsblock reichen?
-- Soll der Generator zusätzlich „SVG herunterladen“ anbieten (Datei statt
-  Einbettcode, etwa für README-Dateien)?
+- **Stufe 2 und 3 werden gebaut**, in der Reihenfolge der Empfehlung: Kern,
+  JSON-Endpunkt, MCP. Stufe 1 (Bild-URL) bleibt zurückgestellt.
+- **Generator bekommt „SVG herunterladen“** (Knopf „SVG-Datei“, Datei `machart-<code>.svg` fürs Werk; gebaut 2026-12-18).

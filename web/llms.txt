@@ -62,7 +62,7 @@ Plain-text form, e.g. for footers, commit messages or alt text. Build it like th
 
 **Where to put it**
 
-- Web page: a visible link, plus `<meta name="machart" content="<code>">` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code from the generator (inline SVG, loads nothing).
+- Web page: a visible link, plus `<meta name="machart" content="<code>">` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code (inline SVG) or the SVG file from the generator and put it into the work; it loads nothing.
 - Markdown, README, issue, pull request: `[Machart: <sentence>](https://machar.at/zeige.html#<code>)`
 - Git commit: trailer line `Machart: <code>` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header `Machart: <code>`.
