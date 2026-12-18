@@ -35,7 +35,7 @@ from playwright.sync_api import sync_playwright
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
 SEITEN = ["index.html", "zeige.html#v3-c1203-k1-p1", "zeige.html#v3-c1203-k1-p1-f2", "zeige.html#kaputt",
-          "statistik.html", "kontakt.html", "rechtliches.html", "spec.html"]
+          "statistik.html", "kontakt.html", "rechtliches.html", "spec.html", "gibt/es/nicht/404.html"]
 # Beispielzahlen für die Statistik: die gebaute Ausgabe hat keine (die schreibt der Timer auf dem Server),
 # ohne sie blieben Balken, Liste und Wochen leer und ungeprüft
 STATS = {"n": 40, "c": [[20, 10, 6, 4], [25, 9, 4, 2], [18, 12, 6, 4], [10, 9, 8, 13]], "k": [9, 4, 3, 1, 8],
@@ -140,6 +140,8 @@ def ohne_js(b, basis):
           && !e.textContent.trim()).map(e => e.dataset.t)""")
         pruefe(pg.locator("nav a").count() == 3 and pg.locator("h1:visible").count() >= 1 and not leer,
                f"ohne JS {s}: Menü, h1, keine leeren Texte {leer[:3]}")
+        if name == "rechtliches.html":
+            pruefe(pg.locator('[data-lang=en] h2').first.is_visible(), "ohne JS rechtliches.html: englischer Rechtstext sichtbar")
         if name in ("index.html", "zeige.html", "statistik.html", "kontakt.html"):
             pruefe(pg.locator(".nojs").count() == 1, f"ohne JS {s}: Hinweis, was JavaScript braucht")
         pg.close()
@@ -163,6 +165,17 @@ def main():
         class Still(http.server.SimpleHTTPRequestHandler):
             def log_message(self, *a):
                 pass
+
+            def send_error(self, code, message=None, explain=None):
+                # Wie nginx (error_page 404 /404.html): unbekannte Pfade bekommen die eigene Seite
+                if code != 404:
+                    return super().send_error(code, message, explain)
+                rumpf = (aus / "404.html").read_bytes()
+                self.send_response(404)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(rumpf)))
+                self.end_headers()
+                self.wfile.write(rumpf)
         srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Still, directory=str(aus)))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         basis = f"http://127.0.0.1:{srv.server_address[1]}/"

@@ -74,7 +74,7 @@ def bauen(ziel):
     for seite in sorted(ziel.rglob("*.html")):
         juengste = [seite.stat().st_mtime]
         text = VERWEIS.sub(lambda m: ersetzen(seite, m, juengste), seite.read_text(encoding="utf-8"))
-        for rel in LOKAL.findall(text):
+        for rel in LOKAL.findall(re.sub(r"<base\b[^>]*>", "", text)):  # <base href="/"> (404.html) ist kein Verweis
             if rel not in VOM_SERVER:
                 quelle_von(ziel, seite, rel)
         seite.write_text(text, encoding="utf-8")
