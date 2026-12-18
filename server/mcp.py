@@ -56,7 +56,8 @@ EINGABE = {
         "details": {"type": "array", "uniqueItems": True, "items": {"type": "string", "enum": list(schnittstelle.DETAILS)},
                     "description": "Optional. text, images, code, audio refine content; translation refines polish."},
         "own_view": {"type": "boolean",
-                     "description": "true only if the person explicitly confirmed the work speaks for them (they stand behind it)."},
+                     "description": "true only if the person explicitly confirmed the work speaks for them (they stand behind it). "
+                                    "Ignored (always true) if all four levels are 0."},
         "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Language of the work (sentence and badge)."},
         "count": {"type": "boolean", "description": "Optional, default true: count anonymously in the weekly totals."},
     },

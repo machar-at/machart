@@ -119,6 +119,21 @@ class Speicher(unittest.TestCase):
         self.assertFalse(server.store_contact(self.db, ("", "", "x")))
 
 
+class Zaehler(unittest.TestCase):
+    def test_bump_wie_clean(self):
+        # Alles selbst zählt als p1, Unterpunkte nur für Bereiche über 0 (wie clean() in app.js)
+        db = sqlite3.connect(":memory:")
+        server.setup(db)
+        server.bump(db, {"v": 3, "c": [0, 0, 0, 0], "k": 31, "p": 0, "lang": "de", "out": "satz"})
+        felder = dict(((f, w), n) for f, w, n in db.execute("SELECT feld, wert, n FROM z"))
+        self.assertEqual(felder.get(("kombi", "0000-1")), 1)
+        self.assertNotIn(("kombi", "0000-0"), felder)
+        self.assertFalse([w for f, w in felder if f == "sub"])
+        server.bump(db, {"v": 3, "c": [0, 0, 2, 0], "k": 17, "p": 0, "lang": "de", "out": "satz"})
+        subs = {w for (f, w), n in dict(((f, w), n) for f, w, n in db.execute("SELECT feld, wert, n FROM z")).items() if f == "sub"}
+        self.assertEqual(subs, {"0"})  # Text ja, Übersetzung nicht (Schliff ist 0)
+
+
 class Http(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

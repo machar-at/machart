@@ -309,11 +309,20 @@ def nachmelden(db):
             return  # ntfy weiter weg: beim nächsten Lauf
 
 
+# Unterpunkte 0–3 gehören zu Inhalt (Bereich 2), 4 zu Schliff (3); wie SUB_CAT in app.js
+SUB_BEREICH = (2, 2, 2, 2, 3)
+
+
 def bump(db, d):
-    rows = [("n", "")] + [(f"c{i}", str(v)) for i, v in enumerate(d["c"])]
-    rows += [("p", str(d["p"])), ("lang", d["lang"]), ("out", d["out"]),
-             ("kombi", "".join(map(str, d["c"])) + f'-{d["p"]}')]
-    rows += [("sub", str(i)) for i in range(KINDS) if d["k"] >> i & 1]
+    # Wie clean() in app.js: Unterpunkte nur für Bereiche über 0; alles selbst ist immer p1
+    # (ältere Seiten im Cache oder fremde Aufrufe könnten sonst 0000-0 doppelt in die Top 5 bringen)
+    c = d["c"]
+    k = sum(1 << j for j, b in enumerate(SUB_BEREICH) if d["k"] >> j & 1 and c[b])
+    p = 1 if not any(c) else d["p"]
+    rows = [("n", "")] + [(f"c{i}", str(v)) for i, v in enumerate(c)]
+    rows += [("p", str(p)), ("lang", d["lang"]), ("out", d["out"]),
+             ("kombi", "".join(map(str, c)) + f"-{p}")]
+    rows += [("sub", str(i)) for i in range(KINDS) if k >> i & 1]
     w = week()
     with lock, db:
         db.executemany("INSERT INTO z VALUES (?,?,?,1) ON CONFLICT(woche, feld, wert) DO UPDATE SET n = n + 1",

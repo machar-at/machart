@@ -96,7 +96,7 @@ function form(){
     (SUB_CAT.includes(i) ? `<div class="subs" id="subs${i}"${st.c[i]?'':' hidden'}><span class="small">${esc(l.subH)}</span><span class="chips">`+
     SUB_CAT.map((cat,j)=>cat===i ? `<label><input type="checkbox" id="k${j}"${st.k>>j&1?' checked':''}><span>${esc(l.subs[j])}</span></label>` : '').join('')+
     `</span></div>` : '') + `</fieldset>`).join('');
-  $('checked').innerHTML = [l.yes, l.partly].map((t,i)=>`<label><input type="radio" name="p" id="p${i}" value="${1-i}"${st.p===1-i?' checked':''}><span>${esc(t)}</span></label>`).join('');
+  $('checked').innerHTML = [l.yes, l.partly].map((t,i)=>`<label><input type="radio" name="p" id="p${i}" value="${1-i}"${st.p===1-i && !st.c.every(v=>!v)?' checked':''}><span>${esc(t)}</span></label>`).join('');
 }
 function render(){
   st.c.forEach((v,i)=>{ const e = $('subs'+i); if (e) e.hidden = !v; });
@@ -123,12 +123,13 @@ $('badge').addEventListener('click', e=>{
   const f = fieldOf(a.getAttribute('href'));
   if (f === 0) focusField($(`c0-${st.c[0]}`));
   else if (f >= 1 && f <= 4) focusField($(`c${f-1}-${st.c[f-1]}`));
-  else if (f === 5) focusField($(st.p === null ? 'p0' : 'p' + (1 - st.p)));
+  else if (f === 5) focusField(st.c.every(v=>!v) ? $(`c0-${st.c[0]}`) : $(st.p === null ? 'p0' : 'p' + (1 - st.p)));   // alles selbst: keine Frage, also zur ersten
 });
 
 // Start: zuletzt gewählte Bereiche; „spricht für mich“ wird jedes Mal neu gewählt
 const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3')))); }catch(e){ return null; } })();
-if (saved) st = Object.assign(saved, {p:null});
+// alles selbst: keine Frage, p1 gilt (clean()); sonst wird neu gewählt, sonst sperrte „Noch offen“ das Kopieren
+if (saved) st = Object.assign(saved, {p: saved.c.every(v=>!v) ? 1 : null});
 const COPY = ['cpBadge','cpSentence','cpLink','cpEmbed','cpQr','cpSvg'];   // Reihenfolge wie l.as
 function draw(){
   const l = L();

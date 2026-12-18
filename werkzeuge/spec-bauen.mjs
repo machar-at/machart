@@ -142,7 +142,7 @@ const schema = {
     ...Object.fromEntries(CAT_KEYS.map((k, i) => [k, {...stufe, description: `${T.en.cats[i]} (${T.en.hints[i]}): ${stufe.description}`}])),
     details: {type: 'array', uniqueItems: true, items: {enum: SUB_KEYS},
       description: 'Optional. text, images, code, audio refine content (bits 1, 2, 4, 8); translation refines polish (bit 16). Ignored if that area is 0.'},
-    own_view: {type: 'boolean', description: 'true = speaks for the author, they stand behind it (p1). Agents: true only after a human confirmed it; otherwise false (p0).'},
+    own_view: {type: 'boolean', description: 'true = speaks for the author, they stand behind it (p1). Always true if all four levels are 0. Agents: true only after a human confirmed it; otherwise false (p0).'},
   },
   examples: BEISPIELE.map(([s]) => ({
     ...Object.fromEntries(CAT_KEYS.map((k, i) => [k, s.c[i]])),
