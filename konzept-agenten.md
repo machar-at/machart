@@ -114,7 +114,9 @@ unser Server nie etwas über Leser, und das Werk funktioniert offline.
 - Pfad mit `urlsplit` zerlegen; doppelte oder unbekannte Parameter: 400 mit
   Erklärung. Großzügig beim Code (Großbuchstaben, `-f`, überzählige Bits),
   Antwort immer kanonisch.
-- CORS `*` (auch auf Fehlerantworten), `OPTIONS`, `Cache-Control: no-store`.
+- CORS `*` (auch auf Fehlerantworten), `OPTIONS`. `Cache-Control` per map:
+  200 `public, max-age=86400`, 400 zehn Minuten, sonst `no-store`; nginx hält
+  die Antworten im `proxy_cache` (Schlüssel `$request_uri`, seit 2026-12-18).
   Header per `map` im vhost, nie `add_header` in einer location (verdrängt
   HSTS und CSP des server-Blocks).
 - `H.send()` bekommt Inhaltstyp und Zusatzköpfe.
@@ -228,9 +230,11 @@ Review genauer:
 
 - Alles ist reine Rechnung auf wenigen Byte Eingabe.
 - `/mcp` und `/api/` bekommen eigene `limit_req`-Zonen mit deutlich höherer
-  Rate (Richtwert 300/min, burst 100) plus ein gesamtes `limit_conn`: Aufrufe
-  aus Claude.ai oder ChatGPT kommen aus wenigen IPs der Anbieter, für alle
-  Nutzer gemeinsam. Der Schutz liegt in der billigen Rechnung.
+  Rate (`/api/` 300/min, burst 100; `/mcp` 120/min, burst 60, weil Angaben dort
+  zählen), dazu höchstens 8 Verbindungen zum Dienst für beide zusammen
+  (`upstream` mit `max_conns`, seit 2026-12-18): Aufrufe aus Claude.ai oder
+  ChatGPT kommen aus wenigen IPs der Anbieter, für alle Nutzer gemeinsam. Der
+  Schutz liegt in der billigen Rechnung und im Zwischenspeicher für `/api/`.
 - Bilder: siehe Stufe 1 (kanonische Codes, Cache ohne Query, `max_size`).
 - `machart-pruefen.py` wächst mit: kein Referer an den Dienst, Cache-Schlüssel
   ohne `$args`, `Cache-Control` per map, `/mcp` ohne Origin-Pflicht; live:

@@ -1,0 +1,134 @@
+"""Tests für ausgabe-bauen.py: python3 werkzeuge/test_ausgabe_bauen.py
+
+Namen mit Prüfsumme gibt nginx ein Jahr lang "immutable" aus: ein Fehler hier bliebe
+so lange bei den Besuchern. Deshalb wird gegen das echte web/ gebaut.
+"""
+import gzip
+import hashlib
+import importlib.util
+import os
+import pathlib
+import re
+import tempfile
+import unittest
+
+_spec = importlib.util.spec_from_file_location("ausgabe", pathlib.Path(__file__).with_name("ausgabe-bauen.py"))
+ausgabe = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ausgabe)
+WEB = ausgabe.WEB
+GEHASHT = re.compile(r"\.[0-9a-f]{10}\.(js|css|svg)$")  # dasselbe Muster wie die map im vhost
+
+
+class Echt(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.aus = pathlib.Path(cls.tmp.name) / "web"
+        cls.namen = ausgabe.bauen(cls.aus)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_pruefsumme_passt_zum_inhalt(self):
+        self.assertTrue(self.namen)
+        for alt, neu in self.namen.items():
+            with self.subTest(neu=neu):
+                inhalt = (self.aus / neu).read_bytes()
+                self.assertEqual(inhalt, (WEB / alt).read_bytes())  # byte-gleich mit der Quelle
+                self.assertEqual(GEHASHT.search(neu).group(0)[1:11], hashlib.sha256(inhalt).hexdigest()[:10])
+                self.assertTrue((self.aus / alt).is_file())  # Name ohne Prüfsumme bleibt
+
+    def test_seiten_verweisen_nur_auf_gehashte_namen(self):
+        for seite in self.aus.rglob("*.html"):
+            for rel in re.findall(r'\b(?:src|href)="([^":?#]+\.(?:js|css|svg))"', seite.read_text(encoding="utf-8")):
+                with self.subTest(seite=seite.name, rel=rel):
+                    self.assertRegex(rel, GEHASHT)
+                    self.assertTrue((seite.parent / rel).is_file())
+
+    def test_nur_gehashte_namen_passen_aufs_muster(self):
+        # Sonst gäbe nginx eine veränderliche Datei ein Jahr lang "immutable" aus
+        gehasht = {str(p.relative_to(self.aus)) for p in self.aus.rglob("*") if GEHASHT.search(p.name)}
+        self.assertEqual(gehasht, set(self.namen.values()))
+
+    def test_ohne_archiv_und_punktdateien(self):
+        self.assertFalse((self.aus / "archiv").exists())
+        self.assertFalse([p for p in self.aus.rglob(".*")])
+
+    def test_gz_neben_jeder_textdatei(self):
+        for datei in self.aus.rglob("*"):
+            if datei.is_file() and datei.suffix in ausgabe.TEXT:
+                with self.subTest(datei=datei.name):
+                    gz = datei.with_name(datei.name + ".gz")
+                    self.assertEqual(gzip.decompress(gz.read_bytes()), datei.read_bytes())
+                    self.assertEqual(gz.stat().st_mtime, datei.stat().st_mtime)
+
+    def test_zweimal_gleich(self):
+        with tempfile.TemporaryDirectory() as t:
+            zweite = pathlib.Path(t) / "web"
+            ausgabe.bauen(zweite)
+            for p in self.aus.rglob("*"):
+                if p.is_file():
+                    with self.subTest(p=p.name):
+                        q = zweite / p.relative_to(self.aus)
+                        self.assertEqual(p.read_bytes(), q.read_bytes())
+                        self.assertEqual(p.stat().st_mtime, q.stat().st_mtime)  # ETag bleibt
+
+
+class Kaputt(unittest.TestCase):
+    """Eigene kleine web/-Ordner: Fehler brechen den Bau laut ab."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.web = pathlib.Path(self.tmp.name) / "quelle"
+        self.web.mkdir()
+        (self.web / "app.js").write_text("1")
+        alt = ausgabe.WEB
+        ausgabe.WEB = self.web
+        self.addCleanup(setattr, ausgabe, "WEB", alt)
+
+    def bauen(self, html):
+        (self.web / "index.html").write_text(html)
+        return ausgabe.bauen(pathlib.Path(self.tmp.name) / "aus")
+
+    def test_fehlende_datei(self):
+        with self.assertRaises(SystemExit):
+            self.bauen('<script src="fehlt.js"></script>')
+
+    def test_aus_dem_ordner_hinaus(self):
+        (pathlib.Path(self.tmp.name) / "x.css").write_text("")
+        with self.assertRaises(SystemExit):
+            self.bauen('<link href="../x.css">')
+
+    def test_absoluter_pfad(self):
+        with self.assertRaises(SystemExit) as e:
+            self.bauen('<script src="/app.js"></script>')
+        self.assertIn("relative", str(e.exception.code))
+
+    def test_fehlender_anderer_verweis(self):
+        with self.assertRaises(SystemExit):
+            self.bauen('<a href="weg.html">x</a>')
+
+    def test_ziel_nicht_leer(self):
+        aus = pathlib.Path(self.tmp.name) / "aus"
+        aus.mkdir()
+        (aus / "x").write_text("")
+        with self.assertRaises(SystemExit):
+            self.bauen('<script src="app.js"></script>')
+
+    def test_unterordner_eigener_verweis(self):
+        (self.web / "sub").mkdir()
+        (self.web / "sub" / "app.js").write_text("2")
+        (self.web / "sub" / "s.html").write_text('<script src="app.js"></script><script src="../app.js"></script>')
+        self.bauen('<script src="app.js"></script>')
+        aus = pathlib.Path(self.tmp.name) / "aus"
+        s = (aus / "sub" / "s.html").read_text()
+        verweise = re.findall(r'src="([^"]+)"', s)
+        self.assertEqual(len(set(verweise)), 2)  # zwei verschiedene Dateien, zwei Namen
+        for rel in verweise:
+            self.assertTrue((aus / "sub" / rel).is_file(), rel)
+
+
+if __name__ == "__main__":
+    unittest.main()

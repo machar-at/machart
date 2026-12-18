@@ -3,6 +3,9 @@ import datetime
 import json
 import os
 import sqlite3
+import subprocess
+import sys
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -151,18 +154,31 @@ class Http(unittest.TestCase):
         self.assertEqual(self.post("/zaehle", {**GUT, "p": 1.0}), 400)
         self.assertEqual(self.post("/anderswo", GUT), 404)
 
+    def zahlen(self):
+        """stats.json und wochen.json, wie sie der Timer für nginx schreibt."""
+        with tempfile.TemporaryDirectory() as ordner:
+            server.zahlen_schreiben(server.H.db, ordner)
+            self.assertEqual(sorted(os.listdir(ordner)), ["stats.json", "wochen.json"])  # keine Teil-Dateien übrig
+            for name in os.listdir(ordner):
+                self.assertEqual(os.stat(os.path.join(ordner, name)).st_mode & 0o777, 0o640)  # nginx liest über die Gruppe
+            with open(os.path.join(ordner, "stats.json")) as f, open(os.path.join(ordner, "wochen.json")) as g:
+                return json.load(f), json.load(g)
+
     def test_wochen_luecken_mit_null(self):
-        with urllib.request.urlopen(self.url + "/wochen.json") as r:
-            w = json.load(r)
+        w = self.zahlen()[1]
         self.assertEqual(len(w), 26)
         self.assertNotIn(server.week(), w)  # laufende Woche fehlt
         self.assertEqual(list(w), sorted(w))
         self.assertTrue(all(type(v) is int for v in w.values()))
 
     def test_stats(self):
-        with urllib.request.urlopen(self.url + "/stats.json") as r:
-            self.assertEqual(r.status, 200)
-            self.assertIn("n", json.load(r))
+        self.assertIn("n", self.zahlen()[0])
+
+    def test_zahlen_nicht_mehr_vom_dienst(self):
+        for pfad in ("/stats.json", "/wochen.json"):
+            with self.subTest(pfad=pfad), self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(self.url + pfad)
+            self.assertEqual(e.exception.code, 404)
 
     def test_kontakt(self):
         nachricht = {"name": "", "mail": "", "msg": "Hallo", "website": "", "sec": 4}
@@ -209,27 +225,102 @@ class Http(unittest.TestCase):
             with self.subTest(grund=grund):
                 self.assertEqual(self.fehlerzahl(grund), vorher[grund] + 1)
         # Öffentlich bleibt nichts davon: stats.json kennt kein Feld "fehler", wochen.json zählt nur "n"
-        server._stats_cache.clear()
         server.H.db.execute("UPDATE z SET woche = ? WHERE feld = 'fehler'", (VORWOCHE(),))
-        with urllib.request.urlopen(self.url + "/stats.json") as r:
-            self.assertNotIn("fehler", r.read().decode())
+        self.assertNotIn("fehler", json.dumps(self.zahlen()))
         server.H.db.execute("UPDATE z SET woche = ? WHERE feld = 'fehler' AND woche = ?", (server.week(), VORWOCHE()))
 
-    def stats_n(self):
-        with urllib.request.urlopen(self.url + "/stats.json") as r:
-            return json.load(r)["n"]
-
-    def test_stats_zwischenspeicher(self):
-        vorher = self.stats_n()
+    def test_zahlen_neu_geschrieben(self):
+        vorher = self.zahlen()[0]["n"]
         server.H.db.execute("INSERT INTO z VALUES (?, 'n', '', 7) ON CONFLICT(woche, feld, wert) DO UPDATE SET n = n + 7", (VORWOCHE(),))
-        self.assertEqual(self.stats_n(), vorher)  # Zwischenspeicher hält
-        server._stats_cache.clear()
-        self.assertEqual(self.stats_n(), vorher + 7)
+        self.assertEqual(self.zahlen()[0]["n"], vorher + 7)
 
     def test_head(self):
-        req = urllib.request.Request(self.url + "/stats.json", method="HEAD")
+        req = urllib.request.Request(self.url + "/api/v3/v3-c0333-k1-p0", method="HEAD")
         with urllib.request.urlopen(req) as r:
             self.assertEqual((r.status, r.read()), (200, b""))
+
+    def test_api_ohne_cache_control(self):
+        # Cache-Control setzt nginx (map je Status); schickte der Dienst eigenen, befolgte proxy_cache ihn
+        with urllib.request.urlopen(self.url + "/api/v3/v3-c0333-k1-p0") as r:
+            self.assertIsNone(r.headers.get("Cache-Control"))
+
+    def test_zahlen_nur_bei_aenderung(self):
+        with tempfile.TemporaryDirectory() as ordner:
+            server.zahlen_schreiben(server.H.db, ordner)
+            pfad = os.path.join(ordner, "stats.json")
+            os.utime(pfad, (1000, 1000))
+            server.zahlen_schreiben(server.H.db, ordner)
+            self.assertEqual(os.stat(pfad).st_mtime, 1000)  # gleicher Inhalt: Last-Modified bleibt
+            server.H.db.execute("INSERT INTO z VALUES (?, 'n', '', 1) ON CONFLICT(woche, feld, wert) DO UPDATE SET n = n + 1", (VORWOCHE(),))
+            server.zahlen_schreiben(server.H.db, ordner)
+            self.assertNotEqual(os.stat(pfad).st_mtime, 1000)  # neuer Inhalt: ersetzt
+            self.assertEqual(sorted(os.listdir(ordner)), ["stats.json", "wochen.json"])
+
+
+class Werkzeuge(unittest.TestCase):
+    """server.py als Timer (--aufraeumen, --zahlen) über die Kommandozeile."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.aus = os.path.join(self.tmp.name, "aus")
+        os.mkdir(self.aus)
+
+    def lauf(self, *args):
+        return subprocess.run([sys.executable, "-I", server.__file__, *args], capture_output=True, text=True,
+                              env={"PATH": os.environ.get("PATH", "")})
+
+    def test_ohne_db_nullen_und_keine_db(self):
+        db = os.path.join(self.tmp.name, "fehlt.sqlite")
+        r = self.lauf("--db", db, "--zahlen", self.aus)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("<3>FEHLER", r.stderr)  # laut: ein vertipptes --db fiele sonst nicht auf
+        self.assertFalse(os.path.exists(db))
+        with open(os.path.join(self.aus, "stats.json")) as f:
+            self.assertEqual(json.load(f)["n"], 0)
+        with open(os.path.join(self.aus, "wochen.json")) as f:
+            w = json.load(f)
+        self.assertEqual((len(w), set(w.values())), (26, {0}))
+
+    def neue_db(self):
+        db = os.path.join(self.tmp.name, "m.sqlite")
+        con = sqlite3.connect(db)
+        server.setup(con)
+        con.execute("INSERT INTO z VALUES (?, 'n', '', 9)", (VORWOCHE(),))
+        alt = (datetime.date.today() - datetime.timedelta(days=91)).isoformat()
+        con.execute("INSERT INTO nachricht (tag, name, mail, text) VALUES (?, '', '', 'alt')", (alt,))
+        con.commit()
+        con.close()
+        return db
+
+    def test_aufraeumen_und_zahlen(self):
+        db = self.neue_db()
+        r = self.lauf("--db", db, "--aufraeumen", "--zahlen", self.aus)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(os.path.join(self.aus, "stats.json")) as f:
+            self.assertEqual(json.load(f)["n"], 9)
+        con = sqlite3.connect(db)
+        self.assertEqual(con.execute("SELECT COUNT(*) FROM nachricht").fetchone()[0], 0)  # Löschfrist lief
+        con.close()
+
+    def test_zahlen_scheitern_pushes_trotzdem(self):
+        db = self.neue_db()
+        con = sqlite3.connect(db)
+        con.execute("INSERT INTO nachricht (tag, name, mail, text, gemeldet) VALUES (?, '', '', 'offen', 0)",
+                    (datetime.date.today().isoformat(),))
+        con.commit()
+        con.close()
+        gemeldet, alt_push, alt_db, alt_argv = [], server.push, server.H.db, sys.argv
+        server.push = lambda *c, **k: gemeldet.append(c) or True
+        sys.argv = ["server.py", "--db", db, "--aufraeumen", "--zahlen", os.path.join(self.tmp.name, "gibtsnicht")]
+        try:
+            with self.assertRaises(SystemExit) as e:
+                server.main()
+        finally:
+            server.H.db.close()
+            server.push, server.H.db, sys.argv = alt_push, alt_db, alt_argv
+        self.assertIn("Zahlen", str(e.exception.code))  # Lauf endet mit Fehler (OnFailure) ...
+        self.assertEqual([c[2] for c in gemeldet], ["offen"])  # ... aber der Push wurde vorher nachgeholt
 
 
 class Api(unittest.TestCase):

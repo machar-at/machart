@@ -16,8 +16,13 @@ Stand 2026-12-18. Betrieb und Prüfskript: dotfiles `docs/dienste/machart.md`,
 - **Begrenzte Nebenläufigkeit** (Semaphore, 16), eigener User, Socket-Aktivierung,
   `StateDirectory` 0700. Erledigt 2026-12-17; **DB 0600** per `UMask=0077`
   2026-12-18.
-- **Statistik zwischenspeichern** (10 min), nur abgeschlossene Wochen.
-  Erledigt 2026-12-17.
+- **Statistik statisch:** der Timer schreibt `stats.json`/`wochen.json`, nur
+  abgeschlossene Wochen; der Dienst rechnet sie nicht mehr je Abruf.
+  Erledigt 2026-12-17 (Zwischenspeicher), statisch seit 2026-12-18.
+- **Statistikseite zeigt den Stand** („Stand: KW …“ aus `wochen.json`):
+  Besucher sähen, wenn der Timer hängt. Offen (braucht Texte in acht
+  Sprachen in `app.js`, dann `kern-bauen.py`); bis dahin meldet es
+  `machart-pruefen.py --live`.
 - **Fehlerzähler ohne IP:** abgewiesene POSTs je Woche und Grund, nur für den
   Betreiber (`server.py --fehler`), nicht in `stats.json`. Erledigt 2026-12-18.
 - **Prüfskript:** dotfiles `skripte/machart-pruefen.py` (lokal, `--live`).

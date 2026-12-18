@@ -3,9 +3,15 @@
 
 Zähler: nimmt POST /zaehle mit {"v":3,"c":[0-3,0-3,0-3,0-3],"k":0-31,"p":0|1,"lang":...,"out":...}
 an und erhöht Zähler je Kalenderwoche. Speichert keine IP-Adresse, keinen
-Zeitpunkt genauer als die Woche, keinen Freitext. GET /stats.json gibt die
-Summen der letzten 52 Wochen aus, GET /wochen.json die letzten 26 Wochen
-(Wochen ohne Zählung mit 0).
+Zeitpunkt genauer als die Woche, keinen Freitext. Die Zahlen für die
+Statistikseite rechnet der Dienst nicht bei jedem Abruf: --zahlen DIR schreibt
+stats.json (Summen der letzten 52 Wochen) und wochen.json (die letzten 26
+Wochen; Wochen ohne Zählung stehen mit 0 darin) als statische Dateien, die
+nginx ausliefert (der Dienst selbst antwortet dort 404). Beide kennen nur
+abgeschlossene Wochen und ändern sich also einmal je Woche; der Timer
+machart-aufraeumen schreibt sie täglich und montags gleich nach dem
+Wochenwechsel, aber nur, wenn sich der Inhalt geändert hat (Last-Modified
+bleibt sonst stehen, Browser bekommen 304).
 
 Kontakt: nimmt POST /kontakt mit {"name","mail","msg","website","sec","turnstile"}
 an. "website" ist eine Falle für Bots und muss leer sein, "sec" (Sekunden bis
@@ -15,6 +21,7 @@ speichern, dann Push an ntfy. Nach 90 Tagen wird gelöscht (beim Start und
 täglich). Höchstens 50 Nachrichten am Tag.
 Lesen:   python3 server.py --db DATEI --nachrichten
 Löschen: python3 server.py --db DATEI --loeschen ID
+Zahlen:  python3 server.py --db DATEI --zahlen DIR   (mit --aufraeumen im Timer)
 Abgewiesene Anfragen zählt der Dienst je Grund und Woche (keine IP, kein
 Zeitpunkt), nur für den Betreiber: python3 server.py --db DATEI --fehler
 
@@ -66,7 +73,6 @@ EINZEILIG = re.compile(r"[\t\n\r]")
 TURNSTILE_TIMEOUT = 5  # Sekunden; mit DB und ntfy sicher unter den 15 s, nach denen kontakt.js aufgibt
 MAX_TOKEN = 2048  # Turnstile-Tokens sind höchstens 2048 Zeichen lang (Cloudflare-Doku)
 MAX_THREADS = 16  # gleichzeitige Anfragen; darüber wird die Verbindung geschlossen
-STATS_CACHE = 600  # Sekunden: einzelne Zählungen sollen nicht als Sprung sichtbar sein
 # Die frühere Adresse bleibt erlaubt: sie leitet nur noch um, aber während des
 # Umzugs (und in noch offenen Tabs) kommen Anfragen von dort.
 ORIGINS = [o.strip() for o in os.environ.get("MACHART_ORIGIN", "https://machar.at,https://machart.example.org").split(",") if o.strip()]
@@ -75,7 +81,6 @@ NTFY_URL = os.environ.get("NTFY_URL", "")
 NTFY_AUTH = base64.b64encode(f"{os.environ.get('NTFY_USER', '')}:{os.environ.get('NTFY_PASSWORT', '')}".encode()).decode()
 lock = threading.Lock()
 _zuletzt_geloescht = None
-_stats_cache = {}
 
 
 def week(tag=None):
@@ -319,19 +324,6 @@ def fehler_zaehlen(db, grund):
         fehler(f"Fehlerzähler: {e}")
 
 
-def cached_json(name, fn, db):
-    """fn(db) als JSON, höchstens alle STATS_CACHE Sekunden neu berechnet."""
-    jetzt = time.monotonic()
-    with lock:
-        alt = _stats_cache.get(name)
-    if alt and jetzt - alt[0] < STATS_CACHE:
-        return alt[1]
-    body = json.dumps(fn(db)).encode()
-    with lock:
-        _stats_cache[name] = (jetzt, body)
-    return body
-
-
 def stats(db, min_kombi=5):
     """Summen der letzten 52 ABGESCHLOSSENEN Wochen. Die laufende Woche fehlt mit Absicht:
     sonst verriete der Vergleich zweier Abrufe bei wenig Betrieb die Auswahl einzelner Personen."""
@@ -360,12 +352,37 @@ def stats(db, min_kombi=5):
 
 
 def weekly(db, wochen=26):
-    """Die letzten `wochen` abgeschlossenen Kalenderwochen, ohne Zählung mit 0 (laufende Woche fehlt, siehe stats)."""
+    """Die letzten `wochen` abgeschlossenen Kalenderwochen; Wochen ohne Zählung mit 0 (laufende Woche fehlt, siehe stats)."""
     heute = datetime.date.today()
     namen = [week(heute - datetime.timedelta(weeks=i)) for i in range(wochen, 0, -1)]
     with lock:
         gezaehlt = dict(db.execute("SELECT woche, n FROM z WHERE feld = 'n' AND woche >= ?", (namen[0],)).fetchall())
     return {w: gezaehlt.get(w, 0) for w in namen}
+
+
+ZAHLEN = {"stats.json": stats, "wochen.json": weekly}
+
+
+def zahlen_schreiben(db, ordner):
+    """stats.json und wochen.json als statische Dateien für nginx (0640, Gruppe vom Ordner, setgid http).
+    Erst in eine Teil-Datei, dann umbenennen: nginx liefert nie eine halbe Datei aus. Unveränderte
+    Dateien bleiben liegen, damit Last-Modified und ETag nur mit dem Inhalt wechseln."""
+    for name, fn in ZAHLEN.items():
+        ziel = os.path.join(ordner, name)
+        neu = json.dumps(fn(db)).encode()
+        try:
+            with open(ziel, "rb") as f:
+                if f.read() == neu:
+                    continue
+        except FileNotFoundError:
+            pass
+        teil = ziel + ".teil"
+        with open(teil, "wb") as f:
+            f.write(neu)
+            f.flush()
+            os.fsync(f.fileno())  # nach einem Stromausfall keine leere Datei unter dem echten Namen
+        os.chmod(teil, 0o640)  # UMask 0077 der Unit gäbe 0600, nginx (Gruppe http) liest mit
+        os.replace(teil, ziel)
 
 
 class Server(ThreadingHTTPServer):
@@ -562,15 +579,7 @@ class H(BaseHTTPRequestHandler):
                 print(f"<3>FEHLER GET {teile.path[:100]}: api unerwartet: {type(e).__name__}", file=sys.stderr, flush=True)
                 code, obj = 500, {"error": "internal error"}
             return self.send(code, json.dumps(obj).encode(), "application/json; charset=utf-8")
-        try:
-            if self.path == "/stats.json":
-                return self.send(200, cached_json("stats", stats, self.db))
-            if self.path == "/wochen.json":
-                return self.send(200, cached_json("wochen", weekly, self.db))
-        except sqlite3.Error as e:
-            self.fehler(e)
-            return self.send(500)
-        self.send(404)
+        self.send(404)  # stats.json und wochen.json liegen statisch bei nginx (--zahlen)
 
 
 def sicher(s):
@@ -588,12 +597,20 @@ def main():
     ap.add_argument("--fehler", action="store_true", help="abgewiesene Anfragen je Woche und Grund anzeigen und beenden")
     ap.add_argument("--aufraeumen", action="store_true",
                     help="alte Nachrichten löschen, fehlende Pushes nachholen und beenden (Timer)")
+    ap.add_argument("--zahlen", metavar="DIR",
+                    help="stats.json und wochen.json für die Statistikseite nach DIR schreiben und beenden")
     a = ap.parse_args()
     if not ORIGINS:
         sys.exit("FEHLER: MACHART_ORIGIN ist leer -- ohne Herkunftsprüfung startet der Dienst nicht")
-    werkzeug = a.nachrichten or a.fehler or a.aufraeumen or a.loeschen is not None
-    if a.aufraeumen and not os.path.exists(a.db):
-        print("Noch keine Datenbank (der Dienst lief noch nie) -- nichts aufzuräumen.")
+    werkzeug = a.nachrichten or a.fehler or a.aufraeumen or a.zahlen or a.loeschen is not None
+    if (a.aufraeumen or a.zahlen) and not os.path.exists(a.db):
+        # Laut (Journal, Priorität err): ein vertipptes --db zeigte sonst still für immer Nullen
+        fehler(f"{a.db} gibt es nicht (der Dienst lief noch nie?) -- nichts aufzuräumen"
+               + ("; Zahlen mit 0 geschrieben" if a.zahlen else ""))
+        if a.zahlen:  # die Statistikseite soll trotzdem Nullen zeigen statt 404
+            leer = sqlite3.connect(":memory:")
+            setup(leer)
+            zahlen_schreiben(leer, a.zahlen)
         return
     try:
         # Werkzeuge nur an einer vorhandenen DB: ein vertipptes --db legte sonst still eine leere an
@@ -618,11 +635,21 @@ def main():
             print("Keine abgewiesenen Anfragen gezählt.")
         print(f"Nicht gemeldete Nachrichten: {offen_zahl(H.db)}")
         return
-    if a.aufraeumen:
-        nachmelden(H.db)  # purge lief oben schon
-        offen = offen_zahl(H.db)
-        if offen:
-            sys.exit(f"FEHLER: {offen} Nachricht(en) weiter nicht gemeldet (ntfy?) -- ssh server ... --nachrichten")
+    if a.aufraeumen or a.zahlen:
+        # Erst das Wichtige (Löschfrist lief oben schon, dann fehlende Pushes), dann die Zahlen;
+        # scheitern die, bleiben Pushes nicht liegen, und der Lauf endet trotzdem mit Fehler (OnFailure).
+        if a.aufraeumen:
+            nachmelden(H.db)
+        meldungen = []
+        if a.zahlen:
+            try:
+                zahlen_schreiben(H.db, a.zahlen)
+            except (OSError, sqlite3.Error) as e:
+                meldungen.append(f"Zahlen nach {a.zahlen} nicht geschrieben ({e!r})")
+        if a.aufraeumen and (offen := offen_zahl(H.db)):
+            meldungen.append(f"{offen} Nachricht(en) weiter nicht gemeldet (ntfy?) -- ssh server ... --nachrichten")
+        if meldungen:
+            sys.exit("FEHLER: " + "; ".join(meldungen))
         return
     if a.loeschen is not None:
         with H.db:

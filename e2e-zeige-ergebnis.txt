@@ -28,8 +28,6 @@ OK    Handy: gewählte Stufe am Zeilenkopf sichtbar
 OK    Handy: Text der eigenen Sicht sichtbar
 index.html
 OK    Plakette rendert, keine Fehler
-plaketten.html
-OK    Plakette rendert, keine Fehler
 index.html: SVG-Datei
 OK    SVG-Datei ohne eigene Sicht: fragt erst nach (kein Download)
 OK    SVG-Datei: Name mit Code

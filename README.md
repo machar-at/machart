@@ -8,12 +8,14 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 |---|---|
 | `web/` | die Seite (statisch, ohne Dritte; `app.js` mit Übersetzungen in acht Sprachen) |
 | `werkzeuge/spec-bauen.mjs` | baut `web/llms.txt`, `web/schema/v3.json`, `web/spec.html` (Spezifikation für Agenten, `konzept-agenten.md`) aus den Wörtern in `app.js`; nach jeder Änderung an `T` laufen lassen |
-| `server/` | Zähler und Kontaktformular (noch nicht in Betrieb), `test_server.py` |
-| `deploy.sh` | schiebt `web/` nach machar.at (Server-Setup: dotfiles, `setup-server.sh machart`) |
+| `server/` | Zähler, Kontaktformular, JSON-API und MCP (`server.py`, `kern.py`, `schnittstelle.py`, `mcp.py`), `test_server.py` |
+| `werkzeuge/kern-bauen.py` | baut `server/machart_daten.json` aus `web/app.js` (nach jeder Änderung an `app.js`) |
+| `werkzeuge/ausgabe-bauen.py` | baut die Ausgabe für `deploy.sh`: Namen mit Prüfsumme, `.gz`, ohne `archiv/`; `test_ausgabe_bauen.py` |
+| `deploy.sh` | baut die Ausgabe und schiebt sie nach machar.at (Server-Setup: dotfiles, `setup-server.sh machart`) |
 | `konzept.md`, `recherche.md` | Konzept und Recherche zu bestehenden Ansätzen |
 | `REVIEW-BACKLOG.md` | was für den Server-Dienst noch aussteht |
 
-Tests: `python3 server/test_server.py`. Schwesterprojekt: Fäden.
+Tests: `python3 server/test_server.py`, `python3 werkzeuge/test_ausgabe_bauen.py`. Schwesterprojekt: Fäden.
 
 ## Lizenz
 
