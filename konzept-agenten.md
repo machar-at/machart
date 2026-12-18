@@ -38,7 +38,17 @@ abholen.
    hat. Ohne Bestätigung ist `p0` Pflicht. Das steht in der Spezifikation, in
    der Werkzeugbeschreibung des MCP-Servers und in jedem Beispiel.
 4. **Ehrlich zählen oder gar nicht.** Siehe „Zählen“ unten.
-5. **Kein neuer Code ohne Not.** Jede Stufe baut auf dem Schema auf; der
+5. **Freiwillig, aber ehrlich** (Betreiber, 2026-12-18). Niemand muss eine Angabe
+   machen. Wer eine macht, soll so ehrlich wie möglich sein: Der Agent schätzt
+   aus dem, was in der Sitzung wirklich passiert ist, je Bereich seinen Anteil,
+   rundet nicht nach unten, um das Werk menschlicher wirken zu lassen, fragt
+   nach, was außerhalb seines Wissens entstand, und zeigt dem Menschen seine
+   Stufen mit einem kurzen Grund je Bereich, bevor die Angabe fertig ist.
+6. **So wenig Externes wie möglich** (Betreiber, 2026-12-18). Ein Werk lädt
+   nichts von machar.at: ein Link genügt, die Plakette steht als SVG im Werk
+   selbst (Einbettcode, später auch per API/MCP als Text). Deshalb ist die
+   Bild-URL (Stufe 1) zurückgestellt.
+7. **Kein neuer Code ohne Not.** Jede Stufe baut auf dem Schema auf; der
    Server bleibt Python-Standardbibliothek.
 
 ## Stufen
@@ -64,71 +74,125 @@ abholen.
 Aufwand: eine statische Seite, eine Textdatei, eine JSON-Datei. Ausrollen mit
 `deploy.sh`. Keine Last, kein Risiko.
 
-### Stufe 1: Plakette ohne JavaScript
+### Gemeinsamer Kern (Voraussetzung für Stufe 1 bis 3)
 
-    https://machar.at/p/v3-c0333-k1-p1.svg          (Sprache aus Accept-Language, sonst en)
-    https://machar.at/p/v3-c0333-k1-p1.svg?lang=de
-    https://machar.at/p/v3-c0333-k1-p1.png?lang=de  (für E-Mail, PDF, Office)
+Plakette und Satz gibt es heute nur in `app.js`. Eine Abschrift in Python liefe
+auseinander, sobald sich Design oder Wörter ändern. Deshalb:
 
-Damit funktioniert die Plakette überall, wo man ein Bild per URL einbindet:
+- `badge()` bekommt feste IDs (`opt.idPrefix` statt `Math.random()` für die
+  ClipPaths), damit gleiche Angabe gleiche Bytes ergibt.
+- `werkzeuge/spec-bauen.mjs` erzeugt zusätzlich **Bausteine**: je Sprache die
+  SVG-Schnipsel der sechs Felder (Kürzel; Bereich × Stufe; eigene Sicht) und
+  die Satzwörter, als eingecheckte Datei `server/machart_daten.json`.
+- Textbreiten kennt nur der Browser. Es gibt aber nur 56 Beschriftungen
+  (7 je Sprache); ihre Breite misst der Bau einmal gegen eine Referenzschrift
+  und speichert, ob ein Wort gestaucht werden muss (`textLength` nur dann).
+- `server/kern.py`: `decode`, `encode`, `kanonisch`, `satz`, `plakette` aus
+  den Bausteinen (etwa 30 Zeilen). Test: für alle 10 976 kanonischen Angaben je
+  Sprache (87 808) Byte für Byte gleich `badge()`/`sentence()`.
+- `setup_machart` installiert `kern.py` und die Bausteine mit; ein Test prüft,
+  dass die Bausteine zum aktuellen `app.js` passen.
 
-    [![Machart: Recherche, Inhalt, Schliff von KI](https://machar.at/p/v3-c0333-k1-p0.svg)](https://machar.at/zeige.html#v3-c0333-k1-p0)
+**Schlüssel überall englisch wie im JSON-Schema:** `idea`, `research`,
+`content`, `polish`, `details`, `own_view`; Ausgaben `code`, `link`,
+`sentence`, `svg`, `markdown`, `html`, `meta`. Werte nur Ziffern 0–3, keine
+Wort-Aliase (acht Sprachen mal Synonyme wären Pflege und Mehrdeutigkeit); eine
+400-Antwort erklärt, was erlaubt ist.
 
-- Der Code steht hier im **Pfad**, nicht hinter `#`: Ein Bild-Abruf kann den
-  Hash nicht mitschicken. Der Server sieht also die Angabe (nicht das Werk).
-  Das muss auf `rechtliches.html`.
-- Erzeugung: `badge()` aus `app.js` nach Python übertragen (SVG ist Text).
-  Textbreiten kennt der Server nicht wie der Browser; die Beschriftungen
-  bekommen `textLength`, damit sie sicher passen.
-- PNG ohne Bibliotheken ist mit der Standardbibliothek mühsam. Alternative:
-  alle Kombinationen als PNG vorab bauen (4⁴ × 32 Unterpunkte × 2 × 8 Sprachen
-  ≈ 130 000 Dateien, zu viel) oder **PNG erst in Stufe 1b** mit `rsvg-convert`
-  (Paket `librsvg`) im Dienst, Ergebnis im nginx-Cache.
-- Nebeneffekt: dasselbe Bild taugt als Vorschaubild (`og:image`) für geteilte
-  Links (Vikunja 1361).
-- `Cache-Control: public, max-age=31536000, immutable`: Ein Code ändert sich nie.
+### Stufe 2: JSON zum Abholen (zuerst)
 
-### Stufe 2: JSON zum Abholen
+    GET https://machar.at/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de
+    GET https://machar.at/api/v3/v3-c0333-k1-p0?lang=en      (einen Code erklären)
 
-Für Skripte, CI-Pipelines und Agenten, die lieber eine fertige Antwort nehmen
-als das Schema zu lernen:
+Antwort mit `code` (kanonisch), `link`, `sentence`, `markdown`, `html`, `meta`
+und **`svg` als Text**: Der empfohlene Weg ist, die Plakette als Datei im Werk
+abzulegen (`machart.svg` neben die README, relativ einbinden). Dann erfährt
+unser Server nie etwas über Leser, und das Werk funktioniert offline.
 
-    GET https://machar.at/api/v3?idee=0&recherche=3&inhalt=3&schliff=3&unterpunkte=text&eigene_sicht=0&lang=de
-
-    {
-      "code": "v3-c0333-k1-p0",
-      "link": "https://machar.at/zeige.html#v3-c0333-k1-p0",
-      "bild": "https://machar.at/p/v3-c0333-k1-p0.svg?lang=de",
-      "satz": "Recherche: von KI; Inhalt: von KI (Text); Schliff: von KI; Idee: selbst. Nicht von mir durchgesehen.",
-      "markdown": "[![…](…svg)](…link)",
-      "html": "<a href=\"…\"><img src=\"…\" width=\"404\" height=\"62\" alt=\"…\"></a>",
-      "meta": "<meta name=\"machart\" content=\"v3-c0333-k1-p0\">"
-    }
-
-- Auch umgekehrt: `GET /api/v3/v3-c0333-k1-p0?lang=en` erklärt einen Code
-  (für Leser, Crawler, Browser-Erweiterungen).
-- Parameter akzeptieren Ziffern oder Wörter (`von-ki`, `gemeinsam`, `by-ai`).
-- CORS `*`, nur GET, keine Cookies. Fehlerhafte Eingabe: 400 mit klarer
-  Meldung, die sagt, was erlaubt ist (Agenten lernen aus Fehlern).
-- Rein rechnerisch, kein DB-Zugriff (außer dem optionalen Zählen).
+- Nur Rechnung, kein DB-Zugriff. **GET zählt nie** (Crawler, Link-Vorschauen
+  und Agenten rufen die Beispiel-URLs aus der Doku ab).
+- Pfad mit `urlsplit` zerlegen; doppelte oder unbekannte Parameter: 400 mit
+  Erklärung. Großzügig beim Code (Großbuchstaben, `-f`, überzählige Bits),
+  Antwort immer kanonisch.
+- CORS `*` (auch auf Fehlerantworten), `OPTIONS`, `Cache-Control: no-store`.
+  Header per `map` im vhost, nie `add_header` in einer location (verdrängt
+  HSTS und CSP des server-Blocks).
+- `H.send()` bekommt Inhaltstyp und Zusatzköpfe.
+- Der Generator bekommt „SVG herunterladen“ (Datei aus `badge()` im Browser).
 
 ### Stufe 3: MCP-Server
 
-Ein entfernter MCP-Server unter `https://machar.at/mcp` (Streamable HTTP,
-JSON-RPC über POST, ohne Anmeldung). Einbinden heißt: URL in Claude, ChatGPT,
-Cursor usw. eintragen, nichts installieren.
+Ein entfernter MCP-Server unter `https://machar.at/mcp` (Streamable HTTP, nur
+POST mit JSON-Antwort, ohne Anmeldung). Einbinden heißt: URL eintragen.
 
-- Werkzeug `machart_angabe` mit den Feldern aus dem JSON-Schema; Rückgabe wie
-  Stufe 2. Die Beschreibung des Werkzeugs enthält die Regel zu `eigene_sicht`
-  („nur true, wenn der Mensch es bestätigt hat“) und kurze Hinweise, wie man
-  die Stufen einschätzt.
-- Werkzeug `machart_erklaeren(code, lang)` für den Rückweg.
-- Ressource `machart://spec` mit dem Text aus Stufe 0.
-- Umsetzung: ein dünner Aufsatz auf Stufe 2 im selben Dienst. MCP über HTTP ist
-  JSON-RPC; `initialize`, `tools/list`, `tools/call` reichen. Kein SDK nötig.
-- Alternative ohne eigenen Endpunkt: **Skill/Prompt-Paket** (SKILL.md für
-  Claude, eine Anleitung für GPTs) mit dem Anweisungsblock aus Stufe 0. Läuft
-  ganz ohne unseren Server.
+- **Vor dem Bau messen**, ob `llms.txt` plus Anweisungsblock (Stufe 0) nicht
+  schon reicht. Praxistest 2026-12-18: das kleinste Modell baute nach
+  `llms.txt` Code und Satz richtig.
+- Eigener Zweig in `do_POST` **vor** der Herkunftsprüfung (MCP-Clients senden
+  keinen oder einen fremden `Origin`), eigene Größengrenze (8 KB), nicht im
+  Fehlerzähler. Jeder Origin ist erlaubt: zustandslos, ohne Anmeldung, nur
+  Rechnung, DNS-Rebinding hat nichts zu holen (im Code begründen).
+- Protokoll: `initialize` (Version des Clients zurückgeben, wenn unterstützt,
+  sonst die neueste eigene; `instructions` mit der Regel zu `own_view` und der
+  Einschätzungshilfe), `notifications/*` → 202, `ping`, `tools/list`,
+  `tools/call`, unbekannt → `-32601`. Keine Sitzung (`Mcp-Session-Id` nicht
+  ausgeben), GET und DELETE → 405, Kopf `MCP-Protocol-Version` großzügig
+  annehmen. Batches ablehnen. Vor dem Bau gegen die dann aktuelle
+  Spezifikation prüfen (2025-03-26, 2025-06-18, 2025-11-25 bekannt).
+- **Ehrlichkeit (Grundsatz 5) steht in `instructions` und in der
+  Werkzeugbeschreibung**, denn das liest das Modell vor jedem Aufruf: nur
+  aufrufen, wenn der Mensch eine Angabe will; Stufen aus dem tatsächlichen
+  Verlauf der Sitzung; nicht nach unten runden; Unbekanntes erfragen; Stufen
+  mit Grund je Bereich zeigen und Korrekturen des Menschen zu Fakten
+  übernehmen, die der Agent nicht kennen konnte. Die Gründe bleiben im Chat:
+  Das Werkzeug nimmt keinen Freitext an, unser Server erfährt nichts über das
+  Werk.
+- Werkzeuge `machart_statement` (Eingabe = JSON-Schema, `own_view` Pflicht
+  ohne Vorgabe; `outputSchema`; `annotations` readOnly/idempotent) und
+  `machart_explain`. Ungültige Eingabe als Ergebnis mit `isError: true` und
+  Erklärung, nicht als JSON-RPC-Fehler: nur so sieht das Modell die Meldung.
+  Die Plakette als eingebettete Ressource `image/svg+xml`.
+- CORS für Browser-Clients (MCP Inspector): `OPTIONS`, erlaubte Köpfe
+  `content-type, mcp-protocol-version, mcp-session-id`.
+- Tests je unterstützter Version; einmal echt mit dem MCP Inspector, in
+  Claude.ai (eigener Connector) und Cursor; `machart-pruefen.py --live` ruft
+  `initialize` auf.
+
+### Stufe 1: Plakette als Bild-URL (zurückgestellt, Grundsatz 6)
+
+Nur falls je eine Plattform kein eingebettetes SVG und keine Datei erlaubt.
+Dann gilt:
+
+    https://machar.at/p/de/v3-c0333-k1-p0.svg
+
+**Datenschutz-Risiko, deshalb zuletzt:** Eine eingebundene Bild-URL wird bei
+jedem Seitenaufruf abgerufen: Leser-IP, die Angabe, die Herkunftsseite. Das
+widerspricht heute wörtlich `rechtliches.html` („wer welche Plakette ansieht,
+erfährt er nicht“), und wer die Grafik einbindet, gibt Leser-IPs an uns weiter
+(wie bei Google Fonts, LG München I 2022). Deshalb:
+
+- Doku empfiehlt zuerst die Datei im Werk (Stufe 2). `/p/` nur für Plattformen
+  mit Bild-Proxy (GitHub, GitLab), mit Hinweis für Einbettende.
+- `rechtliches.html` vorher neu fassen (de, en): was `/p/` verarbeitet, kein
+  Log, Rechtsgrundlage.
+- nginx entfernt für `/p/`, `/api/`, `/mcp` Referer, Cookie und
+  Accept-Language, bevor die Anfrage den Dienst erreicht.
+- Sprache im Pfad, Pflicht (kein `Accept-Language`: der Cache wäre wertlos
+  oder jeder bekäme die Sprache des ersten Abrufers; die Plakette soll in der
+  Sprache des Werks sein). Nur die kanonische Form per Regex in nginx, sonst
+  301 auf die kanonische bzw. 404, ohne den Dienst zu wecken.
+- nginx-Cache mit Schlüssel aus Sprache und Code (ohne Query), `max_size`;
+  `Cache-Control: public, max-age=86400, stale-while-revalidate=604800`, nicht
+  `immutable` (`v3` versioniert das Schema, nicht das Aussehen).
+- Eigene zustandslose Unit (`DynamicUser`, `PrivateNetwork`, kein
+  `StateDirectory`): Bilder zählen nie und brauchen nichts vom Kontaktdienst.
+- Bremse nur auf Cache-Fehltreffer oder sehr großzügig: GitHub camo ruft aus
+  wenigen IPs für alle Leser ab.
+- **Kein PNG-Endpunkt** (librsvg, Schriften, fontconfig im Sandkasten,
+  Tracking-Pixel in E-Mails); PNG lädt man im Generator herunter.
+- **Kein `og:image` daraus**: Netzwerke zeigen kein SVG, 404×62 ist zu klein,
+  und `zeige.html#…` verrät dem Crawler den Code nicht. Das Vorschaubild
+  (Vikunja 1361) braucht einen eigenen Entwurf.
 
 ### Stufe 4: Angabe maschinenlesbar im Werk
 
@@ -147,39 +211,38 @@ Das kostet uns nichts außer Dokumentation auf der Spezifikationsseite.
 
 ## Zählen
 
-Heute zählt die Seite anonym, welche Angabe kopiert wurde (Summen je Woche).
-Für Schnittstellen gibt es drei Möglichkeiten:
+Entschieden: Schnittstellen zählen wie ein Kopieren, Bilder nie. Nach dem
+Review genauer:
 
-1. **Gar nicht zählen.** Einfach, aber die Statistik zeigt dann nur Menschen am
-   Generator.
-2. **Mit eigener Ausgabeart zählen** (`out` = `api`, `svg`, `mcp`), genauso
-   anonym wie heute. Ein Bild, das auf einer viel besuchten Seite eingebunden
-   ist, würde dann bei jedem Seitenaufruf zählen: falsch. Also nur `api` und
-   `mcp` zählen, Bildabrufe nie.
-3. Zählen per Opt-in-Parameter (`?zaehlen=1`).
-
-Vorschlag: **2, ohne Bildabrufe.** Ein API- oder MCP-Aufruf entspricht einem
-Kopieren am Generator.
+- **Nur MCP `tools/call` zählt** (als `out` = `mcp`). GET auf `/api/v3` zählt
+  nie (siehe Stufe 2); falls die API zählen soll, dann nur ein ausdrückliches
+  `POST /api/v3`.
+- Agenten rufen das Werkzeug oft mehrmals je Werk auf (Entwurf, Korrektur),
+  und ohne Origin-Prüfung kann jeder per curl zählen lassen. Die Statistik
+  weist Schnittstellen deshalb getrennt aus („über Schnittstellen erstellt,
+  nicht gleichbedeutend mit veröffentlicht“), und `kombi` zählt sie nicht mit.
+- Neue Ausgabeart heißt: `OUTS` in `server.py`, `outs` in allen acht
+  Sprachen, `statistik.js`; `lang` eines MCP-Aufrufs = Pflichtfeld oder `en`.
 
 ## Last und Missbrauch
 
-- Alles ist reine Rechnung auf wenigen Byte Eingabe. nginx-Cache vor `/p/` und
-  `/api/` (Schlüssel = URL), lange `max-age`; der Dienst sieht jede Angabe nur
-  einmal je Sprache.
-- Eigene `limit_req`-Zone für `/api/` und `/mcp` (großzügiger als `/zaehle`),
-  IPv6 je /64 wie gehabt.
-- Bilder sind in der Zahl begrenzt (endlich viele Codes × 8 Sprachen), ein
-  Angreifer kann den Cache nicht unbegrenzt füllen.
+- Alles ist reine Rechnung auf wenigen Byte Eingabe.
+- `/mcp` und `/api/` bekommen eigene `limit_req`-Zonen mit deutlich höherer
+  Rate (Richtwert 300/min, burst 100) plus ein gesamtes `limit_conn`: Aufrufe
+  aus Claude.ai oder ChatGPT kommen aus wenigen IPs der Anbieter, für alle
+  Nutzer gemeinsam. Der Schutz liegt in der billigen Rechnung.
+- Bilder: siehe Stufe 1 (kanonische Codes, Cache ohne Query, `max_size`).
+- `machart-pruefen.py` wächst mit: kein Referer an den Dienst, Cache-Schlüssel
+  ohne `$args`, `Cache-Control` per map, `/mcp` ohne Origin-Pflicht; live:
+  SVG-Bytes gleich dem Prüfwert, ungültiger Code 404, `initialize` 200.
 
-## Empfehlung
+## Empfehlung (nach Hex Hex 2026-12-18)
 
-1. **Jetzt:** Stufe 0 (Spezifikation, llms.txt, JSON-Schema, Anweisungsblock)
-   und Stufe 4 als Dokumentation. Kein Server-Code, sofort nützlich.
-2. **Danach:** Stufe 1 (SVG) zusammen mit dem Vorschaubild aus 1361, dann
-   Stufe 2 (JSON). Beide teilen sich die Python-Fassung von `badge()` und
-   `sentence()`.
-3. **Zuletzt:** Stufe 3 (MCP) als dünner Aufsatz; vorher prüfen, ob das
-   Skill-Paket aus Stufe 0 schon reicht.
+1. **Gemeinsamer Kern** (feste IDs, Bausteine, `kern.py`, Test über alle Angaben).
+2. **Stufe 2** (JSON mit SVG als Text, GET zählt nie) und „SVG herunterladen“
+   im Generator. Verrät nichts über Leser.
+3. **Stufe 3** (MCP), nach der Messung, ob Stufe 0 nicht reicht.
+4. **Stufe 1** (Bild-URL) zurückgestellt (Grundsatz 6). Kein PNG, kein `og:image`.
 
 ## Entschieden (2026-12-18)
 
@@ -193,8 +256,7 @@ Kopieren am Generator.
 
 ## Offene Fragen (für Betreiber)
 
-- Pfade: `/spec`, `/api/v3`, `/p/…`, `/mcp` so, oder lieber alles unter
-  `/api/`?
-- PNG gleich mit (Paket `librsvg` auf sol) oder erst SVG?
-- Soll der MCP-Server eigene Hinweise geben, wie man die Stufen einschätzt
-  (der Agent beurteilt seine eigene Mitarbeit), oder nur das Schema?
+- Stufe 2 und 3 bauen, oder erst beobachten, ob `llms.txt` und der
+  Anweisungsblock reichen?
+- Soll der Generator zusätzlich „SVG herunterladen“ anbieten (Datei statt
+  Einbettcode, etwa für README-Dateien)?

@@ -73,7 +73,7 @@ const llms = `# Machart
 
 > Machart (${SITE}) is a small, open badge that states how much AI was involved in a work: four areas (idea, research, content, polish), each on a level from 0 (myself) to 3 (by AI), plus whether the content reflects the author's own view. No account, no key, no server call needed: the whole statement lives in a short code inside the link.
 
-AI agents and automated tools may attach a Machart statement to anything they help create. Build the link yourself from the rules below.
+AI agents and automated tools may attach a Machart statement to anything they help create. It is optional: the person decides whether to add one. If they want one, make it as honest as you can. Build the link yourself from the rules below.
 
 **The code**
 
@@ -91,7 +91,7 @@ Link: \`${SITE}zeige.html#<code>\` (the part after # is never sent to the server
 
 **How to choose the levels**
 
-Judge your own share honestly, per area:
+Base it on what actually happened: go through the session (and anything else you know about how the work was made) and judge your own share per area. Do not round down to make the work look more human. If parts were made outside what you know (earlier sessions, other tools, other people), say so and ask instead of guessing. Before you finish, show the person your levels with one short reason per area, so they can correct facts you could not know.
 - idea: topic, concept, structure
 - research: facts, sources, references
 - content: the text, image, code or audio itself
@@ -111,7 +111,7 @@ ${beispiele}
 
 **Where to put it**
 
-- Web page: visible link or badge, plus \`<meta name="machart" content="<code>">\` in the head.
+- Web page: a visible link, plus \`<meta name="machart" content="<code>">\` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code from the generator (inline SVG, loads nothing).
 - Markdown, README, issue, pull request: \`[Machart: <sentence>](${SITE}zeige.html#<code>)\`
 - Git commit: trailer line \`Machart: <code>\` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header \`Machart: <code>\`.
@@ -197,13 +197,13 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
     </ul>
     <h2>Wohin damit</h2>
     <ul>
-      <li>Webseite: sichtbarer Link oder Plakette, dazu <code>&lt;meta name="machart" content="v3-…"&gt;</code> im Kopf.</li>
+      <li>Webseite: sichtbarer Link, dazu <code>&lt;meta name="machart" content="v3-…"&gt;</code> im Kopf. Nichts von machar.at ins Werk laden, ein Link genügt; für die Plakette den Einbettcode aus dem Generator nehmen (SVG direkt im Werk, lädt nichts nach).</li>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v3-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v3-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v3-…</code>.</li>
     </ul>
     <h2>Anweisung für Agenten zum Einfügen</h2>
-    <pre>Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor. Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil auf der Stufe 0–3 ein und baue den Link nach ${SITE}llms.txt. Setze p1 nur, wenn ich bestätige, dass das Werk meine eigene Sicht wiedergibt, sonst p0. Gib Link und Satz aus.</pre>
+    <pre>Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor (ich kann sie auch weglassen). Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil ehrlich nach dem, was in unserer Sitzung wirklich passiert ist, auf der Stufe 0–3 ein, mit einem kurzen Grund je Bereich, und baue den Link nach ${SITE}llms.txt. Setze p1 nur, wenn ich bestätige, dass das Werk meine eigene Sicht wiedergibt, sonst p0. Gib Link und Satz aus.</pre>
     <h2>Beispiele</h2>
     ${bsp('de')}
   </div>
@@ -220,13 +220,13 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
     </ul>
     <h2>Where to put it</h2>
     <ul>
-      <li>Web page: visible link or badge, plus <code>&lt;meta name="machart" content="v3-…"&gt;</code> in the head.</li>
+      <li>Web page: a visible link, plus <code>&lt;meta name="machart" content="v3-…"&gt;</code> in the head. Load nothing from machar.at in the work, a link is enough; for the badge use the embed code from the generator (inline SVG, loads nothing).</li>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v3-…)</code></li>
       <li>Git commit: a line <code>Machart: v3-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v3-…</code>.</li>
     </ul>
     <h2>Instruction for agents, ready to paste</h2>
-    <pre>When you help create a work that will be published, suggest a Machart statement at the end. Estimate your share per area (idea, research, content, polish) on a level 0–3 and build the link following ${SITE}llms.txt. Use p1 only if I confirm the work reflects my own view, otherwise p0. Output link and sentence.</pre>
+    <pre>When you help create a work that will be published, suggest a Machart statement at the end (I may leave it out). Estimate your share per area (idea, research, content, polish) honestly from what really happened in our session, on a level 0–3 with one short reason per area, and build the link following ${SITE}llms.txt. Use p1 only if I confirm the work reflects my own view, otherwise p0. Output link and sentence.</pre>
     <h2>Examples</h2>
     ${bsp('en')}
   </div>

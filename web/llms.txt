@@ -2,7 +2,7 @@
 
 > Machart (https://machar.at/) is a small, open badge that states how much AI was involved in a work: four areas (idea, research, content, polish), each on a level from 0 (myself) to 3 (by AI), plus whether the content reflects the author's own view. No account, no key, no server call needed: the whole statement lives in a short code inside the link.
 
-AI agents and automated tools may attach a Machart statement to anything they help create. Build the link yourself from the rules below.
+AI agents and automated tools may attach a Machart statement to anything they help create. It is optional: the person decides whether to add one. If they want one, make it as honest as you can. Build the link yourself from the rules below.
 
 **The code**
 
@@ -20,7 +20,7 @@ Link: `https://machar.at/zeige.html#<code>` (the part after # is never sent to t
 
 **How to choose the levels**
 
-Judge your own share honestly, per area:
+Base it on what actually happened: go through the session (and anything else you know about how the work was made) and judge your own share per area. Do not round down to make the work look more human. If parts were made outside what you know (earlier sessions, other tools, other people), say so and ask instead of guessing. Before you finish, show the person your levels with one short reason per area, so they can correct facts you could not know.
 - idea: topic, concept, structure
 - research: facts, sources, references
 - content: the text, image, code or audio itself
@@ -62,7 +62,7 @@ Plain-text form, e.g. for footers, commit messages or alt text. Build it like th
 
 **Where to put it**
 
-- Web page: visible link or badge, plus `<meta name="machart" content="<code>">` in the head.
+- Web page: a visible link, plus `<meta name="machart" content="<code>">` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code from the generator (inline SVG, loads nothing).
 - Markdown, README, issue, pull request: `[Machart: <sentence>](https://machar.at/zeige.html#<code>)`
 - Git commit: trailer line `Machart: <code>` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header `Machart: <code>`.
