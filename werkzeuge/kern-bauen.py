@@ -6,7 +6,7 @@ Beschriftungen wirklich und entscheidet, welche gestaucht werden. Aus echten
 Plaketten werden die Bausteine geschnitten (Rahmen, Kürzelfeld, je Bereich und
 Stufe ein Feld, je eigener Sicht ein Feld, Trennstriche); kern.plakette() setzt
 sie nur zusammen. Danach vergleicht das Skript für ALLE kanonischen Angaben
-(10 976 je Sprache) Plakette und Satz aus Python mit badge()/sentence() im
+(10 975 je Sprache) Plakette und Satz aus Python mit badge()/sentence() im
 Browser, über SHA-256. Jede Abweichung bricht ab, nichts wird halb geschrieben.
 
 Aufruf: python3 -I werkzeuge/kern-bauen.py   (nach jeder Änderung an app.js;
@@ -50,7 +50,8 @@ def angaben():
         for k in range(32):
             if k & ~maske:
                 continue
-            for p in (0, 1):
+            # alles selbst (c0000) gibt es nur mit p1: clean() setzt es so
+            for p in ((1,) if not any(c) else (0, 1)):
                 yield c, k, p
 
 
@@ -94,7 +95,8 @@ def main():
                 "linie5": s0[g[4].end():g[5].start()],
                 "felder": [[felder_von(bad(tuple(v if j == i else 0 for j in range(4)), 0, 0, lang))[i + 1].group(0)
                             for v in range(4)] for i in range(4)],
-                "sicht": [felder_von(bad((0, 0, 0, 0), 0, p, lang))[5].group(0) for p in (0, 1)],
+                # nicht aus c0000: dort setzt clean() immer p1, das Feld für p0 gäbe es nicht
+                "sicht": [felder_von(bad((1, 0, 0, 0), 0, p, lang))[5].group(0) for p in (0, 1)],
             }
             if not s0.endswith(g[5].group(0) + "</svg>"):
                 stopp("Plakette endet nicht mit dem Sichtfeld und </svg> -- Skript anpassen")

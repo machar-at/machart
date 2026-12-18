@@ -33,8 +33,8 @@ table.spec th,table.spec td{padding:5px 8px;border-bottom:1px solid var(--rule);
 https://machar.at/zeige.html#v3-c0333-k1-p0</pre>
     <ul>
       <li><code>c</code> und vier Ziffern, je Bereich 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI.</li>
-      <li><code>k</code> und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>k0</code> bis <code>k1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Bits eines Bereichs auf 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>k11</code>.</li>
-      <li><code>p1</code> spricht für mich (ich stehe dahinter), <code>p0</code> ungeprüft übernommen. <b>Ein Agent setzt p1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b></li>
+      <li><code>k</code> und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>k0</code> bis <code>k1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Unterpunkte eines Bereichs mit Stufe 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>k11</code>.</li>
+      <li><code>p1</code> spricht für mich (ich stehe dahinter), <code>p0</code> ungeprüft übernommen. <b>Ein Agent setzt p1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b> Sind alle vier Bereiche 0, gilt immer p1.</li>
     </ul>
     <h2>Wohin damit</h2>
     <ul>
@@ -42,6 +42,7 @@ https://machar.at/zeige.html#v3-c0333-k1-p0</pre>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](https://machar.at/zeige.html#v3-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v3-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v3-…</code>.</li>
+      <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
     </ul>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
@@ -62,8 +63,8 @@ https://machar.at/zeige.html#v3-c0333-k1-p0</pre>
 https://machar.at/zeige.html#v3-c0333-k1-p0</pre>
     <ul>
       <li><code>c</code> and four digits, per area 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI.</li>
-      <li><code>k</code> and the sum of the optional details as lowercase hex, <code>k0</code> to <code>k1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out bits of an area that is 0. Example: text and translation = 1 + 16 = 17 = <code>k11</code>.</li>
-      <li><code>p1</code> speaks for me (I stand behind it), <code>p0</code> used unchecked. <b>An agent uses p1 only if a human explicitly confirmed it.</b></li>
+      <li><code>k</code> and the sum of the optional details as lowercase hex, <code>k0</code> to <code>k1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out details of an area at level 0. Example: text and translation = 1 + 16 = 17 = <code>k11</code>.</li>
+      <li><code>p1</code> speaks for me (I stand behind it), <code>p0</code> used unchecked. <b>An agent uses p1 only if a human explicitly confirmed it.</b> If all four areas are 0, p is always 1.</li>
     </ul>
     <h2>Where to put it</h2>
     <ul>
@@ -71,6 +72,7 @@ https://machar.at/zeige.html#v3-c0333-k1-p0</pre>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](https://machar.at/zeige.html#v3-…)</code></li>
       <li>Git commit: a line <code>Machart: v3-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v3-…</code>.</li>
+      <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
     </ul>
     <h2>Prefer a tool?</h2>
     <ul>

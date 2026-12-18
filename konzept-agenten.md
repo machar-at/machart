@@ -88,8 +88,8 @@ auseinander, sobald sich Design oder Wörter ändern. Deshalb:
   (7 je Sprache); ihre Breite misst der Bau einmal gegen eine Referenzschrift
   und speichert, ob ein Wort gestaucht werden muss (`textLength` nur dann).
 - `server/kern.py`: `decode`, `encode`, `kanonisch`, `satz`, `plakette` aus
-  den Bausteinen (etwa 30 Zeilen). Test: für alle 10 976 kanonischen Angaben je
-  Sprache (87 808) Byte für Byte gleich `badge()`/`sentence()`.
+  den Bausteinen (etwa 30 Zeilen). Test: für alle 10 975 kanonischen Angaben je
+  Sprache (87 800) Byte für Byte gleich `badge()`/`sentence()`.
 - `setup_machart` installiert `kern.py` und die Bausteine mit; ein Test prüft,
   dass die Bausteine zum aktuellen `app.js` passen.
 

@@ -3,7 +3,7 @@ if (/^#v3-/.test(location.hash)) location.replace('zeige.html' + location.hash);
 
 // Hauptseite: Auswahl je Bereich, Satz, Plakette, QR, Kopieren, Zählen
 {
-const {CFG, showUrl, $, esc, store, L, lang, onLang, SUB_CAT, clean, sentence, extra, encode, decode, fieldOf, shapeIcon, badge} = KIH;
+const {CFG, showUrl, $, esc, store, L, lang, onLang, SUB_CAT, clean, sentence, encode, decode, fieldOf, shapeIcon, badge} = KIH;
 
 // Beispiel: Idee besprochen, Schliff von KI, darunter Übersetzung. „Spricht für mich“ bewusst ohne Voreinstellung.
 let st = {c:[1,0,0,3], k:(1<<4), p:null};
@@ -66,7 +66,7 @@ async function copyImage(svg, out, withHtml){
   try{
     const items = {'image/png': png};
     if (withHtml){
-      const alt = esc(sentence(st) + (extra(st) ? ' ' + extra(st) + '.' : ''));
+      const alt = esc(sentence(st));   // der Satz nennt die Unterpunkte schon
       items['text/html'] = png.then(dataUrl).then(u => new Blob([`<a href="${esc(link())}"><img src="${u}" width="404" height="62" alt="${alt}" title="${alt}"></a>`], {type:'text/html'}));
     }
     await navigator.clipboard.write([new ClipboardItem(items)]);
@@ -100,6 +100,7 @@ function form(){
 }
 function render(){
   st.c.forEach((v,i)=>{ const e = $('subs'+i); if (e) e.hidden = !v; });
+  $('fsCheck').hidden = st.c.every(v=>!v);
   $('sentence').textContent = sentence(st);
   $('badge').innerHTML = badge(st, undefined, {href: '#form'});
   $('pend').hidden = st.p !== null;
@@ -110,7 +111,8 @@ function render(){
 function read(){
   st.c = [0,1,2,3].map(i=>+document.querySelector(`input[name=c${i}]:checked`).value);
   st.k = SUB_CAT.reduce((m,_,j)=>m | ($('k'+j).checked ? 1<<j : 0), 0);
-  const pe = document.querySelector('input[name=p]:checked'); st.p = pe ? +pe.value : null;
+  // Alles selbst: die Frage entfällt (clean() setzt p1), die Wahl darüber bleibt für später stehen
+  const pe = document.querySelector('input[name=p]:checked'); st.p = st.c.every(v=>!v) ? 1 : pe ? +pe.value : null;
   render();
 }
 

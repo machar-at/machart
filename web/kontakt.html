@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machart · Kontakt</title>
-<meta name="claude:search" content="Kontaktseite des Werkzeugs Machart mit einem einfachen Formular für Name, E-Mail und Nachricht, dazu Datenschutzhinweis und Impressum auf Deutsch und Englisch. Schlicht schwarz-weiß.">
+<meta name="claude:search" content="Kontaktseite des Werkzeugs Machart mit einem einfachen Formular für Name, E-Mail und Nachricht, dazu ein Link zu Datenschutz und Impressum. Schlicht schwarz-weiß.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:image" content="https://machar.at/vorschau.png">
 <meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
@@ -22,7 +22,8 @@
 
   <p class="lead" data-t="cOff" data-off="contact" hidden style="margin-top:24px">Das Kontaktformular folgt in Kürze.</p>
   <!-- Ohne JavaScript: Turnstile (Schutz vor Spam) läuft im Browser, ohne Token nimmt der Server nichts an -->
-  <noscript><p class="lead nojs">Das Kontaktformular braucht JavaScript: Der Schutz vor Spam läuft im Browser.</p></noscript>
+  <noscript><p class="lead nojs">Das Kontaktformular braucht JavaScript: Der Schutz vor Spam läuft im Browser.</p>
+  <p class="lead nojs" lang="en">The contact form needs JavaScript: the spam protection runs in the browser.</p></noscript>
   <form id="cf" data-needs="contact" style="margin-top:24px;position:relative" novalidate>
     <label class="field"><span><span data-t="cName">Name</span> <small data-t="opt">freiwillig</small></span><input type="text" id="cName" maxlength="100" autocomplete="name"></label>
     <label class="field"><span><span data-t="cMail">E-Mail</span> <small data-t="cMailH">nur wenn du eine Antwort möchtest</small></span><input type="email" id="cMail" maxlength="200" autocomplete="email"></label>

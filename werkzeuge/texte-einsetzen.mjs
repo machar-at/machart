@@ -19,7 +19,7 @@ const logo = fs.readFileSync(path.join(WEB, 'favicon.svg'), 'utf8').trim();
 const SEITEN = ['statistik.html', 'kontakt.html', 'rechtliches.html'];
 const MENUE = [...de.nav, de.legalNav];   // Beschriftungen zu SEITEN, wie in app.js
 // Wie fill() in app.js: Titel je Seite (die Startseite heißt nur „Machart“)
-const TITEL = {'statistik.html': de.nav[0], 'kontakt.html': de.nav[1], 'rechtliches.html': de.legalNav, 'spec.html': de.agents, 'zeige.html': de.checkHead,
+const TITEL = {'statistik.html': de.nav[0], 'kontakt.html': de.nav[1], 'rechtliches.html': de.legalNav, 'spec.html': de.agents, 'zeige.html': de.zeigeT,
                '404.html': 'Seite nicht gefunden'};   // 404.html lädt kein app.js (feste Seite für jede falsche Adresse)
 
 // Wie header() in app.js, ohne Sprachwahl (die braucht JavaScript)

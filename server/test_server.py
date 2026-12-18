@@ -414,6 +414,12 @@ class Api(unittest.TestCase):
         code, a, _ = self.get("/api/v3/V3-c0303-kFF-p1-f2?lang=en")  # groß, -f, überzählige Bits (folgt der 301)
         self.assertEqual((code, a["code"]), (200, "v3-c0303-k10-p1"))
 
+    def test_alles_selbst_immer_p1(self):
+        # Ohne KI gibt es nichts ungeprüft zu übernehmen: c0000 gilt immer als „spricht für mich“
+        self.assertEqual(server.schnittstelle.kern.decode("v3-c0000-k0-p0")[2], 1)
+        code, a, _ = self.get("/api/v3?idea=0&research=0&content=0&polish=0&own_view=false&lang=de")
+        self.assertEqual((code, a["code"], a["sentence"]), (200, "v3-c0000-k0-p1", "Ohne KI erstellt. Spricht für mich."))
+
     def test_nicht_kanonisch_301(self):
         # Jede Angabe nur unter einer URL: sonst rechnete und speicherte nginx jede Schreibweise einzeln
         class Halt(urllib.request.HTTPRedirectHandler):

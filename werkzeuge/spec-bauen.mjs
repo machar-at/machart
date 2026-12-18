@@ -73,9 +73,9 @@ AI agents and automated tools may attach a Machart statement to anything they he
   0 = myself (no AI), 1 = discussed with AI, 2 = together with AI, 3 = by AI.
   Example: idea 2, research 0, content 0, polish 3 gives \`c2003\`.
   Check before you answer: read the four digits back one by one and make sure the sentence says the same.
-- \`k\` + the sum of the detail bits in lowercase hex, \`k0\` to \`k1f\`: 1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish. Leave out bits of an area that is 0. Use \`k0\` if none. Example: text + translation = 1 + 16 = 17 = \`k11\`.
+- \`k\` + the sum of the detail bits in lowercase hex, \`k0\` to \`k1f\`: 1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish. Leave out details of an area at level 0. Use \`k0\` if none. Example: text + translation = 1 + 16 = 17 = \`k11\`.
 - \`p1\` = "speaks for me" (the person behind the work has made it their own and stands behind it), \`p0\` = "used unchecked".
-- **Rule for agents: use p1 only if a human has explicitly confirmed it. Otherwise always p0.** An agent must not claim a person's view.
+- **Rule for agents: use p1 only if a human has explicitly confirmed it. Otherwise always p0.** An agent must not speak for a person. If all four areas are 0, p is always 1 (nothing was taken from AI).
 
 Link: \`${SITE}zeige.html#<code>\` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language).
 
@@ -111,7 +111,7 @@ ${beispiele}
 - Markdown, README, issue, pull request: \`[Machart: <sentence>](${SITE}zeige.html#<code>)\`
 - Git commit: trailer line \`Machart: <code>\` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header \`Machart: <code>\`.
-- Anything else: the sentence plus the link.
+- Anything else: \`Machart: <sentence> <link>\` (what the generator copies as "sentence").
 
 ## Docs
 
@@ -123,7 +123,7 @@ ${beispiele}
 
 ## Optional
 
-- [Generator](${SITE}): for people; pick the levels, copy link, image, embed code or QR code
+- [Generator](${SITE}): for people; pick the levels, copy badge, sentence, link, embed code, QR code or SVG file
 - [License](${SITE}rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; code GNU AGPL-3.0
 `;
 fs.writeFileSync(path.join(WEB, 'llms.txt'), llms);
@@ -194,8 +194,8 @@ table.spec th,table.spec td{padding:5px 8px;border-bottom:1px solid var(--rule);
 ${SITE}zeige.html#v3-c0333-k1-p0</pre>
     <ul>
       <li><code>c</code> und vier Ziffern, je Bereich 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI.</li>
-      <li><code>k</code> und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>k0</code> bis <code>k1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Bits eines Bereichs auf 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>k11</code>.</li>
-      <li><code>p1</code> spricht für mich (ich stehe dahinter), <code>p0</code> ungeprüft übernommen. <b>Ein Agent setzt p1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b></li>
+      <li><code>k</code> und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>k0</code> bis <code>k1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Unterpunkte eines Bereichs mit Stufe 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>k11</code>.</li>
+      <li><code>p1</code> spricht für mich (ich stehe dahinter), <code>p0</code> ungeprüft übernommen. <b>Ein Agent setzt p1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b> Sind alle vier Bereiche 0, gilt immer p1.</li>
     </ul>
     <h2>Wohin damit</h2>
     <ul>
@@ -203,6 +203,7 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v3-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v3-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v3-…</code>.</li>
+      <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
     </ul>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
@@ -223,8 +224,8 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
 ${SITE}zeige.html#v3-c0333-k1-p0</pre>
     <ul>
       <li><code>c</code> and four digits, per area 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI.</li>
-      <li><code>k</code> and the sum of the optional details as lowercase hex, <code>k0</code> to <code>k1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out bits of an area that is 0. Example: text and translation = 1 + 16 = 17 = <code>k11</code>.</li>
-      <li><code>p1</code> speaks for me (I stand behind it), <code>p0</code> used unchecked. <b>An agent uses p1 only if a human explicitly confirmed it.</b></li>
+      <li><code>k</code> and the sum of the optional details as lowercase hex, <code>k0</code> to <code>k1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out details of an area at level 0. Example: text and translation = 1 + 16 = 17 = <code>k11</code>.</li>
+      <li><code>p1</code> speaks for me (I stand behind it), <code>p0</code> used unchecked. <b>An agent uses p1 only if a human explicitly confirmed it.</b> If all four areas are 0, p is always 1.</li>
     </ul>
     <h2>Where to put it</h2>
     <ul>
@@ -232,6 +233,7 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v3-…)</code></li>
       <li>Git commit: a line <code>Machart: v3-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v3-…</code>.</li>
+      <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
     </ul>
     <h2>Prefer a tool?</h2>
     <ul>
