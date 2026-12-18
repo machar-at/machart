@@ -1,30 +1,36 @@
 # Review-Backlog
 
-Zurückgestellt bis Zähler und Kontaktformular als Dienst auf dem Server laufen
-(Stufe „Backend“, siehe dotfiles `docs/dienste/machart.md`):
+Stand 2026-12-18. Betrieb und Prüfskript: dotfiles `docs/dienste/machart.md`,
+`skripte/machart-pruefen.py`. Weitere offene Aufgaben stehen in Vikunja
+(Projekt „Projekte“, „Machart: …“).
 
-- **Herkunft prüfen:** `Origin` muss `https://machar.at` sein, bei
-  `/kontakt` zusätzlich `Content-Type: application/json`. Dafür Referrer-Policy
-  `same-origin` statt `no-referrer` (sonst schicken Browser `Origin: null`).
+## Erledigt (Stufe „Backend“)
+
+- **Herkunft prüfen:** `Origin` muss `https://machar.at` sein (oder die
+  frühere Adresse `https://machart.example.org`, die nur noch umleitet).
+  Referrer-Policy `same-origin` statt `no-referrer` (sonst schicken Browser
+  `Origin: null`). Erledigt 2026-12-17, zweite Adresse 2026-12-18.
 - **Ratenbremse im nginx** je Quelle (`limit_req`, nur im RAM), Body-Größe und
   Timeouts im Proxy, `error_log … crit` (niedrigere Stufen enthalten IPs).
-- **Begrenzte Nebenläufigkeit** im Server (Semaphore), Dienst mit eigenem User,
-  Socket-Aktivierung, `StateDirectory`, DB 0600.
-- **Statistik zwischenspeichern** (5–60 min), damit einzelne Zählungen nicht
-  als Sprung sichtbar werden und die DB nicht bei jedem Abruf gefragt wird.
-- **Fehlerzähler ohne IP** (ungültige Zählungen, Tageslimit erreicht) für den
-  Betreiber.
-- Datenschutzhinweis: kurzzeitige IP-Verarbeitung im RAM für die Ratenbremse
-  erwähnen.
+  Erledigt 2026-12-17.
+- **Begrenzte Nebenläufigkeit** (Semaphore, 16), eigener User, Socket-Aktivierung,
+  `StateDirectory` 0700. Erledigt 2026-12-17; **DB 0600** per `UMask=0077`
+  2026-12-18.
+- **Statistik zwischenspeichern** (10 min), nur abgeschlossene Wochen.
+  Erledigt 2026-12-17.
+- **Fehlerzähler ohne IP:** abgewiesene POSTs je Woche und Grund, nur für den
+  Betreiber (`server.py --fehler`), nicht in `stats.json`. Erledigt 2026-12-18.
+- **Prüfskript:** dotfiles `skripte/machart-pruefen.py` (lokal, `--live`).
+  Erledigt 2026-12-18.
+- **Datenschutzhinweis:** kurzzeitige IP-Verarbeitung im RAM für die
+  Ratenbremse steht auf `rechtliches.html` (de und en). Erledigt 2026-12-18.
 
 ## Entscheidungen für den Dienst (2026-12-17)
 
-- **Bot-Schutz: Cloudflare Turnstile wie example.com** (Wahl des Betreibers). Folgen:
-  Betreiber schaltet machar.at (früher machart.example.org) im Turnstile-Widget frei; CSP um
-  `https://challenges.cloudflare.com` (script-src, frame-src) erweitern;
-  Datenschutztext: „lädt für das Formular ein Skript von Cloudflare,
-  Cloudflare sieht dabei die IP-Adresse“; Turnstile-Ausfall darf keine
-  Nachricht kosten (Muster `verify_turnstile` in ein anderer Kontaktdienst).
+- **Bot-Schutz: Cloudflare Turnstile wie example.com** (Wahl des Betreibers). Das
+  Widget kennt machar.at und machart.example.org; CSP erlaubt
+  `https://challenges.cloudflare.com` nur auf `/kontakt.html`; Datenschutztext
+  zu Cloudflare steht; ein Turnstile-Ausfall kostet keine Nachricht.
 - **Push über ntfy** wie example.com, erst speichern, dann pushen, Fehler ins
   Journal.
 - **Reihenfolge:** erst statisch live, dann der Dienst (Zähler + Kontakt) mit

@@ -57,7 +57,7 @@ class Speicher(unittest.TestCase):
         for _ in range(6):
             server.bump(self.db, GUT)
         self.assertEqual(server.stats(self.db)["n"], 0)  # laufende Woche erst nach ihrem Ende
-        self.db.execute("UPDATE z SET woche = ?", (server.week(datetime.date.today() - datetime.timedelta(weeks=1)),))
+        self.db.execute("UPDATE z SET woche = ?", (VORWOCHE(),))
         st = server.stats(self.db)
         self.assertEqual(st["n"], 6)
         self.assertEqual(st["c"][0], [0, 6, 0, 0])
@@ -68,7 +68,7 @@ class Speicher(unittest.TestCase):
     def test_kombi_erst_ab_fuenf(self):
         for _ in range(4):
             server.bump(self.db, GUT)
-        self.db.execute("UPDATE z SET woche = ?", (server.week(datetime.date.today() - datetime.timedelta(weeks=1)),))
+        self.db.execute("UPDATE z SET woche = ?", (VORWOCHE(),))
         self.assertEqual(server.stats(self.db)["kombi"], [])
 
     def test_kontakt_loescht_alte(self):
@@ -85,6 +85,30 @@ class Speicher(unittest.TestCase):
         server._zuletzt_geloescht = datetime.date.today() - datetime.timedelta(days=1)
         server.purge_daily(self.db)
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM nachricht").fetchone()[0], 0)
+
+    def test_frist_genau_neunzig_tage(self):
+        heute = datetime.date.today()
+        for tage, text in ((server.KEEP_DAYS, "weg"), (server.KEEP_DAYS - 1, "bleibt")):
+            self.db.execute("INSERT INTO nachricht (tag, name, mail, text) VALUES (?,?,?,?)",
+                            ((heute - datetime.timedelta(days=tage)).isoformat(), "", "", text))
+        server.purge(self.db, heute)
+        self.assertEqual([t for (t,) in self.db.execute("SELECT text FROM nachricht")], ["bleibt"])
+
+    def test_kleine_wochen_fehlen_in_stats(self):
+        for _ in range(4):
+            server.bump(self.db, GUT)
+        self.db.execute("UPDATE z SET woche = ?", (VORWOCHE(),))
+        st = server.stats(self.db)
+        self.assertEqual((st["n"], st["c"][0]), (0, [0, 0, 0, 0]))  # 4 < 5: Woche fehlt ganz
+
+    def test_halbes_emoji_wird_gespeichert(self):
+        c = server.contact_ok({"name": "A\ud83d", "mail": "", "msg": "x\udc00y", "website": "", "sec": 5})
+        self.assertEqual(c, ("A", "", "xy"))
+        self.assertTrue(server.store_contact(self.db, c))
+
+    def test_unsichtbare_und_bidi_zeichen_raus(self):
+        c = server.contact_ok({"name": "A\u200fB\u200b\ufeff", "mail": "", "msg": "x\u2028y\u061c", "website": "", "sec": 5})
+        self.assertEqual(c, ("AB", "", "xy"))
 
     def test_kontakt_tageslimit(self):
         for _ in range(server.MAX_PER_DAY):
@@ -149,6 +173,10 @@ class Http(unittest.TestCase):
         self.assertEqual(self.post("/kontakt", {"msg": "Bot", "website": "x", "sec": 4, "turnstile": "mensch"}), 400)
         self.assertEqual(len([c for c in self.gepusht if c[2] == "Hallo"]), 2)
 
+    def test_kontakt_halbes_emoji(self):
+        roh = b'{"name": "", "mail": "", "msg": "Hallo \\ud83d", "website": "", "sec": 4, "turnstile": "mensch"}'
+        self.assertEqual(self.post("/kontakt", roh), 204)
+
     def test_ohne_secret_503(self):
         server.TURNSTILE_SECRET = ""
         try:
@@ -164,6 +192,28 @@ class Http(unittest.TestCase):
         # Neue Domain und die frühere Adresse (leitet um, Umzug 2026-12-18)
         self.assertEqual(self.post("/zaehle", GUT, origin="https://machar.at"), 204)
         self.assertEqual(self.post("/zaehle", GUT, origin="https://machart.example.org"), 204)
+
+    def fehlerzahl(self, grund):
+        z = server.H.db.execute("SELECT n FROM z WHERE feld = 'fehler' AND woche = ? AND wert = ?", (server.week(), grund)).fetchone()
+        return z[0] if z else 0
+
+    def test_fehler_gezaehlt_nicht_veroeffentlicht(self):
+        vorher = {g: self.fehlerzahl(g) for g in server.FEHLERGRUENDE}
+        self.post("/zaehle", GUT, origin="https://fremd.example")
+        self.post("/zaehle", {**GUT, "p": 7})
+        self.post("/zaehle", b"kaputt")
+        self.post("/zaehle", b"x" * 1000)
+        self.post("/kontakt", {"msg": "Hallo", "website": "", "sec": 4, "turnstile": "bot"})
+        self.post("/kontakt", {"msg": "", "website": "", "sec": 4, "turnstile": "mensch"})
+        for grund in ("herkunft", "zaehle-ungueltig", "kaputt", "zu-gross", "kontakt-bot", "kontakt-ungueltig"):
+            with self.subTest(grund=grund):
+                self.assertEqual(self.fehlerzahl(grund), vorher[grund] + 1)
+        # Öffentlich bleibt nichts davon: stats.json kennt kein Feld "fehler", wochen.json zählt nur "n"
+        server._stats_cache.clear()
+        server.H.db.execute("UPDATE z SET woche = ? WHERE feld = 'fehler'", (VORWOCHE(),))
+        with urllib.request.urlopen(self.url + "/stats.json") as r:
+            self.assertNotIn("fehler", r.read().decode())
+        server.H.db.execute("UPDATE z SET woche = ? WHERE feld = 'fehler' AND woche = ?", (server.week(), VORWOCHE()))
 
     def stats_n(self):
         with urllib.request.urlopen(self.url + "/stats.json") as r:
@@ -206,19 +256,52 @@ class Turnstile(unittest.TestCase):
         urllib.request.urlopen = falsch
 
     def test_faelle(self):
-        fehler = lambda code: urllib.error.HTTPError("u", code, "x", {}, None)
+        import io
+        fehler = lambda code, rumpf=b"": urllib.error.HTTPError("u", code, "x", {}, io.BytesIO(rumpf))
         faelle = [({"success": True, "hostname": "machar.at"}, True),
                   ({"success": True, "hostname": "machart.example.org"}, True),
                   ({"success": True}, True),
                   ({"success": True, "hostname": "fremd.example"}, False),
                   ({"success": False}, False),
                   ({"success": False, "error-codes": ["internal-error"]}, None),
-                  (fehler(400), False), (fehler(503), None),
+                  ({"success": False, "error-codes": ["invalid-input-secret"]}, None),  # unser Fehler, kein Bot
+                  ({"success": False, "error-codes": ["timeout-or-duplicate"]}, False),
+                  (fehler(400), False), (fehler(429), None), (fehler(503), None), ([], None),
+                  # so antwortet Cloudflare wirklich bei falschem/fehlendem Secret (gemessen 2026-12-18)
+                  (fehler(400, b'{"error-codes":["invalid-input-secret"],"success":false}'), None),
+                  (fehler(400, b'{"error-codes":["missing-input-secret"],"success":false}'), None),
+                  (fehler(400, b'{"error-codes":["invalid-input-response"],"success":false}'), False),
                   (urllib.error.URLError("weg"), None), (b"kaputt", None), ({}, None)]
         for wert, soll in faelle:
             with self.subTest(wert=wert):
                 self.antwort(wert)
                 self.assertIs(ECHT_VERIFY("tok"), soll)
+
+    def test_nachmelden(self):
+        db = sqlite3.connect(":memory:", check_same_thread=False)
+        server.setup(db)
+        nid = server.store_contact(db, ("A", "", "Hallo"))
+        offen = lambda: db.execute("SELECT COUNT(*) FROM nachricht WHERE gemeldet = 0").fetchone()[0]
+        self.assertEqual(offen(), 0)  # Push des Eingangs läuft noch (2): nicht nachmelden
+        server.nachmelden(db)
+        self.assertEqual(self.gesendet, [])
+        db.execute("UPDATE nachricht SET beansprucht = ?", (int(server.time.time()) - server.HAENGT - 1,))
+        self.assertEqual(server.offen_zahl(db), 1)  # hängt länger als HAENGT: gilt wieder als offen
+        server.melde_stand(db, nid, False)  # Push beim Eingang gescheitert
+        alt, alt_push = server.NTFY_URL, server.push
+        server.push = ECHT_PUSH
+        server.NTFY_URL = "http://ntfy.invalid/machart"
+        try:
+            self.antwort(urllib.error.URLError("weg"))
+            server.nachmelden(db)
+            self.assertEqual(offen(), 1)  # ntfy weg: bleibt offen
+            self.antwort({})
+            server.nachmelden(db)
+            self.assertEqual(offen(), 0)
+            self.assertIn(b"nachgemeldet", self.gesendet[-1])
+        finally:
+            server.NTFY_URL, server.push = alt, alt_push
+        self.assertTrue(nid)
 
     def test_push_gekuerzt(self):
         alt = server.NTFY_URL

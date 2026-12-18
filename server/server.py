@@ -15,6 +15,8 @@ speichern, dann Push an ntfy. Nach 90 Tagen wird gelöscht (beim Start und
 täglich). Höchstens 50 Nachrichten am Tag.
 Lesen:   python3 server.py --db DATEI --nachrichten
 Löschen: python3 server.py --db DATEI --loeschen ID
+Abgewiesene Anfragen zählt der Dienst je Grund und Woche (keine IP, kein
+Zeitpunkt), nur für den Betreiber: python3 server.py --db DATEI --fehler
 
 Betrieb: am Socket aus machart.socket (systemd, LISTEN_FDS); ohne den nur mit
 ausdrücklichem --port (Probe). Fehlt TURNSTILE_SECRET, antwortet /kontakt 503. Zugänge aus der Umgebung (EnvironmentFile):
@@ -47,9 +49,12 @@ MAX_PER_DAY = 50
 KINDS = 5  # Unterpunkte: Text, Bilder, Code, Ton, Übersetzung
 CATS = 4
 MAX_BODY = {"/zaehle": 512, "/kontakt": 16384}
-# Steuerzeichen außer Tab/Zeilenumbruch und Bidi-Steuerung (täuscht die Anzeige im Terminal)
-STEUERZEICHEN = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
+# Steuerzeichen außer Tab/Zeilenumbruch, Bidi-Steuerung und -Marken, unsichtbare Zeichen,
+# Zeilentrenner (täuschen die Anzeige im Terminal und in der ntfy-App) und einzelne
+# Ersatzzeichen (halbe Emoji aus JSON: sqlite kann sie nicht speichern).
+STEUERZEICHEN = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200b-\u200f\u202a-\u202e\u2028\u2029\u2066-\u2069\ufeff\ud800-\udfff]")
 EINZEILIG = re.compile(r"[\t\n\r]")
+TURNSTILE_TIMEOUT = 5  # Sekunden; mit DB und ntfy sicher unter den 15 s, nach denen kontakt.js aufgibt
 MAX_TOKEN = 2048  # Turnstile-Tokens sind höchstens 2048 Zeichen lang (Cloudflare-Doku)
 MAX_THREADS = 16  # gleichzeitige Anfragen; darüber wird die Verbindung geschlossen
 STATS_CACHE = 600  # Sekunden: einzelne Zählungen sollen nicht als Sprung sichtbar sein
@@ -91,19 +96,28 @@ def setup(db):
     db.execute("CREATE TABLE IF NOT EXISTS z (woche TEXT, feld TEXT, wert TEXT, n INTEGER, "
                "PRIMARY KEY (woche, feld, wert))")
     db.execute("CREATE TABLE IF NOT EXISTS nachricht (id INTEGER PRIMARY KEY, tag TEXT, name TEXT, mail TEXT, text TEXT)")
+    # gemeldet: 1 = Push kam an, 0 = nachholen, 2 = Push läuft gerade (beansprucht, damit
+    # Dienst und Timer dieselbe Nachricht nicht doppelt melden). Ältere gelten als gemeldet.
+    spalten = [r[1] for r in db.execute("PRAGMA table_info(nachricht)")]
+    if "gemeldet" not in spalten:
+        db.execute("ALTER TABLE nachricht ADD COLUMN gemeldet INTEGER NOT NULL DEFAULT 1")
+    if "beansprucht" not in spalten:  # Zeitpunkt (Epoch) des letzten 0 -> 2
+        db.execute("ALTER TABLE nachricht ADD COLUMN beansprucht INTEGER NOT NULL DEFAULT 0")
     db.commit()
 
 
 def fehler(text):
-    print(f"FEHLER {text}", file=sys.stderr, flush=True)
+    # <3> = Priorität err im Journal (SyslogLevelPrefix): journalctl -p err findet es
+    print(f"<3>FEHLER {text}", file=sys.stderr, flush=True)
 
 
 def verify_turnstile(token, remoteip=""):
-    """True = Mensch, False = Bot, None = Cloudflare nicht erreichbar (wie ein anderer Kontaktdienst).
+    """True = Mensch, False = Bot, None = nicht prüfbar (wie ein anderer Kontaktdienst).
 
-    Bei einem Ausfall geht die Nachricht ungeprüft durch: lieber Spam in der DB
-    als eine verlorene echte Nachricht. Nur ein 4xx ist eine Antwort auf das
-    Token und gilt als Bot. remoteip geht nur an Cloudflare, nie in Logs oder DB.
+    Nicht prüfbar (Ausfall, 429, falsches Secret): die Nachricht geht ungeprüft
+    durch, laut im Journal; lieber Spam in der DB als eine verlorene echte
+    Nachricht. Nur eine Antwort auf das Token gilt als Bot. remoteip geht nur
+    an Cloudflare, nie in Logs oder DB.
     """
     payload = {"secret": TURNSTILE_SECRET, "response": token}
     if remoteip:
@@ -111,41 +125,61 @@ def verify_turnstile(token, remoteip=""):
     req = urllib.request.Request("https://challenges.cloudflare.com/turnstile/v0/siteverify",
                                  data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=10) as resp:
+        with urllib.request.urlopen(req, timeout=TURNSTILE_TIMEOUT) as resp:
             antwort = json.loads(resp.read())
-        if "internal-error" in antwort.get("error-codes", []):  # Cloudflare: bitte erneut versuchen
-            fehler("Turnstile meldet internal-error, Nachricht ungeprüft angenommen")
-            return None
-        # Ein Token, das für eine andere Seite gelöst wurde, zählt nicht
-        host, eigene = antwort.get("hostname"), [urllib.parse.urlsplit(o).hostname for o in ORIGINS]
-        if antwort["success"] and host and host not in eigene:
-            fehler(f"Turnstile-Hostname {host!r} passt nicht zu {eigene!r}, als Bot gewertet")
-            return False
-        return bool(antwort["success"])
     except urllib.error.HTTPError as e:
-        if e.code < 500:
-            fehler(f"Turnstile lehnt ab (HTTP {e.code}), als Bot gewertet")
-            return False
-        fehler(f"Turnstile-Prüfung nicht möglich (HTTP {e.code}), Nachricht ungeprüft angenommen")
-        return None
-    except Exception as e:  # Netz, Zeitlimit, kaputte Antwort: lieber ungeprüft annehmen als verlieren
+        if e.code >= 500 or e.code == 429:
+            fehler(f"Turnstile-Prüfung nicht möglich (HTTP {e.code}), Nachricht ungeprüft angenommen")
+            return None
+        # 4xx mit JSON-Rumpf, auch bei falschem Secret (gemessen 2026-12-18: HTTP 400,
+        # "invalid-input-secret"): den Rumpf wie eine Antwort auswerten
+        try:
+            antwort = json.loads(e.read())
+        except (OSError, ValueError):
+            antwort = {"success": False, "error-codes": [f"HTTP {e.code}"]}
+    except (OSError, ValueError) as e:  # Netz, Zeitlimit, kaputte Antwort: lieber ungeprüft annehmen als verlieren
         fehler(f"Turnstile-Prüfung nicht möglich ({e!r}), Nachricht ungeprüft angenommen")
         return None
+    if not isinstance(antwort, dict) or type(antwort.get("success")) is not bool:
+        fehler("Turnstile-Antwort ohne success, Nachricht ungeprüft angenommen")
+        return None
+    codes = antwort.get("error-codes") if isinstance(antwort.get("error-codes"), list) else []
+    if "internal-error" in codes:  # Cloudflare: bitte erneut versuchen
+        fehler("Turnstile meldet internal-error, Nachricht ungeprüft angenommen")
+        return None
+    # Unser Fehler, keine Antwort auf das Token: nicht jede Nachricht als Bot verwerfen
+    if {"missing-input-secret", "invalid-input-secret"} & set(map(str, codes)):
+        fehler(f"Turnstile: Secret ungültig {codes} -- /etc/machart.env prüfen; Nachricht ungeprüft angenommen")
+        return None
+    if not antwort["success"]:
+        fehler(f"Turnstile lehnt das Token ab {codes}, als Bot gewertet")
+        return False
+    # Ein Token, das für eine andere Seite gelöst wurde, zählt nicht
+    host, eigene = antwort.get("hostname"), [urllib.parse.urlsplit(o).hostname for o in ORIGINS]
+    if host and host not in eigene:
+        fehler(f"Turnstile-Hostname {host!r} passt nicht zu {eigene!r}, als Bot gewertet")
+        return False
+    return True
 
 
-def push(name, mail, msg):
-    """Benachrichtigung über ntfy. Die Nachricht ist da schon gespeichert; ein Fehler kostet sie nicht."""
+def push(name, mail, msg, hinweis=""):
+    """Benachrichtigung über ntfy; True, wenn sie ankam. Die Nachricht ist da schon
+    gespeichert (sonst steht es im hinweis); ein Fehler kostet sie nicht, der
+    Aufräum-Lauf holt ungemeldete Nachrichten nach."""
     if not NTFY_URL:
-        return
-    text = f"{name or '(ohne Name)'} <{mail or 'ohne E-Mail'}>\n\n{msg}"
+        return False
+    kopf = f"{hinweis}\n\n" if hinweis else ""
+    text = f"{kopf}{name or '(ohne Name)'} <{mail or 'ohne E-Mail'}>\n\n{msg}"
     if len(text.encode()) > 3500:  # ab 4096 Byte macht ntfy einen Dateianhang daraus
         text = text.encode()[:3400].decode(errors="ignore") + "\n… (gekürzt, ganz in der DB)"
     req = urllib.request.Request(NTFY_URL, data=text.encode(),
                                  headers={"Title": "Machart: neue Nachricht", "Authorization": f"Basic {NTFY_AUTH}"})
     try:
         urllib.request.urlopen(req, timeout=10).close()
-    except Exception as e:
-        fehler(f"ntfy-Push fehlgeschlagen ({e!r}); Nachricht liegt in der DB")
+        return True
+    except Exception as e:  # auch http.client.HTTPException: ein Push darf nie mehr kosten als sich selbst
+        fehler(f"ntfy-Push fehlgeschlagen ({e!r}); Nachricht liegt in der DB, wird nachgeholt")
+        return False
 
 
 def contact_ok(d):
@@ -169,7 +203,8 @@ def purge(db, today=None):
     global _zuletzt_geloescht
     today = today or datetime.date.today()
     with lock, db:
-        db.execute("DELETE FROM nachricht WHERE tag < ?", ((today - datetime.timedelta(days=KEEP_DAYS)).isoformat(),))
+        # <= : eine Nachricht vom Tag X ist am Tag X+90 weg ("spätestens nach 90 Tagen")
+        db.execute("DELETE FROM nachricht WHERE tag <= ?", ((today - datetime.timedelta(days=KEEP_DAYS)).isoformat(),))
     _zuletzt_geloescht = today
 
 
@@ -179,6 +214,7 @@ def purge_daily(db):
 
 
 def store_contact(db, c):
+    """ID der gespeicherten Nachricht, False beim Tageslimit."""
     purge_daily(db)
     today = datetime.date.today().isoformat()
     with lock:
@@ -186,8 +222,48 @@ def store_contact(db, c):
         if n >= MAX_PER_DAY:
             return False
         with db:  # bestätigt oder rollt zurück, nie halb offen auf der gemeinsamen Verbindung
-            db.execute("INSERT INTO nachricht (tag, name, mail, text) VALUES (?,?,?,?)", (today, *c))
-    return True
+            return db.execute("INSERT INTO nachricht (tag, name, mail, text, gemeldet, beansprucht) VALUES (?,?,?,?,2,?)",
+                              (today, *c, int(time.time()))).lastrowid
+
+
+def melde_stand(db, nid, ok):
+    """Nach dem Push: 1 = angekommen, 0 = nachholen (und gezählt). Ein DB-Fehler hier kostet
+    nichts außer einem späteren Doppel-Push; er darf die schon gesendete Antwort nicht stören."""
+    try:
+        with lock, db:
+            db.execute("UPDATE nachricht SET gemeldet = ? WHERE id = ?", (1 if ok else 0, nid))
+    except sqlite3.Error as e:
+        fehler(f"Push-Stand von #{nid} nicht gespeichert: {e}")
+    if not ok:
+        fehler_zaehlen(db, "push-fehlgeschlagen")
+
+
+# Ein Push dauert höchstens 10 s; wer länger als das hier auf 2 steht, hängt (Absturz,
+# DB-Fehler beim Wegschreiben des Stands) und gilt wieder als offen.
+HAENGT = 300
+OFFEN = f"(gemeldet = 0 OR (gemeldet = 2 AND beansprucht < ?))"
+
+
+def offen_zahl(db):
+    with lock:
+        return db.execute(f"SELECT COUNT(*) FROM nachricht WHERE {OFFEN}", (int(time.time()) - HAENGT,)).fetchone()[0]
+
+
+def nachmelden(db):
+    """Pushes nachholen, die beim Eingang scheiterten (ntfy weg). Jede Zeile wird vorher
+    beansprucht (-> 2 mit Zeitpunkt): Dienst-Thread und Timer-Prozess melden sie nie beide."""
+    grenze = int(time.time()) - HAENGT
+    with lock:
+        offen = db.execute(f"SELECT id, name, mail, text FROM nachricht WHERE {OFFEN} ORDER BY id", (grenze,)).fetchall()
+    for nid, *c in offen:
+        with lock, db:
+            if db.execute(f"UPDATE nachricht SET gemeldet = 2, beansprucht = ? WHERE id = ? AND {OFFEN}",
+                          (int(time.time()), nid, grenze)).rowcount != 1:
+                continue  # hat ein anderer Lauf schon genommen
+        ok = push(*c, hinweis="(nachgemeldet)")
+        melde_stand(db, nid, ok)
+        if not ok:
+            return  # ntfy weiter weg: beim nächsten Lauf
 
 
 def bump(db, d):
@@ -199,6 +275,39 @@ def bump(db, d):
     with lock, db:
         db.executemany("INSERT INTO z VALUES (?,?,?,1) ON CONFLICT(woche, feld, wert) DO UPDATE SET n = n + 1",
                        [(w, f, v) for f, v in rows])
+
+
+_ueberlast = 0  # abgewiesene Verbindungen seit dem letzten Wegschreiben (Server.process_request)
+_ueberlast_lock = threading.Lock()  # eigener, kleiner Lock: nie auf die DB warten
+
+
+def ueberlast_wegschreiben(db):
+    global _ueberlast
+    with _ueberlast_lock:
+        n, _ueberlast = _ueberlast, 0
+    if n:
+        try:
+            with lock, db:
+                db.execute("INSERT INTO z VALUES (?,'fehler','ueberlast',?) ON CONFLICT(woche, feld, wert) "
+                           "DO UPDATE SET n = n + excluded.n", (week(), n))
+        except sqlite3.Error as e:
+            fehler(f"Überlast-Zähler ({n}) nicht gespeichert: {e}")
+
+
+# Gründe für abgewiesene POSTs; gezählt je Kalenderwoche im Feld "fehler" der Tabelle z.
+# stats.json gibt sie nicht aus (nur die bekannten Felder), sie sind nur für den Betreiber.
+FEHLERGRUENDE = ("herkunft", "zu-gross", "kaputt", "zaehle-ungueltig", "kontakt-ungueltig",
+                 "kontakt-bot", "kontakt-tageslimit", "kontakt-ohne-secret", "kontakt-db-fehler",
+                 "turnstile-ungeprueft", "push-fehlgeschlagen", "ueberlast", "unerwartet")
+
+
+def fehler_zaehlen(db, grund):
+    try:
+        with lock, db:
+            db.execute("INSERT INTO z VALUES (?,'fehler',?,1) ON CONFLICT(woche, feld, wert) DO UPDATE SET n = n + 1",
+                       (week(), grund))
+    except sqlite3.Error as e:  # der Zähler darf die Antwort nie kosten
+        fehler(f"Fehlerzähler: {e}")
 
 
 def cached_json(name, fn, db):
@@ -218,9 +327,12 @@ def stats(db, min_kombi=5):
     """Summen der letzten 52 ABGESCHLOSSENEN Wochen. Die laufende Woche fehlt mit Absicht:
     sonst verriete der Vergleich zweier Abrufe bei wenig Betrieb die Auswahl einzelner Personen."""
     seit = week(datetime.date.today() - datetime.timedelta(weeks=52))
+    # Wochen mit weniger als min_kombi Zählungen fehlen ganz: sonst ergäbe der Unterschied
+    # zweier Stände über den Wochenwechsel die vollständige Auswahl einer einzelnen Person.
     with lock:
-        zeilen = db.execute("SELECT feld, wert, SUM(n) FROM z WHERE woche >= ? AND woche < ? GROUP BY feld, wert",
-                            (seit, week())).fetchall()
+        zeilen = db.execute("SELECT feld, wert, SUM(n) FROM z WHERE woche >= ? AND woche < ? AND feld != 'fehler' "
+                            "AND woche IN (SELECT woche FROM z WHERE feld = 'n' AND n >= ?) GROUP BY feld, wert",
+                            (seit, week(), min_kombi)).fetchall()
     tot = {}
     for f, v, n in zeilen:
         tot.setdefault(f, {})[v] = n
@@ -254,6 +366,11 @@ class Server(ThreadingHTTPServer):
     def process_request(self, request, client_address):
         # Zu viele gleichzeitige Anfragen: schließen statt einen Thread je Angreifer
         if not self.plaetze.acquire(blocking=False):
+            # nur im Speicher: hier nimmt der Server Verbindungen an, ein Warten auf die DB
+            # hielte ihn gerade bei Überlast auf. Der Stunden-Lauf schreibt die Summe weg.
+            global _ueberlast
+            with _ueberlast_lock:
+                _ueberlast += 1
             return self.shutdown_request(request)
         try:
             super().process_request(request, client_address)
@@ -294,6 +411,10 @@ class H(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
+    def abweisen(self, code, grund):
+        fehler_zaehlen(self.db, grund)
+        self.send(code)
+
     def do_HEAD(self):  # für Prüfer wie vhosts-pruefen/Uptime: wie GET, ohne Rumpf
         self.do_GET()
 
@@ -302,8 +423,8 @@ class H(BaseHTTPRequestHandler):
         if grenze is None:
             return self.send(404)
         # Nur Anfragen von der eigenen Seite (Referrer-Policy same-origin liefert den Kopf)
-        if ORIGINS and self.headers.get("Origin") not in ORIGINS:
-            return self.send(403)
+        if self.headers.get("Origin") not in ORIGINS:
+            return self.abweisen(403, "herkunft")
         laenge = self.headers.get("Content-Length")
         if laenge is None:
             return self.send(411)
@@ -312,35 +433,57 @@ class H(BaseHTTPRequestHandler):
         except ValueError:
             return self.send(400)
         if n <= 0:
-            return self.send(400)
+            return self.abweisen(400, "kaputt")
         if n > grenze:
-            return self.send(413)
+            return self.abweisen(413, "zu-gross")
         try:
             d = json.loads(self.rfile.read(n))
         except (ValueError, RecursionError):
-            return self.send(400)
+            return self.abweisen(400, "kaputt")
         try:
             if self.path == "/kontakt":
-                c = contact_ok(d)
-                token = d.get("turnstile") if isinstance(d, dict) else None
-                if not TURNSTILE_SECRET:
-                    fehler("Kontaktnachricht abgewiesen: TURNSTILE_SECRET fehlt")
-                    return self.send(503)
-                if not c or type(token) is not str or not 0 < len(token) <= MAX_TOKEN:
-                    return self.send(400)
-                if verify_turnstile(token, self.headers.get("X-Real-IP", "")) is False:
-                    return self.send(400)
-                if not store_contact(self.db, c):
-                    return self.send(429)
-                self.send(204)
-                return push(*c)
+                return self.kontakt(d)
             if not valid(d):
-                return self.send(400)
+                return self.abweisen(400, "zaehle-ungueltig")
             bump(self.db, d)
             self.send(204)
         except sqlite3.Error as e:
             self.fehler(e)
             self.send(500)
+        except (BrokenPipeError, ConnectionResetError):
+            raise  # Client weg: handle_error schweigt dazu
+        except Exception as e:  # nie eine Anfrage ohne Antwort; Typ ins Journal, keine Daten
+            self.fehler(f"unerwartet: {type(e).__name__}")
+            fehler_zaehlen(self.db, "unerwartet")
+            self.send(500)
+
+    def kontakt(self, d):
+        c = contact_ok(d)
+        token = d.get("turnstile") if isinstance(d, dict) else None
+        if not TURNSTILE_SECRET:
+            fehler("Kontaktnachricht abgewiesen: TURNSTILE_SECRET fehlt")
+            return self.abweisen(503, "kontakt-ohne-secret")
+        if not c or type(token) is not str or not 0 < len(token) <= MAX_TOKEN:
+            return self.abweisen(400, "kontakt-ungueltig")
+        geprueft = verify_turnstile(token, self.headers.get("X-Real-IP", ""))
+        if geprueft is False:
+            return self.abweisen(400, "kontakt-bot")
+        if geprueft is None:
+            fehler_zaehlen(self.db, "turnstile-ungeprueft")
+        try:
+            nid = store_contact(self.db, c)
+        except sqlite3.Error as e:
+            # Nicht gespeichert: wenigstens per Push retten, damit der Text nicht verloren ist
+            self.fehler(f"Kontaktnachricht NICHT gespeichert: {e}")
+            push(*c, hinweis="NICHT gespeichert (DB-Fehler), nur in dieser Meldung")
+            fehler_zaehlen(self.db, "kontakt-db-fehler")
+            return self.send(500)
+        if not nid:
+            return self.abweisen(429, "kontakt-tageslimit")
+        try:
+            self.send(204)
+        finally:  # auch wenn der Client nicht mehr wartet: melden, sonst holt es nachmelden
+            melde_stand(self.db, nid, push(*c))
 
     def do_GET(self):
         try:
@@ -363,16 +506,47 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, help="Probe ohne systemd-Socket")
     ap.add_argument("--host", default="127.0.0.1")
-    ap.add_argument("--db", default="machart.sqlite")
+    ap.add_argument("--db", required=True, help="SQLite-Datei (Betrieb: /var/lib/machart/machart.sqlite)")
     ap.add_argument("--nachrichten", action="store_true", help="Nachrichten anzeigen und beenden")
     ap.add_argument("--loeschen", type=int, metavar="ID", help="Nachricht löschen und beenden")
+    ap.add_argument("--fehler", action="store_true", help="abgewiesene Anfragen je Woche und Grund anzeigen und beenden")
+    ap.add_argument("--aufraeumen", action="store_true",
+                    help="alte Nachrichten löschen, fehlende Pushes nachholen und beenden (Timer)")
     a = ap.parse_args()
-    H.db = sqlite3.connect(a.db, check_same_thread=False, timeout=10)
+    if not ORIGINS:
+        sys.exit("FEHLER: MACHART_ORIGIN ist leer -- ohne Herkunftsprüfung startet der Dienst nicht")
+    werkzeug = a.nachrichten or a.fehler or a.aufraeumen or a.loeschen is not None
+    if a.aufraeumen and not os.path.exists(a.db):
+        print("Noch keine Datenbank (der Dienst lief noch nie) -- nichts aufzuräumen.")
+        return
+    try:
+        # Werkzeuge nur an einer vorhandenen DB: ein vertipptes --db legte sonst still eine leere an
+        H.db = sqlite3.connect(f"file:{a.db}?mode=rw" if werkzeug else a.db, uri=werkzeug,
+                               check_same_thread=False, timeout=10)
+    except sqlite3.OperationalError as e:
+        sys.exit(f"FEHLER: {a.db} nicht zu öffnen ({e})")
     setup(H.db)
     purge(H.db)
     if a.nachrichten:
-        for i, tag, name, mail, text in H.db.execute("SELECT * FROM nachricht ORDER BY id"):
-            print(f"#{i}  {tag}  {sicher(name)}  {sicher(mail)}\n{sicher(text)}\n")
+        zeilen = H.db.execute("SELECT id, tag, name, mail, text, gemeldet = 1 FROM nachricht ORDER BY id").fetchall()
+        for i, tag, name, mail, text, ok in zeilen:
+            print(f"#{i}  {tag}  {sicher(name)}  {sicher(mail)}{'' if ok else '  (noch nicht gemeldet)'}\n{sicher(text)}\n")
+        if not zeilen:
+            print("Keine Nachrichten.")
+        return
+    if a.fehler:
+        zeilen = H.db.execute("SELECT woche, wert, n FROM z WHERE feld = 'fehler' ORDER BY woche DESC, wert").fetchall()
+        for woche, grund, n in zeilen:
+            print(f"{woche}  {grund:<20} {n}")
+        if not zeilen:
+            print("Keine abgewiesenen Anfragen gezählt.")
+        print(f"Nicht gemeldete Nachrichten: {offen_zahl(H.db)}")
+        return
+    if a.aufraeumen:
+        nachmelden(H.db)  # purge lief oben schon
+        offen = offen_zahl(H.db)
+        if offen:
+            sys.exit(f"FEHLER: {offen} Nachricht(en) weiter nicht gemeldet (ntfy?) -- ssh server ... --nachrichten")
         return
     if a.loeschen is not None:
         with H.db:
@@ -380,14 +554,20 @@ def main():
         if not weg:
             sys.exit(f"Keine Nachricht #{a.loeschen} gefunden")
         return
-    # Löschfrist auch ohne neue Nachrichten und ohne Neustart einhalten
+    if not (NTFY_URL and os.environ.get("NTFY_USER") and os.environ.get("NTFY_PASSWORT")):
+        fehler("NTFY_URL/NTFY_USER/NTFY_PASSWORT fehlen (/etc/machart.env) -- keine Pushes, Nachrichten nur in der DB")
+
+    # Löschfrist und fehlende Pushes auch ohne neue Nachrichten (der Timer
+    # machart-aufraeumen deckt die Zeit ab, in der der Dienst gar nicht läuft)
     def aufraeumen():
         while True:
             time.sleep(3600)
             try:
                 purge_daily(H.db)
-            except sqlite3.Error as e:
-                print(f"FEHLER beim Löschen alter Nachrichten: {e}", file=sys.stderr, flush=True)
+                nachmelden(H.db)
+                ueberlast_wegschreiben(H.db)
+            except Exception as e:  # der Thread darf nie sterben, sonst fehlen Frist und Nachmelden bis zum Neustart
+                fehler(f"Aufräumen: {e!r}")
     threading.Thread(target=aufraeumen, daemon=True).start()
     if os.environ.get("LISTEN_FDS") == "1" and os.environ.get("LISTEN_PID") == str(os.getpid()):
         # Socket aus machart.socket (fd 3). Ohne Turnstile-Secret läuft der Zähler,
