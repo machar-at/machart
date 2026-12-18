@@ -189,6 +189,20 @@ class Http(unittest.TestCase):
         self.assertEqual(self.post("/kontakt", {"msg": "Bot", "website": "x", "sec": 4, "turnstile": "mensch"}), 400)
         self.assertEqual(len([c for c in self.gepusht if c[2] == "Hallo"]), 2)
 
+    def test_tageslimit_vor_turnstile(self):
+        # Ist das Limit voll, fragt der Dienst Cloudflare gar nicht erst (keine IP nach außen, kein wartender Thread)
+        heute = datetime.date.today().isoformat()
+        server.H.db.executemany("INSERT INTO nachricht (tag, name, mail, text) VALUES (?, '', '', 'voll')",
+                                [(heute,)] * server.MAX_PER_DAY)
+        gefragt, alt = [], server.verify_turnstile
+        server.verify_turnstile = lambda *a: gefragt.append(a) or True
+        try:
+            self.assertEqual(self.post("/kontakt", {"msg": "Hallo", "website": "", "sec": 4, "turnstile": "mensch"}), 429)
+        finally:
+            server.verify_turnstile = alt
+            server.H.db.execute("DELETE FROM nachricht WHERE text = 'voll'")
+        self.assertEqual(gefragt, [])
+
     def test_kontakt_halbes_emoji(self):
         roh = b'{"name": "", "mail": "", "msg": "Hallo \\ud83d", "website": "", "sec": 4, "turnstile": "mensch"}'
         self.assertEqual(self.post("/kontakt", roh), 204)
@@ -235,13 +249,13 @@ class Http(unittest.TestCase):
         self.assertEqual(self.zahlen()[0]["n"], vorher + 7)
 
     def test_head(self):
-        req = urllib.request.Request(self.url + "/api/v3/v3-c0333-k1-p0", method="HEAD")
+        req = urllib.request.Request(self.url + "/api/v3/v3-c0333-k1-p0?lang=en", method="HEAD")
         with urllib.request.urlopen(req) as r:
             self.assertEqual((r.status, r.read()), (200, b""))
 
     def test_api_ohne_cache_control(self):
         # Cache-Control setzt nginx (map je Status); schickte der Dienst eigenen, befolgte proxy_cache ihn
-        with urllib.request.urlopen(self.url + "/api/v3/v3-c0333-k1-p0") as r:
+        with urllib.request.urlopen(self.url + "/api/v3/v3-c0333-k1-p0?lang=en") as r:
             self.assertIsNone(r.headers.get("Cache-Control"))
 
     def test_zahlen_nur_bei_aenderung(self):
@@ -357,8 +371,30 @@ class Api(unittest.TestCase):
         self.assertIn("charset=utf-8", kopf["Content-Type"])
 
     def test_aus_code_grosszuegig(self):
-        code, a, _ = self.get("/api/v3/V3-c0303-kFF-p1-f2?lang=en")  # groß, -f, überzählige Bits
+        code, a, _ = self.get("/api/v3/V3-c0303-kFF-p1-f2?lang=en")  # groß, -f, überzählige Bits (folgt der 301)
         self.assertEqual((code, a["code"]), (200, "v3-c0303-k10-p1"))
+
+    def test_nicht_kanonisch_301(self):
+        # Jede Angabe nur unter einer URL: sonst rechnete und speicherte nginx jede Schreibweise einzeln
+        class Halt(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        oeffner = urllib.request.build_opener(Halt)
+        for pfad, ziel in [("/api/v3/V3-C0303-K10-P1?lang=en", "/api/v3/v3-c0303-k10-p1?lang=en"),
+                           ("/api/v3/v3-c0303-k10-p1-f2?lang=de", "/api/v3/v3-c0303-k10-p1?lang=de"),
+                           ("/api/v3/%20v3-c0303-k10-p1?lang=de", "/api/v3/v3-c0303-k10-p1?lang=de"),
+                           ("/api/v3/v3%2Dc0303-k10-p1?lang=de", "/api/v3/v3-c0303-k10-p1?lang=de"),
+                           ("/api/v3/v3-c0333-k01-p1?lang=de", "/api/v3/v3-c0333-k1-p1?lang=de"),
+                           ("/api/v3/v3-c0303-k10-p1", "/api/v3/v3-c0303-k10-p1?lang=en"),
+                           ("/api/v3/v3-c0303-k10-p1?lang=", "/api/v3/v3-c0303-k10-p1?lang=en"),
+                           ("/api/v3/v3-c0303-k10-p1?lang=en&", "/api/v3/v3-c0303-k10-p1?lang=en"),
+                           ("/api/v3/v3-c0303-k10-p1?lang=e%6E", "/api/v3/v3-c0303-k10-p1?lang=en")]:
+            with self.subTest(pfad=pfad), self.assertRaises(urllib.error.HTTPError) as e:
+                oeffner.open(self.url + pfad)
+            self.assertEqual((e.exception.code, e.exception.headers["Location"]), (301, ziel))
+            self.assertEqual(json.loads(e.exception.read())["location"], ziel)
+        code, a, _ = self.get("/api/v3/v3-c0303-k10-p1?lang=en")
+        self.assertEqual(code, 200)  # kanonisch: kein Umweg
         self.assertEqual(a["sentence"], "Research: by AI; Polish: by AI (translation); Idea, Content: myself. Reflects my own view.")
 
     def test_ungueltig_erklaert(self):
@@ -389,8 +425,10 @@ class Api(unittest.TestCase):
         req = urllib.request.Request(self.url + "/api/v3", method="OPTIONS")
         with urllib.request.urlopen(req) as r:
             self.assertEqual(r.status, 204)
-            self.assertIn("GET", r.headers["Access-Control-Allow-Methods"])
-        with urllib.request.urlopen(urllib.request.Request(self.url + "/api/v3/v3-c0000-k0-p1", method="HEAD")) as r:
+            self.assertEqual(r.headers["Access-Control-Allow-Methods"], "GET, OPTIONS")
+        with urllib.request.urlopen(urllib.request.Request(self.url + "/mcp", method="OPTIONS")) as r:
+            self.assertEqual(r.headers["Access-Control-Allow-Methods"], "POST, OPTIONS")
+        with urllib.request.urlopen(urllib.request.Request(self.url + "/api/v3/v3-c0000-k0-p1?lang=en", method="HEAD")) as r:
             self.assertEqual((r.status, r.read()), (200, b""))
 
 

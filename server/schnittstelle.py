@@ -76,7 +76,14 @@ def antwort(st, lang):
 
 
 def api(pfad, query):
-    """(Status, Objekt) für GET /api/v3?… und GET /api/v3/<code>."""
+    """(Status, Objekt) für GET /api/v3?… und GET /api/v3/<code>.
+
+    Bei /api/v3/<code> großzügig (Großbuchstaben, -f, überzählige Bits, Leerraum,
+    %-Kodierung, Sprache weggelassen), aber gerechnet wird nur die kanonische URL
+    /api/v3/<code>?lang=xx (Sprache immer ausgeschrieben, wie in llms.txt): alles
+    andere bekommt 301 dorthin (Objekt mit "location"). nginx hält die URL roh als
+    Schlüssel; so liegt jede Angabe je Sprache nur einmal im Zwischenspeicher. Die
+    Form /api/v3?… bleibt offen für Varianten (Reihenfolge der Parameter)."""
     try:
         q = urllib.parse.parse_qs(query, keep_blank_values=True)
         doppelt = [k for k, v in q.items() if len(v) > 1]
@@ -93,10 +100,14 @@ def api(pfad, query):
             fremd = sorted(set(q) - {"lang"})
             if fremd:
                 raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: lang")
-            st = kern.decode(urllib.parse.unquote(pfad[len("/api/v3/"):]))
+            roh = pfad[len("/api/v3/"):]
+            st = kern.decode(urllib.parse.unquote(roh))
             if st is None:
                 raise Ungueltig(KEIN_CODE)
-            return 200, antwort(st, sprache(q.get("lang")))
+            code, lang = kern.encode(st), sprache(q.get("lang"))
+            if roh != code or query != f"lang={lang}":  # roh: wie nginx die URL sieht
+                return 301, {"location": f"/api/v3/{code}?lang={lang}", "help": HILFE}
+            return 200, antwort(st, lang)
         return 404, {"error": "not found", "help": HILFE}
     except Ungueltig as e:
         return 400, {"error": str(e), "help": HILFE}

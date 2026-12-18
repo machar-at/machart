@@ -1,0 +1,4 @@
+# Machart: alles darf gelesen werden. /api/ bleibt offen (Agenten nutzen sie, Antworten kommen
+# aus dem Zwischenspeicher); /mcp nimmt nur POST an.
+User-agent: *
+Disallow: /mcp

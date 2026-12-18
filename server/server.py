@@ -227,6 +227,14 @@ def purge_daily(db):
         purge(db)
 
 
+def tageslimit_voll(db):
+    """Schon MAX_PER_DAY Nachrichten heute? Vor Turnstile gefragt: dann geht keine Anfrage
+    (mit IP) mehr an Cloudflare und kein Thread wartet bis zu TURNSTILE_TIMEOUT."""
+    with lock:
+        return db.execute("SELECT COUNT(*) FROM nachricht WHERE tag = ?",
+                          (datetime.date.today().isoformat(),)).fetchone()[0] >= MAX_PER_DAY
+
+
 def store_contact(db, c):
     """ID der gespeicherten Nachricht, False beim Tageslimit."""
     purge_daily(db)
@@ -533,6 +541,11 @@ class H(BaseHTTPRequestHandler):
             return self.abweisen(503, "kontakt-ohne-secret")
         if not c or type(token) is not str or not 0 < len(token) <= MAX_TOKEN:
             return self.abweisen(400, "kontakt-ungueltig")
+        try:
+            if tageslimit_voll(self.db):
+                return self.abweisen(429, "kontakt-tageslimit")
+        except sqlite3.Error as e:  # dann entscheidet store_contact unten, wie bisher
+            self.fehler(e)
         geprueft = verify_turnstile(token, self.headers.get("X-Real-IP", ""))
         if geprueft is False:
             return self.abweisen(400, "kontakt-bot")
@@ -556,7 +569,8 @@ class H(BaseHTTPRequestHandler):
     def do_OPTIONS(self):  # CORS-Vorabfrage für API und MCP; Allow-Origin setzt nginx
         if not self.path.startswith(("/api/v3", "/mcp")):
             return self.send(404)
-        self.send(204, koepfe=(("Access-Control-Allow-Methods", "GET, POST, OPTIONS"),
+        methoden = "POST, OPTIONS" if self.path.startswith("/mcp") else "GET, OPTIONS"
+        self.send(204, koepfe=(("Access-Control-Allow-Methods", methoden),
                                ("Access-Control-Allow-Headers", "content-type, mcp-protocol-version, mcp-session-id"),
                                ("Access-Control-Max-Age", "86400")))
 
@@ -578,7 +592,9 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:  # nie ohne Antwort; Typ ins Journal, Pfad gekürzt (nicht die ganze Anfrage)
                 print(f"<3>FEHLER GET {teile.path[:100]}: api unerwartet: {type(e).__name__}", file=sys.stderr, flush=True)
                 code, obj = 500, {"error": "internal error"}
-            return self.send(code, json.dumps(obj).encode(), "application/json; charset=utf-8")
+            # 301 auf die kanonische Form (schnittstelle.api): Ziel ist ein Pfad, den der Dienst selbst baut
+            koepfe = (("Location", obj["location"]),) if code == 301 else ()
+            return self.send(code, json.dumps(obj).encode(), "application/json; charset=utf-8", koepfe)
         self.send(404)  # stats.json und wochen.json liegen statisch bei nginx (--zahlen)
 
 
