@@ -143,17 +143,15 @@ def fehler(text):
     print(f"<3>FEHLER {text}", file=sys.stderr, flush=True)
 
 
-def verify_turnstile(token, remoteip=""):
+def verify_turnstile(token):
     """True = Mensch, False = Bot, None = nicht prüfbar (wie ein anderer Kontaktdienst).
 
     Nicht prüfbar (Ausfall, 429, falsches Secret): die Nachricht geht ungeprüft
     durch, laut im Journal; lieber Spam in der DB als eine verlorene echte
-    Nachricht. Nur eine Antwort auf das Token gilt als Bot. remoteip geht nur
-    an Cloudflare, nie in Logs oder DB.
+    Nachricht. Nur eine Antwort auf das Token gilt als Bot. Ohne remoteip (bei
+    siteverify freiwillig): der Dienst bekommt die IP gar nicht erst (rechtliches.html).
     """
     payload = {"secret": TURNSTILE_SECRET, "response": token}
-    if remoteip:
-        payload["remoteip"] = remoteip
     req = urllib.request.Request("https://challenges.cloudflare.com/turnstile/v0/siteverify",
                                  data=json.dumps(payload).encode(), headers={"Content-Type": "application/json"})
     try:
@@ -569,7 +567,7 @@ class H(BaseHTTPRequestHandler):
                 return self.abweisen(429, "kontakt-tageslimit")
         except sqlite3.Error as e:  # dann entscheidet store_contact unten, wie bisher
             self.fehler(e)
-        geprueft = verify_turnstile(token, self.headers.get("X-Real-IP", ""))
+        geprueft = verify_turnstile(token)
         if geprueft is False:
             return self.abweisen(400, "kontakt-bot")
         if geprueft is None:

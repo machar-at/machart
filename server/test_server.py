@@ -642,6 +642,12 @@ class Turnstile(unittest.TestCase):
                 self.antwort(wert)
                 self.assertIs(ECHT_VERIFY("tok"), soll)
 
+    def test_ip_geht_nicht_an_cloudflare(self):
+        # Auch wenn ein X-Real-IP-Kopf ankäme (nginx setzt ihn nicht mehr): siteverify bekommt nur Secret und Token
+        self.antwort({"success": True, "hostname": "machar.at"})
+        self.assertTrue(ECHT_VERIFY("token"))
+        self.assertEqual(set(json.loads(self.gesendet[0])), {"secret", "response"})
+
     def test_nachmelden(self):
         db = sqlite3.connect(":memory:", check_same_thread=False)
         server.setup(db)
