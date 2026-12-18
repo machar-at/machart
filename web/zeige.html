@@ -8,6 +8,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:description" content="Wie viel KI an diesem Inhalt beteiligt war. Eine Selbstauskunft, nicht überprüft.">
 <meta property="og:image" content="https://machar.at/vorschau.png">
+<meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -20,14 +21,17 @@ table.angabe thead th{font-weight:400;color:var(--mute);font-size:14px}
 table.angabe tbody th{text-align:left;font-weight:600;padding-left:10px;overflow-wrap:anywhere;hyphens:auto}
 table.angabe tbody th small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 table.angabe .ball{width:26px;height:26px}
-/* blass nur der Inhalt, nicht die Zelle: sonst wird auch die Hervorhebung der Zeile blass */
-table.angabe td.off>span{opacity:var(--off)}
+/* blass nur der Inhalt, nicht die Zelle: sonst wird auch die Hervorhebung der Zeile blass.
+   Nur die Grafik wird durchsichtig; Schrift bleibt grau (--mute), sonst unter 4,5 : 1 Kontrast */
+table.angabe td.off>span svg{opacity:var(--off)}
+table.angabe td.off>span .rt{color:var(--mute)}
 table.angabe td.on{outline:2px solid var(--ink);outline-offset:-4px;border-radius:10px}
 tr.hl th,tr.hl td,p.hl{background:var(--hl)}
 .erkl{margin-top:4px;max-width:62ch}
 @media (min-width:601px){table.angabe tbody th small.st{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 @media (max-width:600px){table.angabe th,table.angabe td{padding:8px 6px}table.angabe td.on{padding-inline:10px}table.angabe thead .lvt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .own{margin-top:36px}
+h1.kopf{font-size:14px;font-weight:400;line-height:inherit;letter-spacing:normal;margin:14px 0 0}
 </style>
 </head>
 <body data-page="zeige.html">
@@ -35,12 +39,12 @@ tr.hl th,tr.hl td,p.hl{background:var(--hl)}
 
 <main class="band"><div class="wrap"><div class="show">
   <section id="ok" hidden>
-    <p class="small" data-t="checkHead"></p>
+    <h1 class="small kopf" data-t="checkHead"></h1>
     <div id="badge"></div>
     <div class="scroll" id="angabe"></div>
     <p class="small erkl" id="lg-0" data-t="checkNote"></p>
   </section>
-  <p id="none" class="lead" data-t="noData" hidden></p>
+  <p id="none" class="lead" role="heading" aria-level="1" data-t="noData" hidden></p>
   <p class="own"><a href="index.html" data-t="makeOwn"></a> →</p>
 </div></div></main>
 

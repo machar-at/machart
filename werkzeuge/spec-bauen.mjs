@@ -165,8 +165,8 @@ fs.writeFileSync(path.join(WEB, 'schema', 'v3.json'), JSON.stringify(schema, nul
 
 // --- spec.html ----------------------------------------------------------------------
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const tabelle = `<div class="scroll"><table class="spec"><thead><tr><th></th>${CAT_KEYS.map((_, i) => `<th>c${i + 1}</th>`).join('')}<th>0</th><th>1</th><th>2</th><th>3</th><th>k</th><th>p1 / p0</th></tr></thead><tbody>` +
-  LANGS.map(k => { const l = T[k]; return `<tr><th>${k}</th>${l.cats.map(c => `<td>${esc(c)}</td>`).join('')}${l.lv.map(v => `<td>${esc(v)}</td>`).join('')}<td>${esc(l.subs.join(', '))}</td><td>${esc(l.ok)} / ${esc(l.notOk)}</td></tr>`; }).join('') +
+const tabelle = `<div class="scroll"><table class="spec"><thead><tr><th><span class="sr">Sprache / language</span></th>${CAT_KEYS.map((_, i) => `<th>c${i + 1}</th>`).join('')}<th>0</th><th>1</th><th>2</th><th>3</th><th>k</th><th>p1 / p0</th></tr></thead><tbody>` +
+  LANGS.map(k => { const l = T[k]; return `<tr lang="${k}"><th>${k}</th>${l.cats.map(c => `<td>${esc(c)}</td>`).join('')}${l.lv.map(v => `<td>${esc(v)}</td>`).join('')}<td>${esc(l.subs.join(', '))}</td><td>${esc(l.ok)} / ${esc(l.notOk)}</td></tr>`; }).join('') +
   '</tbody></table></div>';
 const bsp = lang => '<ul>' + BEISPIELE.map(([s]) => `<li><a href="zeige.html#${code(s)}"><code>${code(s)}</code></a><br>${esc(satzVonSeite(s, lang))}</li>`).join('') + '</ul>';
 const html = `<!DOCTYPE html>
@@ -179,13 +179,14 @@ const html = `<!DOCTYPE html>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:description" content="Spezifikation der Machart-Angabe für KI-Agenten und Schnittstellen.">
 <meta property="og:image" content="https://machar.at/vorschau.png">
+<meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <link rel="alternate" type="text/plain" href="llms.txt">
 <style>
 .spec-seite{max-width:1040px}
 .spec-seite pre{white-space:pre-wrap;background:var(--rule);padding:10px 12px;font-size:14px}
-.spec-seite code{font-size:.95em}
+.spec-seite code{font-size:.95em;overflow-wrap:anywhere}
 table.spec{border-collapse:collapse;font-size:13px}
 table.spec th,table.spec td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
 </style>
@@ -195,7 +196,7 @@ table.spec th,table.spec td{padding:5px 8px;border-bottom:1px solid var(--rule);
 
 <main class="band"><div class="wrap spec-seite">
   <!-- erzeugt von werkzeuge/spec-bauen.mjs aus den Übersetzungen in app.js; nicht von Hand ändern -->
-  <div data-lang="de">
+  <div data-lang="de" lang="de">
     <h1>Machart für Agenten und Schnittstellen</h1>
     <p class="lead">Jeder KI-Agent und jedes Programm kann eine Machart-Angabe selbst bauen: Die ganze Angabe steht in einem kurzen Code im Link. Kein Konto, kein Schlüssel, kein Aufruf unseres Servers. Für Agenten gibt es dasselbe als <a href="llms.txt">llms.txt</a> und als <a href="schema/v3.json">JSON-Schema</a>.</p>
     <h2>Der Code</h2>
@@ -224,7 +225,7 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
     <h2>Beispiele</h2>
     ${bsp('de')}
   </div>
-  <div data-lang="en">
+  <div data-lang="en" lang="en">
     <h1>Machart for agents and APIs</h1>
     <p class="lead">Any AI agent or program can build a Machart statement on its own: the whole statement is a short code inside the link. No account, no key, no call to our server. For agents the same is available as <a href="llms.txt">llms.txt</a> and as a <a href="schema/v3.json">JSON schema</a>.</p>
     <h2>The code</h2>
@@ -253,8 +254,8 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
     <h2>Examples</h2>
     ${bsp('en')}
   </div>
-  <h2 data-lang="de">Wörter in allen Sprachen</h2>
-  <h2 data-lang="en">Words in all languages</h2>
+  <h2 data-lang="de" lang="de">Wörter in allen Sprachen</h2>
+  <h2 data-lang="en" lang="en">Words in all languages</h2>
   ${tabelle}
 </div></main>
 

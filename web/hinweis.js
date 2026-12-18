@@ -32,10 +32,11 @@ function pngBlob(svg){
 const dataUrl = b => new Promise((res, rej)=>{ const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => rej(f.error); f.readAsDataURL(b); });
 
 let tt;
-function toast(t){ $('toast').textContent = t; clearTimeout(tt); tt = setTimeout(()=>$('toast').textContent='', 3000); }
+// Erst leeren, dann im nächsten Bild setzen: sonst sagt die Live-Region denselben Text („Kopiert.“) kein zweites Mal an
+function toast(t){ $('toast').textContent = ''; clearTimeout(tt); requestAnimationFrame(()=>{ $('toast').textContent = t; }); tt = setTimeout(()=>$('toast').textContent='', 3000); }
 // Eingabefeld samt seiner Frage in die Mitte holen und fokussieren
 function focusField(e){
-  e.closest('fieldset').scrollIntoView({block:'center', behavior:'smooth'});
+  e.closest('fieldset').scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
   e.focus({preventScroll:true});
 }
 // Erst kopieren, wenn die eigene Sicht gewählt ist
@@ -102,6 +103,8 @@ function render(){
   $('sentence').textContent = sentence(st);
   $('badge').innerHTML = badge(st, undefined, {href: '#form'});
   $('pend').hidden = st.p !== null;
+  // Solange offen, beschreibt der Hinweis die Frage: der Fokus springt dorthin, und die Ansage kommt mit
+  if (st.p === null) $('fsCheck').setAttribute('aria-describedby', 'pend'); else $('fsCheck').removeAttribute('aria-describedby');
   if (st.p !== null) store('kih3', JSON.stringify(clean(st)));
 }
 function read(){
@@ -111,12 +114,13 @@ function read(){
   render();
 }
 
-// Klick auf ein Feld der eigenen Plakette: zur passenden Frage springen (Feld 0, das Kürzel, hat keine)
+// Klick auf ein Feld der eigenen Plakette: zur passenden Frage springen (Feld 0, das Kürzel: zur ersten)
 $('badge').addEventListener('click', e=>{
   const a = e.target.closest('a'); if (!a) return;
   e.preventDefault();
   const f = fieldOf(a.getAttribute('href'));
-  if (f >= 1 && f <= 4) focusField($(`c${f-1}-${st.c[f-1]}`));
+  if (f === 0) focusField($(`c0-${st.c[0]}`));
+  else if (f >= 1 && f <= 4) focusField($(`c${f-1}-${st.c[f-1]}`));
   else if (f === 5) focusField($(st.p === null ? 'p0' : 'p' + (1 - st.p)));
 });
 

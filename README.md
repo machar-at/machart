@@ -12,6 +12,7 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 | `werkzeuge/kern-bauen.py` | baut `server/machart_daten.json` aus `web/app.js` (nach jeder Änderung an `app.js`) |
 | `werkzeuge/ausgabe-bauen.py` | baut die Ausgabe für `deploy.sh`: Namen mit Prüfsumme, `.gz`, ohne `archiv/`; `test_ausgabe_bauen.py` |
 | `werkzeuge/vorschau-bauen.py` | baut `web/vorschau.png` (Vorschaubild beim Teilen: „know your human“, rotes Logo, machar.at; bewusst ohne Plakette) in Chromium; nach Änderungen an Logo, Schrift oder Text |
+| `werkzeuge/barrierefrei-pruefen.py` | prüft die gebaute Seite auf Barrierefreiheit: axe-core (WCAG 2.2 AA) auf allen Seiten hell/dunkel, de/en, dazu Titel, h1, `lang`, 320 px, sichtbarer Fokus, Namen der Plaketten-Links; axe-core per `npm pack axe-core` holen |
 | `deploy.sh` | baut die Ausgabe und schiebt sie nach machar.at (Server-Setup: dotfiles, `setup-server.sh machart`) |
 | `konzept.md`, `recherche.md` | Konzept und Recherche zu bestehenden Ansätzen |
 | `REVIEW-BACKLOG.md` | was für den Server-Dienst noch aussteht |

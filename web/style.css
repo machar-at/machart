@@ -39,7 +39,7 @@ button.main{background:var(--ink);color:var(--bg);font-weight:600}
 .bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
 .bar b{display:block;height:12px;background:var(--ink)}
 .bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
-.bars h3{margin:16px 0 4px;color:var(--ink)}
+.bars h2.gruppe{margin:16px 0 4px;color:var(--ink);font-size:14px;font-weight:600;line-height:inherit;letter-spacing:normal}
 footer{border-top:1px solid var(--rule)}
 footer p{max-width:70ch;color:var(--mute);font-size:15px}
 .field{display:block;margin:0 0 16px}

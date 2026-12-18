@@ -8,7 +8,7 @@ let d = null, w = null, kaputt = false;
 
 function bars(title, labels, vals, icons){
   const max = Math.max(1, ...vals);
-  return `<div><h3>${title}</h3>` + labels.map((l,i)=>`<div class="bar"><span>${icons ? icons[i] + ' ' : ''}${esc(l)}</span><b style="width:${(vals[i]/max*100).toFixed(1)}%"></b><em>${esc(vals[i])}</em></div>`).join('') + '</div>';
+  return `<div><h2 class="gruppe">${title}</h2>` + labels.map((l,i)=>`<div class="bar"><span>${icons ? icons[i] + ' ' : ''}${esc(l)}</span><b style="width:${(vals[i]/max*100).toFixed(1)}%"></b><em>${esc(vals[i])}</em></div>`).join('') + '</div>';
 }
 function kombi(k){ const r = /^([0-3]{4})-([01])$/.exec(k); return r ? {c:[...r[1]].map(Number), k:0, p:+r[2]} : null; }
 function draw(){
@@ -18,7 +18,7 @@ function draw(){
   const x = d || (CFG.STATS_JSON ? null : SAMPLE);
   const nichts = !x || leer;
   document.querySelectorAll('[data-st]').forEach(e => e.hidden = nichts);   // ohne Zahlen keine leeren Überschriften
-  if (nichts){ $('bars').innerHTML = ''; $('top5').innerHTML = ''; $('weeks').innerHTML = ''; $('weeksNote').textContent = ''; return; }
+  if (nichts){ $('bars').innerHTML = ''; $('top5').innerHTML = ''; $('weeks').innerHTML = ''; $('weeksText').innerHTML = ''; $('weeksNote').textContent = ''; return; }
   const ord = l.subs.map((_,i)=>i).sort((p,q)=>x.k[q]-x.k[p]);
   $('bars').innerHTML = l.cats.map((c,i)=>bars(shapeIcon(i,3) + ' ' + esc(c), l.lv, x.c[i], [0,1,2,3].map(v=>shapeIcon(i,v)))).join('')
     + bars(esc(l.subH.replace(/[,:：].*$/,'')), ord.map(i=>l.subs[i]), ord.map(i=>x.k[i]), ord.map(i=>shapeIcon(SUB_CAT[i],2)))
@@ -27,6 +27,8 @@ function draw(){
   $('top5').innerHTML = (x.kombi||[]).slice(0,5).map(([k,n])=>{ const s = kombi(k); return s ? `<li><span>${s.c.map((v,i)=>shapeIcon(i,v)).join('')} ${esc(sentence(s))}</span><em>${esc(n)}</em></li>` : ''; }).join('');
   const weeks = w ? Object.values(w).slice(-26) : d ? [] : SAMPLE_WEEKS, max = Math.max(1, ...weeks);
   $('weeks').innerHTML = weeks.map(v=>`<b style="height:${(v/max*100).toFixed(1)}%"></b>`).join('');
+  // Die Säulen sind aria-hidden: dieselben Zahlen als Liste für Screenreader (Woche: Anzahl, „2026 W50“ statt „2026-W50“: das Minus läse ein Screenreader mit)
+  $('weeksText').innerHTML = w ? Object.entries(w).slice(-26).map(([k,v])=>`<li>${esc(k.replace('-', ' '))}: ${esc(v)}</li>`).join('') : '';
   $('weeksNote').textContent = w || d ? '' : l.sample;
 }
 // Zahlen vom Server: nur übernehmen, wenn Antwort und Form stimmen; sonst ehrlich melden

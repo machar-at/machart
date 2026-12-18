@@ -21,11 +21,12 @@ function table(st){
 function highlight(scroll){
   document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
   const f = fieldOf(location.hash), e = f !== null && $('lg-' + f);
-  if (e){ e.classList.add('hl'); if (scroll) e.scrollIntoView({block:'center', behavior:'smooth'}); }
+  if (e){ e.classList.add('hl'); if (scroll) e.scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
 }
 function draw(scroll){
   const seen = decode(location.hash);
   $('ok').hidden = !seen; $('none').hidden = !!seen;
+  document.title = 'Machart · ' + (seen ? L().checkHead : L().noData);   // auch nach hashchange (fill() läuft nur bei Sprache)
   if (!seen) return;
   $('badge').innerHTML = badge(seen, undefined, {href: '#' + encode(seen)});
   $('angabe').innerHTML = table(seen);
