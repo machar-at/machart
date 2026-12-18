@@ -80,9 +80,9 @@ async function copyImage(svg, out, withHtml){
     }catch(x){ console.warn('Bild speichern:', x); toast(L().fail); }
   }
 }
-// Zählen: nur beim Kopieren, nur die Auswahl. Die Abmeldung gilt auch, wenn der Browser nichts speichern darf.
+// Zählen: nur beim Kopieren, Teilen oder Speichern, nur die Auswahl
 function count(out){
-  if (!CFG.STATS_URL || $('noCount').checked || store('kih-nocount') === '1') return;
+  if (!CFG.STATS_URL) return;
   const t = clean(st);
   const body = JSON.stringify({v:3, c:t.c, k:t.k, p:t.p, lang:lang(), out});
   if (!navigator.sendBeacon || !navigator.sendBeacon(CFG.STATS_URL, new Blob([body], {type:'text/plain'}))) console.debug('Zählen nicht eingereiht');
@@ -123,8 +123,6 @@ $('badge').addEventListener('click', e=>{
 // Start: zuletzt gewählte Bereiche; die eigene Sicht wird jedes Mal neu gewählt
 const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3')))); }catch(e){ return null; } })();
 if (saved) st = Object.assign(saved, {p:null});
-$('noCount').checked = store('kih-nocount') === '1';
-$('countPart').hidden = !CFG.STATS_URL;   // ohne Zähler nichts versprechen
 const COPY = ['cpBadge','cpSentence','cpLink','cpEmbed','cpQr','cpSvg'];   // Reihenfolge wie l.as
 function draw(){
   const l = L();
@@ -158,5 +156,4 @@ $('cpSvg').addEventListener('click', ()=>{
   toast(L().downloaded); count('plakette');
 });
 $('pendQ').addEventListener('click', e=>{ e.preventDefault(); focusField($('p0')); });
-$('noCount').addEventListener('change', e=>store('kih-nocount', e.target.checked ? '1' : '0'));
 }

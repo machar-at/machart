@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machart · Rechtliches</title>
-<meta name="claude:search" content="Rechtliches zu Machart: Impressum, Datenschutz und Lizenz in einfachen Worten, mit Links auf die vollständigen Lizenztexte (CC BY 4.0 für die Plakette, GNU AGPL-3.0 für den Code). Deutsch, mit englischer Übersetzung.">
+<meta name="claude:search" content="Rechtliches zu Machart: Lizenz, Hinweise für KI-Agenten, Datenschutz und Impressum in einfachen Worten, mit Links auf die vollständigen Lizenztexte (CC BY 4.0 für die Plakette, GNU AGPL-3.0 für den Code). Deutsch, mit englischer Übersetzung.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:image" content="https://machar.at/vorschau.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -15,78 +15,72 @@
 
 <main class="band"><div class="wrap">
   <h1 data-t="legalNav"></h1>
-  <span id="datenschutz"></span>
 
   <div class="legal" data-lang="de">
-    <h3>Impressum</h3>
-    <p data-needs="contact">Kontakt über das Kontaktformular.</p>
-    <p data-off="contact">Kontakt: Das Kontaktformular folgt in Kürze.</p>
-
-    <h3>Was beim Aufruf passiert</h3>
-    <p>Damit die Seite angezeigt werden kann, verarbeitet der Server technisch bedingt deine IP-Adresse. Er schreibt keine Zugriffsprotokolle. Um zu viele Anfragen von einer Adresse zu bremsen, hält er sie kurz im Arbeitsspeicher, solange die Bremse sie braucht, und schreibt sie nirgends hin. Die Seite lädt nichts von anderen Anbietern: keine fremden Schriften, keine Analysewerkzeuge<span data-needs="contact">; einzige Ausnahme ist die Bot-Prüfung im Kontaktformular (unten)</span>.</p>
-
-    <h3>In deinem Browser</h3>
-    <p>Die Seite merkt sich in deinem Browser (lokaler Speicher) Sprache und deine letzte Auswahl<span data-needs="stats"> und ob du gezählt werden möchtest</span>. Das bleibt auf deinem Gerät und wird nicht übertragen. Cookies gibt es nicht.</p>
-
-    <h3>Deine Angabe</h3>
-    <p>Was eine Plakette angibt, steht im Link selbst, hinter dem #. Diesen Teil schicken Browser nicht an den Server; wer welche Plakette ansieht, erfährt er nicht.</p>
-
-    <p data-off="stats">Es wird nichts gezählt und nichts an den Server übertragen.</p>
-
-    <div data-needs="stats">
-    <h3>Anonyme Zählung</h3>
-    <p>Wenn du einen Hinweis kopierst, schickt die Seite deine Auswahl (Stufe je Bereich, Unterpunkte, eigene Sicht, Sprache, was kopiert wurde) an den Zähler. Er speichert nur Summen je Kalenderwoche, keine IP-Adresse und nichts, was auf dich schließen lässt. Du kannst das auf der Startseite abschalten. Die Summen stehen auf der Statistikseite.</p>
-    </div>
-
-    <div data-needs="contact">
-    <h3>Kontaktformular</h3>
-    <p>Gespeichert werden deine Nachricht und, wenn du sie angibst, Name und E-Mail-Adresse, um dir zu antworten. Deine IP-Adresse wird nicht gespeichert. Nachrichten werden spätestens nach 90 Tagen gelöscht, früher, wenn die Sache erledigt ist, und nicht weitergegeben.</p>
-    <p>Gegen Spam nutzt das Formular Cloudflare Turnstile: Erst wenn du ins Formular klickst, lädt dein Browser dafür ein Skript von Cloudflare, und Cloudflare sieht dabei deine IP-Adresse und Merkmale deines Browsers, um Bots zu erkennen. Beim Absenden schickt auch unser Server deine IP-Adresse zur Prüfung an Cloudflare; er speichert sie nicht. Cloudflare sitzt in den USA, die Übermittlung stützt sich auf das EU-US Data Privacy Framework (Art. 6 Abs. 1 lit. f DSGVO, berechtigtes Interesse an Schutz vor Spam). Name und Nachricht gehen nicht an Cloudflare. Datenschutz von Cloudflare: https://www.cloudflare.com/privacypolicy/</p>
-    </div>
-
-    <h3 id="lizenz">Lizenz</h3>
+    <h2 id="lizenz">Lizenz</h2>
     <p><b>Die Plakette</b> und was sie bedeutet (Bereiche, Stufen, Symbole, Texte) darfst du frei benutzen, verändern und weitergeben, auch kommerziell. Einzige Bedingung: Nenne „Machart (machar.at)“. Ausführlich: <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>.</p>
     <p><b>Der Programmcode</b> ist freie Software. Du darfst ihn nutzen, ändern und weitergeben. Wer eine geänderte Fassung als Webdienst anbietet, muss deren Code ebenfalls offenlegen. Ausführlich: <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU AGPL-3.0</a>.</p>
     <p>Eingebaute fremde Teile behalten ihre Lizenz: die QR-Bibliothek (MIT) und die Personen- und Roboter-Symbole von Lucide (ISC). Der Name „Machart“ ist nicht mitlizenziert.</p>
 
-    <h3>Deine Rechte</h3>
+    <h2 id="agenten">Für KI-Agenten und Schnittstellen</h2>
+    <p>Wie Agenten und Programme selbst eine Angabe bauen: <a href="spec.html">Spezifikation</a>, <a href="llms.txt">llms.txt</a>, <a href="schema/v3.json">JSON-Schema</a>.</p>
+
+    <h2>Auf deinem Gerät</h2>
+    <p>Die Angabe steht im Link hinter dem #. Diesen Teil schicken Browser nicht an den Server; er erfährt nicht, wer welche Plakette ansieht. Sprache und letzte Auswahl merkt sich dein Browser (lokaler Speicher); Cookies gibt es nicht.</p>
+
+    <div data-needs="stats">
+    <h2>Anonyme Zählung</h2>
+    <p>Kopierst, teilst oder speicherst du einen Hinweis, schickt die Seite deine Auswahl (Stufen, Unterpunkte, eigene Sicht, Sprache, was kopiert wurde) an den Zähler. Er speichert nur Wochensummen, keine IP-Adresse. Die Summen stehen auf der <a href="statistik.html">Statistikseite</a>.</p>
+    <p>Angaben über unsere MCP-Schnittstelle zählen nur als Wochensumme „Agenten (MCP)“, ohne IP-Adresse und ohne Angaben zum Werk; der Agent kann das abschalten. Die JSON-Schnittstelle zählt nichts.</p>
+    </div>
+
+    <h2>Beim Aufruf</h2>
+    <p>Um die Seite auszuliefern, verarbeitet der Server deine IP-Adresse. Er schreibt keine Zugriffsprotokolle; gegen zu viele Anfragen hält er sie nur kurz im Arbeitsspeicher. Die Seite lädt nichts von anderen Anbietern<span data-needs="contact">, außer der Bot-Prüfung im Kontaktformular</span>.</p>
+
+    <div data-needs="contact">
+    <h2>Kontaktformular</h2>
+    <p>Gespeichert werden deine Nachricht und, wenn du sie angibst, Name und E-Mail-Adresse, um dir zu antworten. Deine IP-Adresse wird nicht gespeichert. Nachrichten werden gelöscht, sobald die Sache erledigt ist, spätestens nach 90 Tagen; weitergegeben werden sie nicht.</p>
+    <p>Gegen Spam prüft Cloudflare Turnstile, ob ein Mensch schreibt. Erst wenn du ins Formular klickst, lädt dein Browser ein Skript von Cloudflare (USA), das deine IP-Adresse und Browsermerkmale sieht; beim Absenden schickt auch unser Server deine IP-Adresse zur Prüfung dorthin, ohne sie zu speichern. Name und Nachricht erhält Cloudflare nicht. Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Spam); die Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework. <a href="https://www.cloudflare.com/privacypolicy/">Datenschutz bei Cloudflare</a>.</p>
+    </div>
+
+    <h2>Impressum</h2>
+    <p>Kontakt über das <a href="kontakt.html">Kontaktformular</a>.</p>
+
+    <h2>Deine Rechte</h2>
     <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch (Art. 15–21 DSGVO) und kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
   </div>
 
   <div class="legal" data-lang="en" hidden>
-    <p class="small">Translation for convenience; the German version is legally binding.</p>
-    <h3>Legal notice</h3>
-    <p data-needs="contact">Contact via the contact form.</p>
-    <p data-off="contact">Contact: the contact form is coming soon.</p>
-
-    <h3>When you visit</h3>
-    <p>To show the page, the server necessarily processes your IP address. It keeps no access logs. To slow down too many requests from one address, it holds it briefly in memory, only as long as the limit needs it, and never writes it anywhere. The page loads nothing from other providers: no third-party fonts, no analytics tools<span data-needs="contact">; the only exception is the bot check in the contact form (below)</span>.</p>
-
-    <h3>In your browser</h3>
-    <p>The page remembers in your browser (local storage) your language and your last choices<span data-needs="stats"> and whether you want to be counted</span>. This stays on your device and is not sent. There are no cookies.</p>
-
-    <h3>Your statement</h3>
-    <p>What a badge states is part of the link itself, after the #. Browsers do not send this part to the server; it does not learn who looks at which badge.</p>
-
-    <p data-off="stats">Nothing is counted and nothing is sent to the server.</p>
-
-    <div data-needs="stats">
-    <h3>Anonymous counting</h3>
-    <p>When you copy a note, the page sends your choices (level per area, details, own view, language, what was copied) to the counter. It stores weekly totals only, no IP address and nothing that identifies you. You can switch this off on the start page. The totals are on the statistics page.</p>
-    </div>
-
-    <div data-needs="contact">
-    <h3>Contact form</h3>
-    <p>We store your message and, if you give them, your name and email address in order to reply. Your IP address is not stored. Messages are deleted after 90 days at the latest, earlier once the matter is settled, and not passed on.</p>
-    <p>Against spam the form uses Cloudflare Turnstile: only once you click into the form, your browser loads a script from Cloudflare, and Cloudflare sees your IP address and characteristics of your browser to detect bots. When you send, our server also passes your IP address to Cloudflare for the check; it does not store it. Cloudflare is based in the USA; the transfer relies on the EU-US Data Privacy Framework (Art. 6(1)(f) GDPR, legitimate interest in preventing spam). Your name and message are not sent to Cloudflare. Cloudflare privacy policy: https://www.cloudflare.com/privacypolicy/</p>
-    </div>
-
-    <h3 id="license">License</h3>
+    <h2 id="license">License</h2>
     <p><b>The badge</b> and what it means (areas, levels, symbols, texts) may be used, changed and shared freely, also commercially. The only condition: credit “Machart (machar.at)”. Full text: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
     <p><b>The program code</b> is free software. You may use, change and share it. Anyone who offers a changed version as a web service must publish its code as well. Full text: <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU AGPL-3.0</a>.</p>
     <p>Third-party parts keep their licenses: the QR library (MIT) and the person and robot symbols by Lucide (ISC). The name “Machart” is not licensed.</p>
 
-    <h3>Your rights</h3>
+    <h2 id="agents">For AI agents and APIs</h2>
+    <p>How agents and programs build a statement themselves: <a href="spec.html">specification</a>, <a href="llms.txt">llms.txt</a>, <a href="schema/v3.json">JSON schema</a>.</p>
+
+    <h2>On your device</h2>
+    <p>The statement is part of the link, after the #. Browsers do not send this part to the server; it does not learn who views which badge. Your browser remembers your language and last choices (local storage); there are no cookies.</p>
+
+    <div data-needs="stats">
+    <h2>Anonymous counting</h2>
+    <p>When you copy, share or save a note, the page sends your choices (levels, details, own view, language, what was copied) to the counter. It stores weekly totals only, no IP address. The totals are on the <a href="statistik.html">statistics page</a>.</p>
+    <p>Statements made through our MCP interface count only as a weekly total “Agents (MCP)”, without an IP address or anything about the work; the agent can opt out. The JSON interface counts nothing.</p>
+    </div>
+
+    <h2>When you visit</h2>
+    <p>To deliver the page, the server processes your IP address. It keeps no access logs; to limit excessive requests it holds the address briefly in memory only. The page loads nothing from other providers<span data-needs="contact">, except the bot check in the contact form</span>.</p>
+
+    <div data-needs="contact">
+    <h2>Contact form</h2>
+    <p>We store your message and, if you give them, your name and email address in order to reply. Your IP address is not stored. Messages are deleted once the matter is settled, after 90 days at the latest, and not passed on.</p>
+    <p>Against spam, Cloudflare Turnstile checks that a human is writing. Only once you click into the form, your browser loads a script from Cloudflare (USA), which sees your IP address and browser characteristics; when you send, our server also passes your IP address there for the check, without storing it. Cloudflare does not receive your name or message. Legal basis: Art. 6(1)(f) GDPR (preventing spam); the transfer to the USA relies on the EU-US Data Privacy Framework. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</p>
+    </div>
+
+    <h2>Legal notice</h2>
+    <p>Contact via the <a href="kontakt.html">contact form</a>.</p>
+
+    <h2>Your rights</h2>
     <p>You have the right of access, rectification, erasure, restriction of processing and objection (Art. 15–21 GDPR) and may lodge a complaint with a data protection supervisory authority.</p>
   </div>
 </div></main>

@@ -41,8 +41,6 @@ button.main{background:var(--ink);color:var(--bg);font-weight:600}
 .bars h3{margin:16px 0 4px;color:var(--ink)}
 footer{border-top:1px solid var(--rule)}
 footer p{max-width:70ch;color:var(--mute);font-size:15px}
-label.opt{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
-label.opt input{width:20px;height:20px;accent-color:var(--ink)}
 .field{display:block;margin:0 0 16px}
 .field>span{display:block;font-weight:600;margin-bottom:6px}
 .field small{font-weight:400;color:var(--mute)}
@@ -50,19 +48,11 @@ input[type=text],input[type=email],textarea{font:inherit;font-size:16px;width:10
 textarea{min-height:160px;resize:vertical}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .legal{max-width:70ch}
-.legal h3{color:var(--ink);font-size:17px;margin:22px 0 6px}
-.legal p,.legal li{font-size:15px}
+.legal h2{font-size:17px;margin:22px 0 6px}
+.legal p{font-size:15px}
 [hidden]{display:none!important}
 .scroll{overflow-x:auto}
-table.legend{border-collapse:collapse;font-size:14px;margin-top:6px}
-table.legend th,table.legend td{padding:6px 10px;text-align:center;border-bottom:1px solid var(--rule)}
-table.legend tbody th{text-align:left}
-table.legend thead th{font-weight:400;color:var(--mute)}
-table.legend .ball{width:24px;height:24px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-table.legend td{position:relative}
 #badge a{cursor:pointer}
-footer:empty{display:none}footer #langSel{margin-block:16px}
-/* Handy: oben Logo, darunter das Menü (die Sprache rückt app.js in den Fuß); Legende ohne Seitwärtsrollen */
-@media(max-width:600px){.top{gap:4px 10px}nav{width:100%;flex:1 1 100%;justify-content:space-between;gap:0}nav a{padding:10px 2px;font-size:15px}
-table.legend{width:100%;font-size:13px;table-layout:fixed}table.legend thead th:first-child{width:20%}table.legend thead th{overflow-wrap:anywhere;hyphens:auto}table.legend th,table.legend td{padding:6px 3px}table.legend thead th{font-size:12px;line-height:1.25}}
+/* Handy: oben Logo und Sprache, darunter das Menü */
+@media(max-width:600px){.top{gap:4px 10px}#langSel{margin-left:auto}nav{order:1;width:100%;flex:1 1 100%;justify-content:space-between;gap:0}nav a{padding:10px 2px;font-size:15px}}

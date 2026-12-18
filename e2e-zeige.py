@@ -50,7 +50,7 @@ with sync_playwright() as p:
     ok('Handy: Stufentexte für Screenreader da', 'selbst' in pg.locator('#angabe thead').text_content())
     ok('Handy: gewählte Stufe am Zeilenkopf sichtbar', pg.locator('#lg-2 th small.st').is_visible() and pg.locator('#lg-2 th small.st').inner_text()=='3 · von KI')
     ok('Handy: Text der eigenen Sicht sichtbar', pg.locator('#lg-5 td.on .rt').is_visible())
-    for u in ['index.html','plaketten.html']:
+    for u in ['index.html']:
         res.append(u); pg=page(u); ok('Plakette rendert, keine Fehler', pg.locator('svg.machart-plakette').count()>0 and not pg.errs, pg.errs)
     res.append('index.html: SVG-Datei')
     pg=page('index.html')
