@@ -7,6 +7,7 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 | Ordner/Datei | Inhalt |
 |---|---|
 | `web/` | die Seite (statisch, ohne Dritte; `app.js` mit Übersetzungen in acht Sprachen) |
+| `werkzeuge/spec-bauen.mjs` | baut `web/llms.txt`, `web/schema/v3.json`, `web/spec.html` (Spezifikation für Agenten, `konzept-agenten.md`) aus den Wörtern in `app.js`; nach jeder Änderung an `T` laufen lassen |
 | `server/` | Zähler und Kontaktformular (noch nicht in Betrieb), `test_server.py` |
 | `deploy.sh` | schiebt `web/` nach machar.at (Server-Setup: dotfiles, `setup-server.sh machart`) |
 | `konzept.md`, `recherche.md` | Konzept und Recherche zu bestehenden Ansätzen |

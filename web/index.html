@@ -11,7 +11,7 @@
 .out{border:1.5px solid var(--ink);padding:clamp(18px,3vw,28px);position:sticky;top:12px}
 @media(max-width:820px){.out{position:static}}
 #badge svg{width:100%;max-width:404px;height:auto;display:block}
-.cat{border:0;padding:0 0 18px;margin:0}
+.cat{padding-bottom:18px}
 .cat legend{padding-bottom:8px}
 /* Stufen als Leiste: vier verbundene, gleich breite Felder, Form oben, Text darunter */
 .cat>.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
@@ -58,7 +58,7 @@
         </div>
       </div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
-      <div id="copyBox" hidden><p class="small" id="copyHint"></p><textarea id="copyText" readonly rows="4" style="width:100%" aria-labelledby="copyHint"></textarea></div>
+      <div id="copyBox" hidden><p class="small" id="copyHint" data-t="copyShown"></p><textarea id="copyText" readonly rows="4" aria-labelledby="copyHint"></textarea></div>
     </section>
   </div>
 </div></main>
@@ -67,6 +67,7 @@
   <div id="countPart"><p><span data-t="countShort"></span> <a href="statistik.html" id="more">→</a></p>
   <label class="opt"><input type="checkbox" id="noCount"> <span data-t="noCount"></span></label></div>
   <p class="small"><a href="plaketten.html" data-t="allLevels"></a></p>
+  <p class="small"><a href="spec.html" data-t="agents"></a></p>
 </div></footer>
 
 <script src="vendor/qrcode.min.js"></script>

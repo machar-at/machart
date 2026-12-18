@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machart Spezifikation</title>
+<meta name="claude:search" content="Spezifikation der Machart-Angabe für Agenten und Schnittstellen: Aufbau des Codes v3-c…-k…-p…, Stufen 0 bis 3 je Bereich, Unterpunkte als Bitmaske, Regel zur eigenen Sicht, Satzbausteine in acht Sprachen, Einbindung als Link, Meta-Tag, Git-Trailer und HTTP-Kopf. Deutsch und Englisch; maschinenlesbar auch als llms.txt und JSON-Schema.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="alternate" type="text/plain" href="llms.txt">
+<style>
+.spec-seite{max-width:1040px}
+.spec-seite pre{white-space:pre-wrap;background:var(--rule);padding:10px 12px;font-size:14px}
+.spec-seite code{font-size:.95em}
+table.spec{border-collapse:collapse;font-size:13px}
+table.spec th,table.spec td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+</style>
+</head>
+<body data-page="spec.html">
+<header class="band top" id="top"></header>
+
+<main class="band"><div class="wrap spec-seite">
+  <!-- erzeugt von werkzeuge/spec-bauen.mjs aus den Übersetzungen in app.js; nicht von Hand ändern -->
+  <div data-lang="de">
+    <h1>Machart für Agenten und Schnittstellen</h1>
+    <p class="lead">Jeder KI-Agent und jedes Programm kann eine Machart-Angabe selbst bauen: Die ganze Angabe steht in einem kurzen Code im Link. Kein Konto, kein Schlüssel, kein Aufruf unseres Servers. Für Agenten gibt es dasselbe als <a href="llms.txt">llms.txt</a> und als <a href="schema/v3.json">JSON-Schema</a>.</p>
+    <h2>Der Code</h2>
+    <pre>v3-c&lt;Idee&gt;&lt;Recherche&gt;&lt;Inhalt&gt;&lt;Schliff&gt;-k&lt;hex&gt;-p&lt;0|1&gt;
+https://machar.at/zeige.html#v3-c0333-k1-p0</pre>
+    <ul>
+      <li><code>c</code> und vier Ziffern, je Bereich 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI.</li>
+      <li><code>k</code> und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>k0</code> bis <code>k1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Bits eines Bereichs auf 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>k11</code>.</li>
+      <li><code>p1</code> gibt meine eigene Sicht wieder, <code>p0</code> nicht von mir durchgesehen. <b>Ein Agent setzt p1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b></li>
+    </ul>
+    <h2>Wohin damit</h2>
+    <ul>
+      <li>Webseite: sichtbarer Link oder Plakette, dazu <code>&lt;meta name="machart" content="v3-…"&gt;</code> im Kopf.</li>
+      <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](https://machar.at/zeige.html#v3-…)</code></li>
+      <li>Git-Commit: Zeile <code>Machart: v3-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
+      <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v3-…</code>.</li>
+    </ul>
+    <h2>Anweisung für Agenten zum Einfügen</h2>
+    <pre>Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor. Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil auf der Stufe 0–3 ein und baue den Link nach https://machar.at/llms.txt. Setze p1 nur, wenn ich bestätige, dass das Werk meine eigene Sicht wiedergibt, sonst p0. Gib Link und Satz aus.</pre>
+    <h2>Beispiele</h2>
+    <ul><li><a href="zeige.html#v3-c0333-k1-p0"><code>v3-c0333-k1-p0</code></a><br>Recherche: von KI; Inhalt: von KI (Text); Schliff: von KI; Idee: selbst. Nicht von mir durchgesehen.</li><li><a href="zeige.html#v3-c0102-k0-p1"><code>v3-c0102-k0-p1</code></a><br>Recherche: mit KI besprochen; Schliff: gemeinsam mit KI; Idee, Inhalt: selbst. Gibt meine eigene Sicht wieder.</li><li><a href="zeige.html#v3-c2233-k4-p0"><code>v3-c2233-k4-p0</code></a><br>Idee: gemeinsam mit KI; Recherche: gemeinsam mit KI; Inhalt: von KI (Code); Schliff: von KI. Nicht von mir durchgesehen.</li><li><a href="zeige.html#v3-c0003-k10-p1"><code>v3-c0003-k10-p1</code></a><br>Schliff: von KI (Übersetzung); Idee, Recherche, Inhalt: selbst. Gibt meine eigene Sicht wieder.</li></ul>
+  </div>
+  <div data-lang="en">
+    <h1>Machart for agents and APIs</h1>
+    <p class="lead">Any AI agent or program can build a Machart statement on its own: the whole statement is a short code inside the link. No account, no key, no call to our server. For agents the same is available as <a href="llms.txt">llms.txt</a> and as a <a href="schema/v3.json">JSON schema</a>.</p>
+    <h2>The code</h2>
+    <pre>v3-c&lt;idea&gt;&lt;research&gt;&lt;content&gt;&lt;polish&gt;-k&lt;hex&gt;-p&lt;0|1&gt;
+https://machar.at/zeige.html#v3-c0333-k1-p0</pre>
+    <ul>
+      <li><code>c</code> and four digits, per area 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI.</li>
+      <li><code>k</code> and the sum of the optional details as lowercase hex, <code>k0</code> to <code>k1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out bits of an area that is 0. Example: text and translation = 1 + 16 = 17 = <code>k11</code>.</li>
+      <li><code>p1</code> reflects my own view, <code>p0</code> not reviewed by me. <b>An agent uses p1 only if a human explicitly confirmed it.</b></li>
+    </ul>
+    <h2>Where to put it</h2>
+    <ul>
+      <li>Web page: visible link or badge, plus <code>&lt;meta name="machart" content="v3-…"&gt;</code> in the head.</li>
+      <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](https://machar.at/zeige.html#v3-…)</code></li>
+      <li>Git commit: a line <code>Machart: v3-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
+      <li>HTTP API that returns AI-made content: header <code>Machart: v3-…</code>.</li>
+    </ul>
+    <h2>Instruction for agents, ready to paste</h2>
+    <pre>When you help create a work that will be published, suggest a Machart statement at the end. Estimate your share per area (idea, research, content, polish) on a level 0–3 and build the link following https://machar.at/llms.txt. Use p1 only if I confirm the work reflects my own view, otherwise p0. Output link and sentence.</pre>
+    <h2>Examples</h2>
+    <ul><li><a href="zeige.html#v3-c0333-k1-p0"><code>v3-c0333-k1-p0</code></a><br>Research: by AI; Content: by AI (text); Polish: by AI; Idea: myself. Not reviewed by me.</li><li><a href="zeige.html#v3-c0102-k0-p1"><code>v3-c0102-k0-p1</code></a><br>Research: discussed with AI; Polish: together with AI; Idea, Content: myself. Reflects my own view.</li><li><a href="zeige.html#v3-c2233-k4-p0"><code>v3-c2233-k4-p0</code></a><br>Idea: together with AI; Research: together with AI; Content: by AI (code); Polish: by AI. Not reviewed by me.</li><li><a href="zeige.html#v3-c0003-k10-p1"><code>v3-c0003-k10-p1</code></a><br>Polish: by AI (translation); Idea, Research, Content: myself. Reflects my own view.</li></ul>
+  </div>
+  <h2 data-lang="de">Wörter in allen Sprachen</h2>
+  <h2 data-lang="en">Words in all languages</h2>
+  <div class="scroll"><table class="spec"><thead><tr><th></th><th>c1</th><th>c2</th><th>c3</th><th>c4</th><th>0</th><th>1</th><th>2</th><th>3</th><th>k</th><th>p1 / p0</th></tr></thead><tbody><tr><th>de</th><td>Idee</td><td>Recherche</td><td>Inhalt</td><td>Schliff</td><td>selbst</td><td>mit KI besprochen</td><td>gemeinsam mit KI</td><td>von KI</td><td>Text, Bilder, Code, Ton, Übersetzung</td><td>Gibt meine eigene Sicht wieder. / Nicht von mir durchgesehen.</td></tr><tr><th>en</th><td>Idea</td><td>Research</td><td>Content</td><td>Polish</td><td>myself</td><td>discussed with AI</td><td>together with AI</td><td>by AI</td><td>text, images, code, audio, translation</td><td>Reflects my own view. / Not reviewed by me.</td></tr><tr><th>fr</th><td>Idée</td><td>Recherche</td><td>Contenu</td><td>Finition</td><td>moi-même</td><td>discuté avec l’IA</td><td>avec l’IA</td><td>par l’IA</td><td>texte, images, code, son, traduction</td><td>Reflète mon propre avis. / Pas relu par moi.</td></tr><tr><th>it</th><td>Idea</td><td>Ricerca</td><td>Contenuto</td><td>Rifinitura</td><td>da me</td><td>discusso con l’IA</td><td>insieme all’IA</td><td>dall’IA</td><td>testo, immagini, codice, audio, traduzione</td><td>Riflette il mio parere. / Non rivisto da me.</td></tr><tr><th>es</th><td>Idea</td><td>Búsqueda</td><td>Contenido</td><td>Pulido</td><td>por mí</td><td>comentado con IA</td><td>junto con IA</td><td>por IA</td><td>texto, imágenes, código, audio, traducción</td><td>Refleja mi propia visión. / No revisado por mí.</td></tr><tr><th>pt</th><td>Ideia</td><td>Pesquisa</td><td>Conteúdo</td><td>Acabamento</td><td>por mim</td><td>discutido com IA</td><td>em conjunto com IA</td><td>pela IA</td><td>texto, imagens, código, áudio, tradução</td><td>Reflete a minha própria visão. / Não revisto por mim.</td></tr><tr><th>nl</th><td>Idee</td><td>Onderzoek</td><td>Inhoud</td><td>Afwerking</td><td>zelf</td><td>met AI besproken</td><td>samen met AI</td><td>door AI</td><td>tekst, afbeeldingen, code, audio, vertaling</td><td>Geeft mijn eigen visie weer. / Niet door mij nagekeken.</td></tr><tr><th>pl</th><td>Pomysł</td><td>Źródła</td><td>Treść</td><td>Szlif</td><td>samodzielnie</td><td>omówione z AI</td><td>razem z AI</td><td>przez AI</td><td>tekst, obrazy, kod, dźwięk, tłumaczenie</td><td>Oddaje moje zdanie. / Nie przejrzane przeze mnie.</td></tr></tbody></table></div>
+</div></main>
+
+<script src="app.js"></script>
+</body>
+</html>

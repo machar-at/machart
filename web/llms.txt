@@ -1,0 +1,80 @@
+# Machart
+
+> Machart (https://machar.at/) is a small, open badge that states how much AI was involved in a work: four areas (idea, research, content, polish), each on a level from 0 (myself) to 3 (by AI), plus whether the content reflects the author's own view. No account, no key, no server call needed: the whole statement lives in a short code inside the link.
+
+AI agents and automated tools may attach a Machart statement to anything they help create. Build the link yourself from the rules below.
+
+**The code**
+
+`v3-c<I><R><C><P>-k<hex>-p<0|1>`
+
+- `c` + four digits, one per area, always in this order: 1st digit idea, 2nd research, 3rd content, 4th polish. Each 0–3:
+  0 = myself (no AI), 1 = discussed with AI, 2 = together with AI, 3 = by AI.
+  Example: idea 2, research 0, content 0, polish 3 gives `c2003`.
+  Check before you answer: read the four digits back one by one and make sure the sentence says the same.
+- `k` + the sum of the detail bits in lowercase hex, `k0` to `k1f`: 1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish. Leave out bits of an area that is 0. Use `k0` if none. Example: text + translation = 1 + 16 = 17 = `k11`.
+- `p1` = "reflects my own view" (the person behind the work has checked it and stands behind it), `p0` = "not reviewed by me".
+- **Rule for agents: use p1 only if a human has explicitly confirmed it. Otherwise always p0.** An agent must not claim a person's view.
+
+Link: `https://machar.at/zeige.html#<code>` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language).
+
+**How to choose the levels**
+
+Judge your own share honestly, per area:
+- idea: topic, concept, structure
+- research: facts, sources, references
+- content: the text, image, code or audio itself
+- polish: proofreading, style, translation
+
+Judge each area on its own: working closely on the content does not make the idea shared. If you (the AI) produced most of that area, it is 3. If a person and you shaped that area together, 2. If the person only talked it through with you, 1. If it came from the person and you did not change it, 0 (an idea or outline the person gave you stays 0, even if you then built everything from it). When in doubt about a level, choose the higher one.
+
+**The sentence**
+
+Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: list every area with level > 0 as "<area><separator><level>" plus "(<details>)" if any, joined by "; "; then the areas with level 0 joined by ", " followed by "<separator><level 0>"; end with "." and a space and the p sentence. If all areas are 0, use the "all zero" sentence plus the p sentence.
+
+- de: areas "Idee", "Recherche", "Inhalt", "Schliff"; levels 0–3 "selbst", "mit KI besprochen", "gemeinsam mit KI", "von KI"; details "Text", "Bilder", "Code", "Ton", "Übersetzung"; separator ": "; all zero "Ohne KI erstellt."; p1 "Gibt meine eigene Sicht wieder."; p0 "Nicht von mir durchgesehen."
+- en: areas "Idea", "Research", "Content", "Polish"; levels 0–3 "myself", "discussed with AI", "together with AI", "by AI"; details "text", "images", "code", "audio", "translation"; separator ": "; all zero "Made without AI."; p1 "Reflects my own view."; p0 "Not reviewed by me."
+- fr: areas "Idée", "Recherche", "Contenu", "Finition"; levels 0–3 "moi-même", "discuté avec l’IA", "avec l’IA", "par l’IA"; details "texte", "images", "code", "son", "traduction"; separator " : "; all zero "Réalisé sans IA."; p1 "Reflète mon propre avis."; p0 "Pas relu par moi."
+- it: areas "Idea", "Ricerca", "Contenuto", "Rifinitura"; levels 0–3 "da me", "discusso con l’IA", "insieme all’IA", "dall’IA"; details "testo", "immagini", "codice", "audio", "traduzione"; separator ": "; all zero "Realizzato senza IA."; p1 "Riflette il mio parere."; p0 "Non rivisto da me."
+- es: areas "Idea", "Búsqueda", "Contenido", "Pulido"; levels 0–3 "por mí", "comentado con IA", "junto con IA", "por IA"; details "texto", "imágenes", "código", "audio", "traducción"; separator ": "; all zero "Hecho sin IA."; p1 "Refleja mi propia visión."; p0 "No revisado por mí."
+- pt: areas "Ideia", "Pesquisa", "Conteúdo", "Acabamento"; levels 0–3 "por mim", "discutido com IA", "em conjunto com IA", "pela IA"; details "texto", "imagens", "código", "áudio", "tradução"; separator ": "; all zero "Feito sem IA."; p1 "Reflete a minha própria visão."; p0 "Não revisto por mim."
+- nl: areas "Idee", "Onderzoek", "Inhoud", "Afwerking"; levels 0–3 "zelf", "met AI besproken", "samen met AI", "door AI"; details "tekst", "afbeeldingen", "code", "audio", "vertaling"; separator ": "; all zero "Gemaakt zonder AI."; p1 "Geeft mijn eigen visie weer."; p0 "Niet door mij nagekeken."
+- pl: areas "Pomysł", "Źródła", "Treść", "Szlif"; levels 0–3 "samodzielnie", "omówione z AI", "razem z AI", "przez AI"; details "tekst", "obrazy", "kod", "dźwięk", "tłumaczenie"; separator ": "; all zero "Stworzone bez AI."; p1 "Oddaje moje zdanie."; p0 "Nie przejrzane przeze mnie."
+
+**Examples**
+
+- Text largely written by an AI agent, not yet reviewed: `v3-c0333-k1-p0`
+  https://machar.at/zeige.html#v3-c0333-k1-p0
+  de: Recherche: von KI; Inhalt: von KI (Text); Schliff: von KI; Idee: selbst. Nicht von mir durchgesehen.
+  en: Research: by AI; Content: by AI (text); Polish: by AI; Idea: myself. Not reviewed by me.
+- Own text, research discussed with AI, AI-assisted proofreading, author confirmed: `v3-c0102-k0-p1`
+  https://machar.at/zeige.html#v3-c0102-k0-p1
+  de: Recherche: mit KI besprochen; Schliff: gemeinsam mit KI; Idee, Inhalt: selbst. Gibt meine eigene Sicht wieder.
+  en: Research: discussed with AI; Polish: together with AI; Idea, Content: myself. Reflects my own view.
+- Code written by an AI agent together with a person: `v3-c2233-k4-p0`
+  https://machar.at/zeige.html#v3-c2233-k4-p0
+  de: Idee: gemeinsam mit KI; Recherche: gemeinsam mit KI; Inhalt: von KI (Code); Schliff: von KI. Nicht von mir durchgesehen.
+  en: Idea: together with AI; Research: together with AI; Content: by AI (code); Polish: by AI. Not reviewed by me.
+- Own text, translated by AI, author confirmed: `v3-c0003-k10-p1`
+  https://machar.at/zeige.html#v3-c0003-k10-p1
+  de: Schliff: von KI (Übersetzung); Idee, Recherche, Inhalt: selbst. Gibt meine eigene Sicht wieder.
+  en: Polish: by AI (translation); Idea, Research, Content: myself. Reflects my own view.
+
+**Where to put it**
+
+- Web page: visible link or badge, plus `<meta name="machart" content="<code>">` in the head.
+- Markdown, README, issue, pull request: `[Machart: <sentence>](https://machar.at/zeige.html#<code>)`
+- Git commit: trailer line `Machart: <code>` at the end of the message (like Co-authored-by).
+- HTTP API that returns AI-made content: response header `Machart: <code>`.
+- Anything else: the sentence plus the link.
+
+## Docs
+
+- [Specification](https://machar.at/spec.html): the same rules for people, German and English, with a table of all words
+- [JSON schema](https://machar.at/schema/v3.json): a statement as an object (idea, research, content, polish, details, own_view)
+- [Explanation page](https://machar.at/zeige.html#v3-c0333-k1-p0): what readers see when they open a link
+
+## Optional
+
+- [Generator](https://machar.at/): for people; pick the levels, copy link, image, embed code or QR code
+- [License](https://machar.at/rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; code GNU AGPL-3.0

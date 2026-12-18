@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://machar.at/schema/v3.json",
+  "title": "Machart statement v3",
+  "description": "How much AI was involved in a work. Encodes to the code v3-c<idea><research><content><polish>-k<sum of detail bits, lowercase hex 0 to 1f>-p<0|1>; link https://machar.at/zeige.html#<code>. Rules: https://machar.at/llms.txt",
+  "type": "object",
+  "required": [
+    "idea",
+    "research",
+    "content",
+    "polish",
+    "own_view"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "idea": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "Idea (topic, concept, structure): 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI"
+    },
+    "research": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "Research (facts, sources, references): 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI"
+    },
+    "content": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "Content (the text, image, code or audio itself): 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI"
+    },
+    "polish": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "Polish (proofreading, style, translation): 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI"
+    },
+    "details": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "text",
+          "images",
+          "code",
+          "audio",
+          "translation"
+        ]
+      },
+      "description": "Optional. text, images, code, audio refine content (bits 1, 2, 4, 8); translation refines polish (bit 16). Ignored if that area is 0."
+    },
+    "own_view": {
+      "type": "boolean",
+      "description": "true = reflects the author’s own view (p1). Agents: true only after a human confirmed it; otherwise false (p0)."
+    }
+  },
+  "examples": [
+    {
+      "idea": 0,
+      "research": 3,
+      "content": 3,
+      "polish": 3,
+      "details": [
+        "text"
+      ],
+      "own_view": false
+    },
+    {
+      "idea": 0,
+      "research": 1,
+      "content": 0,
+      "polish": 2,
+      "details": [],
+      "own_view": true
+    },
+    {
+      "idea": 2,
+      "research": 2,
+      "content": 3,
+      "polish": 3,
+      "details": [
+        "code"
+      ],
+      "own_view": false
+    },
+    {
+      "idea": 0,
+      "research": 0,
+      "content": 0,
+      "polish": 3,
+      "details": [
+        "translation"
+      ],
+      "own_view": true
+    }
+  ]
+}
