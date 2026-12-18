@@ -309,7 +309,8 @@ def nachmelden(db):
             return  # ntfy weiter weg: beim nächsten Lauf
 
 
-# Unterpunkte 0–3 gehören zu Inhalt (Bereich 2), 4 zu Schliff (3); wie SUB_CAT in app.js
+# Unterpunkte 0–3 gehören zu Inhalt (Bereich 2), 4 zu Schliff (3); wie SUB_CAT in app.js und kern.py
+# (Kopie: server.py lädt kern nur wahlweise, der Zähler muss auch ohne laufen)
 SUB_BEREICH = (2, 2, 2, 2, 3)
 
 
