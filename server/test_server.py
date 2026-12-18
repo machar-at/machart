@@ -109,7 +109,7 @@ class Http(unittest.TestCase):
     def tearDownClass(cls):
         cls.httpd.shutdown()
 
-    def post(self, pfad, daten, origin=server.ORIGIN):
+    def post(self, pfad, daten, origin=server.ORIGINS[0]):
         body = daten if isinstance(daten, bytes) else json.dumps(daten).encode()
         req = urllib.request.Request(self.url + pfad, data=body, method="POST", headers={"Origin": origin} if origin else {})
         try:
@@ -161,6 +161,9 @@ class Http(unittest.TestCase):
         self.assertEqual(self.post("/zaehle", GUT, origin=None), 403)
         self.assertEqual(self.post("/zaehle", GUT, origin="https://fremd.example"), 403)
         self.assertEqual(self.post("/zaehle", GUT, origin="null"), 403)
+        # Neue Domain und die frühere Adresse (leitet um, Umzug 2026-12-18)
+        self.assertEqual(self.post("/zaehle", GUT, origin="https://machar.at"), 204)
+        self.assertEqual(self.post("/zaehle", GUT, origin="https://machart.example.org"), 204)
 
     def stats_n(self):
         with urllib.request.urlopen(self.url + "/stats.json") as r:
@@ -204,7 +207,8 @@ class Turnstile(unittest.TestCase):
 
     def test_faelle(self):
         fehler = lambda code: urllib.error.HTTPError("u", code, "x", {}, None)
-        faelle = [({"success": True, "hostname": "machart.example.org"}, True),
+        faelle = [({"success": True, "hostname": "machar.at"}, True),
+                  ({"success": True, "hostname": "machart.example.org"}, True),
                   ({"success": True}, True),
                   ({"success": True, "hostname": "fremd.example"}, False),
                   ({"success": False}, False),

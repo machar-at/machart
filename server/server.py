@@ -19,7 +19,8 @@ Löschen: python3 server.py --db DATEI --loeschen ID
 Betrieb: am Socket aus machart.socket (systemd, LISTEN_FDS); ohne den nur mit
 ausdrücklichem --port (Probe). Fehlt TURNSTILE_SECRET, antwortet /kontakt 503. Zugänge aus der Umgebung (EnvironmentFile):
 TURNSTILE_SECRET, NTFY_URL, NTFY_USER, NTFY_PASSWORT; MACHART_ORIGIN (Vorgabe
-https://machart.example.org) muss im Origin-Kopf jedes POST stehen.
+https://machar.at und die frühere Adresse https://machart.example.org, durch Komma
+getrennt) muss im Origin-Kopf jedes POST stehen.
 Nur Python-Standardbibliothek. Fehler gehen ohne IP-Adressen nach stderr.
 """
 import argparse
@@ -52,7 +53,9 @@ EINZEILIG = re.compile(r"[\t\n\r]")
 MAX_TOKEN = 2048  # Turnstile-Tokens sind höchstens 2048 Zeichen lang (Cloudflare-Doku)
 MAX_THREADS = 16  # gleichzeitige Anfragen; darüber wird die Verbindung geschlossen
 STATS_CACHE = 600  # Sekunden: einzelne Zählungen sollen nicht als Sprung sichtbar sein
-ORIGIN = os.environ.get("MACHART_ORIGIN", "https://machart.example.org")
+# Die frühere Adresse bleibt erlaubt: sie leitet nur noch um, aber während des
+# Umzugs (und in noch offenen Tabs) kommen Anfragen von dort.
+ORIGINS = [o.strip() for o in os.environ.get("MACHART_ORIGIN", "https://machar.at,https://machart.example.org").split(",") if o.strip()]
 TURNSTILE_SECRET = os.environ.get("TURNSTILE_SECRET", "")
 NTFY_URL = os.environ.get("NTFY_URL", "")
 NTFY_AUTH = base64.b64encode(f"{os.environ.get('NTFY_USER', '')}:{os.environ.get('NTFY_PASSWORT', '')}".encode()).decode()
@@ -114,9 +117,9 @@ def verify_turnstile(token, remoteip=""):
             fehler("Turnstile meldet internal-error, Nachricht ungeprüft angenommen")
             return None
         # Ein Token, das für eine andere Seite gelöst wurde, zählt nicht
-        host, eigener = antwort.get("hostname"), urllib.parse.urlsplit(ORIGIN).hostname
-        if antwort["success"] and host and host != eigener:
-            fehler(f"Turnstile-Hostname {host!r} passt nicht zu {eigener!r}, als Bot gewertet")
+        host, eigene = antwort.get("hostname"), [urllib.parse.urlsplit(o).hostname for o in ORIGINS]
+        if antwort["success"] and host and host not in eigene:
+            fehler(f"Turnstile-Hostname {host!r} passt nicht zu {eigene!r}, als Bot gewertet")
             return False
         return bool(antwort["success"])
     except urllib.error.HTTPError as e:
@@ -299,7 +302,7 @@ class H(BaseHTTPRequestHandler):
         if grenze is None:
             return self.send(404)
         # Nur Anfragen von der eigenen Seite (Referrer-Policy same-origin liefert den Kopf)
-        if ORIGIN and self.headers.get("Origin") != ORIGIN:
+        if ORIGINS and self.headers.get("Origin") not in ORIGINS:
             return self.send(403)
         laenge = self.headers.get("Content-Length")
         if laenge is None:

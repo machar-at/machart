@@ -3,12 +3,12 @@
 
 // Einstellungen für den eigenen Betrieb
 const CFG = {
-  SITE: 'https://machart.example.org/',     // Ziel von Link und QR-Code; leer = Ordner der aktuellen Seite
+  SITE: 'https://machar.at/',     // Ziel von Link und QR-Code; leer = Ordner der aktuellen Seite
   STATS_URL: '/zaehle',                   // leer = nichts senden
   STATS_JSON: '/stats.json',             // leer = Beispielzahlen
   WEEKS_JSON: '/wochen.json',
   CONTACT_URL: '/kontakt',               // leer = Formular ausgeblendet
-  // Öffentlicher Turnstile-Schlüssel des eigenen Widgets für machart.example.org (leer = Formular ausgeblendet)
+  // Öffentlicher Turnstile-Schlüssel des eigenen Widgets für machar.at (leer = Formular ausgeblendet)
   TURNSTILE_SITEKEY: '0x4AAAAAAG0vMdUrzd9Am1-3'
 };
 

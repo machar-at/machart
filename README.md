@@ -2,13 +2,13 @@
 
 Eine Plakette, die angibt, wie KI an einem Werk beteiligt war: vier Bereiche
 (Idee, Recherche, Inhalt, Schliff) mit je vier Stufen, dazu die eigene Sicht.
-Live: https://machart.example.org
+Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um)
 
 | Ordner/Datei | Inhalt |
 |---|---|
 | `web/` | die Seite (statisch, ohne Dritte; `app.js` mit Übersetzungen in acht Sprachen) |
 | `server/` | Zähler und Kontaktformular (noch nicht in Betrieb), `test_server.py` |
-| `deploy.sh` | schiebt `web/` nach machart.example.org (Server-Setup: dotfiles, `setup-server.sh machart`) |
+| `deploy.sh` | schiebt `web/` nach machar.at (Server-Setup: dotfiles, `setup-server.sh machart`) |
 | `konzept.md`, `recherche.md` | Konzept und Recherche zu bestehenden Ansätzen |
 | `REVIEW-BACKLOG.md` | was für den Server-Dienst noch aussteht |
 
@@ -21,7 +21,7 @@ Tests: `python3 server/test_server.py`. Schwesterprojekt: Fäden.
   Änderungen offenlegen.
 - **Plakette und Vokabular** (Gestaltung, Bereiche, Stufen, Symbole, Texte der
   Seite): [CC BY 4.0](LICENSE-CC-BY-4.0). Frei nutzbar und nachbaubar mit
-  Namensnennung: „Machart (machart.example.org)“.
+  Namensnennung: „Machart (machar.at)“.
 - **Fremde Teile** behalten ihre Lizenz: QR-Bibliothek von Kazuhiko Arase (MIT,
   `web/vendor/LICENSE`), Symbole von Lucide (ISC, `web/vendor/LICENSE-lucide`).
 - Der Name „Machart“ ist nicht mitlizenziert.
