@@ -129,6 +129,33 @@ def eigene(b, basis):
     pg.close()
 
 
+def uebersetzt(b, basis):
+    """Mit JavaScript auf Englisch: kein fester deutscher Text bleibt stehen (texte-einsetzen.mjs schreibt
+    sie ins HTML; vergäße fill() ein Element, sähe man sonst still Deutsch statt einer Lücke)."""
+    ctx = b.new_context(locale="en-US")
+    for s in SEITEN:
+        if "404" in s:  # 404.html lädt kein app.js
+            continue
+        pg = ctx.new_page()
+        pg.goto(basis + s)
+        pg.wait_for_timeout(300)
+        if not pg.evaluate("!!window.KIH"):
+            pruefe(False, f"mit JS {s}: app.js geladen (window.KIH)")
+            pg.close()
+            continue
+        pg.select_option("#langSel", "en")  # wie ein Mensch umschalten (nicht nur die Browsersprache)
+        pg.wait_for_timeout(200)
+        reste = pg.evaluate("""() => { const de = KIH.T.de, en = KIH.T.en;
+          const r = [...document.querySelectorAll('[data-t]')].filter(e => typeof de[e.dataset.t] === 'string'
+            && de[e.dataset.t] !== en[e.dataset.t] && e.textContent === de[e.dataset.t]).map(e => e.dataset.t);
+          [0, 1, 2].forEach(i => { const a = document.getElementById('nav' + i); if (a && a.textContent === [...de.nav, de.legalNav][i]) r.push('nav' + i); });
+          if ([...de.nav, de.legalNav, de.agents, de.checkHead, de.noData].some(x => document.title === 'Machart · ' + x)) r.push('title');
+          return r; }""")
+        pruefe(not reste, f"mit JS en {s}: nichts bleibt deutsch {reste[:5]}")
+        pg.close()
+    ctx.close()
+
+
 def ohne_js(b, basis):
     """Ohne JavaScript (Vikunja 1365): Menü, h1, keine leeren Beschriftungen, Hinweis wo es nicht geht."""
     ctx = b.new_context(java_script_enabled=False, locale="de-DE")
@@ -142,8 +169,12 @@ def ohne_js(b, basis):
                f"ohne JS {s}: Menü, h1, keine leeren Texte {leer[:3]}")
         if name == "rechtliches.html":
             pruefe(pg.locator('[data-lang=en] h2').first.is_visible(), "ohne JS rechtliches.html: englischer Rechtstext sichtbar")
+        # Was nur mit JavaScript geht, ist ohne wirklich weg (nicht nur ein Hinweis daneben)
+        weg = {"index.html": ".grid", "kontakt.html": "#cf", "statistik.html": "[data-st]"}.get(name)
+        if weg:
+            pruefe(not any(e.is_visible() for e in pg.locator(weg).all()), f"ohne JS {name}: {weg} ausgeblendet")
         if name in ("index.html", "zeige.html", "statistik.html", "kontakt.html"):
-            pruefe(pg.locator(".nojs").count() == 1, f"ohne JS {s}: Hinweis, was JavaScript braucht")
+            pruefe(pg.locator(".nojs").count() >= 1, f"ohne JS {s}: Hinweis, was JavaScript braucht")
         pg.close()
     ctx.close()
 
@@ -185,6 +216,7 @@ def main():
                 axe(b, basis, axe_js)
                 eigene(b, basis)
                 ohne_js(b, basis)
+                uebersetzt(b, basis)
                 b.close()
         finally:
             srv.shutdown()

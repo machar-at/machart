@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Erklärungsseite einer KI-Plakette: zeigt die Profil-Plakette mit vier Formen (Idee, Recherche, Inhalt, Schliff), deren Füllstand 0 bis 3 angibt, wie viel KI beteiligt war, dazu eine Tabelle, die je Bereich die vier Stufen zeigt und die gewählte markiert, dazu die Verantwortung. Ein Klick auf ein Feld hebt die passende Zeile hervor.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:description" content="Wie viel KI an diesem Inhalt beteiligt war. Eine Selbstauskunft, nicht überprüft.">
+<meta property="og:title" content="Machart"><!-- Link-Vorschau neutral: der Seitentitel ist deutsch, geteilt wird weltweit -->
 <meta property="og:image" content="https://machar.at/vorschau.png">
 <meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
 <meta name="twitter:card" content="summary_large_image">
@@ -45,7 +46,8 @@ h1.kopf{font-size:14px;font-weight:400;line-height:inherit;letter-spacing:normal
     <p class="small erkl" id="lg-0" data-t="checkNote">Eine Selbstauskunft, nicht überprüft.</p>
   </section>
   <!-- Ohne JavaScript: der Teil hinter # kommt nie beim Server an, die Seite kann die Angabe nicht lesen -->
-  <noscript><h1 class="small kopf" data-t="checkHead">Angabe der Person, die das veröffentlicht hat</h1><p class="lead nojs">Die Angabe steht in der Adresse hinter dem #, etwa v3-c1203-k1-p1. Ohne JavaScript kann diese Seite sie nicht anzeigen, denn der Teil hinter # kommt nie beim Server an. Selbst lesen: Die vier Ziffern nach c stehen für Idee, Recherche, Inhalt und Schliff, jeweils 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI; k nennt freiwillige Unterpunkte (1 Text, 2 Bilder, 4 Code, 8 Ton, 16 Übersetzung) als Summe in Hex, k11 heißt also Text und Übersetzung; p1 heißt „gibt meine eigene Sicht wieder“, p0 „nicht von mir durchgesehen“. Mehr in der <a href="spec.html">Spezifikation</a>.</p></noscript>
+  <noscript><h1 class="small kopf" data-t="checkHead">Angabe der Person, die das veröffentlicht hat</h1><p class="lead nojs">Die Angabe steht in der Adresse hinter dem #, etwa v3-c1203-k1-p1. Ohne JavaScript kann diese Seite sie nicht anzeigen, denn der Teil hinter # kommt nie beim Server an. Selbst lesen: Die vier Ziffern nach c stehen für Idee, Recherche, Inhalt und Schliff, jeweils 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI; k nennt freiwillige Unterpunkte (1 Text, 2 Bilder, 4 Code, 8 Ton, 16 Übersetzung) als Summe in Hex, k11 heißt also Text und Übersetzung; p1 heißt „gibt meine eigene Sicht wieder“, p0 „nicht von mir durchgesehen“. Ein angehängtes -f1 bis -f5 hebt nur ein Feld hervor. Mehr in der <a href="spec.html">Spezifikation</a>.</p>
+  <p class="lead nojs" lang="en">Without JavaScript this page cannot show the statement: it sits in the address after #, which never reaches the server. Read it yourself: the four digits after c are idea, research, content and polish, each 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI; k lists optional details (1 text, 2 images, 4 code, 8 audio, 16 translation) as a hex sum; p1 means “reflects my own view”, p0 “not reviewed by me”. More in the <a href="spec.html">specification</a>.</p></noscript>
   <p id="none" class="lead" role="heading" aria-level="1" data-t="noData" hidden>Dieser Link enthält keine gültige Angabe.</p>
   <p class="own"><a href="index.html" data-t="makeOwn">Eigene Angabe erstellen</a> →</p>
 </div></div></main>

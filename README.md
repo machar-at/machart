@@ -7,13 +7,13 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 | Ordner/Datei | Inhalt |
 |---|---|
 | `web/` | die Seite (statisch, ohne Dritte; `app.js` mit Übersetzungen in acht Sprachen) |
-| `werkzeuge/spec-bauen.mjs` | baut `web/llms.txt`, `web/schema/v3.json`, `web/spec.html` (Spezifikation für Agenten, `konzept-agenten.md`) aus den Wörtern in `app.js`; nach jeder Änderung an `T` laufen lassen |
+| `werkzeuge/spec-bauen.mjs` | baut `web/llms.txt`, `web/schema/v3.json`, `web/spec.html` (Spezifikation für Agenten, `konzept-agenten.md`) aus den Wörtern in `app.js`; nach jeder Änderung an `T` laufen lassen; setzt danach die festen Texte ein (`texte-einsetzen.mjs`) |
 | `server/` | Zähler, Kontaktformular, JSON-API und MCP (`server.py`, `kern.py`, `schnittstelle.py`, `mcp.py`), `test_server.py` |
 | `werkzeuge/kern-bauen.py` | baut `server/machart_daten.json` aus `web/app.js` (nach jeder Änderung an `app.js`) |
-| `werkzeuge/texte-einsetzen.mjs` | schreibt die deutschen Texte, Kopf mit Menü und Seitentitel aus `app.js` fest in `web/*.html` (lesbar ohne JavaScript); nach jeder Änderung an `T` und nach `spec-bauen.mjs`; `deploy.sh` prüft das |
+| `werkzeuge/texte-einsetzen.mjs` | schreibt die deutschen Texte, Kopf mit Menü und Seitentitel aus `app.js` fest in `web/*.html` (lesbar ohne JavaScript); nach jeder Änderung an `T` (spec-bauen.mjs ruft es selbst auf); `deploy.sh` prüft das; Lader gemeinsam mit spec-bauen in `app-laden.mjs` |
 | `werkzeuge/ausgabe-bauen.py` | baut die Ausgabe für `deploy.sh`: Namen mit Prüfsumme, `.gz`, ohne `archiv/`; `test_ausgabe_bauen.py` |
 | `werkzeuge/vorschau-bauen.py` | baut `web/vorschau.png` (Vorschaubild beim Teilen: „know your human“, rotes Logo, machar.at; bewusst ohne Plakette) in Chromium; nach Änderungen an Logo, Schrift oder Text |
-| `werkzeuge/barrierefrei-pruefen.py` | prüft die gebaute Seite auf Barrierefreiheit: axe-core (WCAG 2.2 AA) auf allen Seiten hell/dunkel, de/en, dazu Titel, h1, `lang`, 320 px, sichtbarer Fokus, Namen der Plaketten-Links; axe-core per `npm pack axe-core` holen |
+| `werkzeuge/barrierefrei-pruefen.py` | prüft die gebaute Seite auf Barrierefreiheit: axe-core (WCAG 2.2 AA) auf allen Seiten hell/dunkel, de/en, dazu Titel, h1, `lang`, 320 px, sichtbarer Fokus, Namen der Plaketten-Links, die Seiten ohne JavaScript, die 404-Seite und ob mit JavaScript ein fester deutscher Text stehen bleibt; axe-core per `npm pack axe-core` holen |
 | `deploy.sh` | baut die Ausgabe und schiebt sie nach machar.at (Server-Setup: dotfiles, `setup-server.sh machart`) |
 | `konzept.md`, `recherche.md` | Konzept und Recherche zu bestehenden Ansätzen |
 | `REVIEW-BACKLOG.md` | was für den Server-Dienst noch aussteht |

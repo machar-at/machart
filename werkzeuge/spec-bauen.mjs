@@ -6,29 +6,17 @@
 // Aufruf: node werkzeuge/spec-bauen.mjs   (nach jeder Änderung an T in app.js)
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
+import {WEB, stopp, appLaden} from './app-laden.mjs';
+import {einsetzen} from './texte-einsetzen.mjs';
 
-const WEB = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'web');
 const SITE = 'https://machar.at/';
 const SUB_KEYS = ['text', 'images', 'code', 'audio', 'translation'];
 const CAT_KEYS = ['idea', 'research', 'content', 'polish'];
-const stopp = text => { console.error('FEHLER ' + text); process.exit(1); };
 
-// app.js ohne Browser laufen lassen und Wörter, Unterpunkte, encode() und sentence()
+// app.js ohne Browser laufen lassen (app-laden.mjs) und Wörter, Unterpunkte, encode() und sentence()
 // direkt von dort nehmen: die Spezifikation kann so nicht von der Seite abweichen.
-// Jeder Fehler ist hart: eine stille Rückfallebene baute sonst veraltete Dateien.
-const quelle = fs.readFileSync(path.join(WEB, 'app.js'), 'utf8');
-const ohneStart = quelle.replace(/header\(\);\s*fill\(\);\s*\}\)\(\);\s*$/, '})();');
-if (ohneStart === quelle) stopp('app.js endet nicht mehr mit "header(); fill(); })();" -- spec-bauen.mjs anpassen');
-const leer = () => null;
-const fenster = {document: {getElementById: leer, querySelectorAll: () => [], documentElement: {dataset: {}, removeAttribute: leer},
-                            body: {dataset: {}}, createElement: () => ({getContext: () => ({measureText: () => ({width: 0})})})},
-                 localStorage: {getItem: leer, setItem: leer}, navigator: {language: 'de'}, location: {origin: '', pathname: '/'},
-                 addEventListener: leer, console};
-fenster.window = fenster;
-try { vm.runInNewContext(ohneStart, fenster); } catch (e) { stopp('app.js laeuft im vm nicht: ' + e.message); }
-const K = fenster.KIH;
-if (!K || !K.T || !K.SUB_CAT || !K.encode || !K.sentence || !K.clean) stopp('window.KIH ohne T/SUB_CAT/encode/sentence/clean');
+const K = appLaden();
+if (!K.SUB_CAT || !K.encode || !K.sentence || !K.clean) stopp('window.KIH ohne T/SUB_CAT/encode/sentence/clean');
 const {T, SUB_CAT} = K, LANGS = Object.keys(T);
 if (SUB_CAT.join() !== '2,2,2,2,3') stopp(`SUB_CAT ist ${SUB_CAT} -- Bits und Texte in diesem Skript (SUB_KEYS, llms.txt) anpassen`);
 const code = s => K.encode(s);
@@ -266,5 +254,4 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
 fs.writeFileSync(path.join(WEB, 'spec.html'), html);
 console.log(`gebaut: web/llms.txt, web/schema/v3.json, web/spec.html (Satzregel an ${geprueft} Angaben geprueft)`);
 // Die Vorlage hat einen leeren Kopf und leere data-t: gleich die festen deutschen Texte einsetzen (ohne JavaScript lesbar)
-const {execFileSync} = await import('node:child_process');
-execFileSync(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'texte-einsetzen.mjs')], {stdio: 'inherit'});
+einsetzen();

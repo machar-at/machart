@@ -10,6 +10,8 @@
 <meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
+<!-- ohne JavaScript: was nur mit JavaScript geht, ausblenden -->
+<noscript><style>#cf{display:none}</style></noscript>
 </head>
 <body data-page="kontakt.html">
 <header class="band top" id="top"><a class="logo" href="index.html"><span class="marke" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M6 3h20v24a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="#fff" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 6.5h16" stroke="#111" stroke-width="1" stroke-dasharray="1.6 1.2"/><g transform="translate(8.5 9.5) scale(.625)" fill="none" stroke="#111" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2" fill="#e0002b"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2" stroke="#fff"/><path d="M9 13v2" stroke="#fff"/></g></svg></span><span>Machart</span></a><nav><a href="statistik.html" id="nav0">Statistik</a><a href="kontakt.html" id="nav1" aria-current="page">Kontakt</a><a href="rechtliches.html" id="nav2">Rechtliches</a></nav></header>
@@ -20,7 +22,7 @@
 
   <p class="lead" data-t="cOff" data-off="contact" hidden style="margin-top:24px">Das Kontaktformular folgt in Kürze.</p>
   <!-- Ohne JavaScript: Turnstile (Schutz vor Spam) läuft im Browser, ohne Token nimmt der Server nichts an -->
-  <noscript><style>#cf{display:none}</style><p class="lead nojs">Das Kontaktformular braucht JavaScript: Der Schutz vor Spam läuft im Browser.</p></noscript>
+  <noscript><p class="lead nojs">Das Kontaktformular braucht JavaScript: Der Schutz vor Spam läuft im Browser.</p></noscript>
   <form id="cf" data-needs="contact" style="margin-top:24px;position:relative" novalidate>
     <label class="field"><span><span data-t="cName">Name</span> <small data-t="opt">freiwillig</small></span><input type="text" id="cName" maxlength="100" autocomplete="name"></label>
     <label class="field"><span><span data-t="cMail">E-Mail</span> <small data-t="cMailH">nur wenn du eine Antwort möchtest</small></span><input type="email" id="cMail" maxlength="200" autocomplete="email"></label>

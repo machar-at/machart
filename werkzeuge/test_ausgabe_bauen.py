@@ -110,6 +110,22 @@ class Kaputt(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.bauen('<a href="weg.html">x</a>')
 
+    def test_vom_server_ausgenommen(self):
+        # stats.json/wochen.json liefert nginx aus einem eigenen Ordner: kein Abbruch; anderes Fehlendes schon
+        self.bauen('<a href="stats.json">x</a><a href="wochen.json">y</a>')
+        with tempfile.TemporaryDirectory() as t:
+            (self.web / "index.html").write_text('<a href="statistik.json">x</a>')
+            with self.assertRaises(SystemExit):
+                ausgabe.bauen(pathlib.Path(t) / "aus")
+
+    def test_base_ist_kein_verweis(self):
+        # <base href="/"> (404.html) ist kein Verweis auf eine Datei; relative Verweise darunter schon
+        self.bauen('<base href="/"><script src="app.js"></script>')
+        with tempfile.TemporaryDirectory() as t:
+            (self.web / "index.html").write_text('<base href="/"><a href="fehlt.html">x</a>')
+            with self.assertRaises(SystemExit):
+                ausgabe.bauen(pathlib.Path(t) / "aus")
+
     def test_ziel_nicht_leer(self):
         aus = pathlib.Path(self.tmp.name) / "aus"
         aus.mkdir()
