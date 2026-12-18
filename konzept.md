@@ -160,10 +160,11 @@ das Kontaktformular annimmt. In `web/app.js` oben `CFG` setzen.
   alle vier Stufen, die gewählte gerahmt, die übrigen blass; Unterpunkte am Zeilenkopf;
   letzte Zeile die eigene Sicht); Klick auf ein Feld hebt die Zeile hervor. Die Angabe steht im Link hinter `#`, der Server erfährt nichts.
   Hängt an der Domain: fällt sie weg, führen gedruckte QR-Codes ins Leere.
-- **Seiten:** Hinweis (`index.html`), Statistik (`statistik.html`), Kontakt
-  mit Datenschutz und Impressum (`kontakt.html`, Lücken noch zu füllen),
-  dazu intern `plaketten.html` mit sechs Plaketten-Entwürfen (A bis F).
-- **Gestaltung:** schwarz-weiß, Systemschrift, Schalter Auto/Hell/Dunkel.
+- **Seiten:** Generator (`index.html`), Statistik (`statistik.html`), Kontakt
+  (`kontakt.html`), Rechtliches mit Lizenz, Agenten, Datenschutz und Impressum
+  (`rechtliches.html`), Spezifikation für Agenten (`spec.html`, `llms.txt`).
+  `plaketten.html` mit den Entwürfen ist seit 2026-12-18 weg (leitet auf / um).
+- **Gestaltung:** schwarz-weiß, Systemschrift, Hell/Dunkel nach System.
 - **Sprachen:** Deutsch, Englisch, Französisch, Italienisch, Spanisch,
   Portugiesisch, Niederländisch, Polnisch; eine Auswahl für Oberfläche und
   Hinweis. Wer einen Link öffnet, liest die Angabe in seiner eigenen Sprache.
@@ -175,9 +176,6 @@ das Kontaktformular annimmt. In `web/app.js` oben `CFG` setzen.
 
 ## 8. Offen
 
-- Name und Domain (bis dahin ist die Link-Adresse ein Platzhalter).
-- Welcher Plaketten-Entwurf (`web/plaketten.html`).
-- Impressum: ob nötig und mit welchen Angaben; Hosting-Anbieter.
 - Fünf Stufen oder vier (IBM unterscheidet „ganz“ und „überwiegend“ menschlich;
   für Laien ist „Ohne KI“ / „Mit KI-Hilfe“ vermutlich klarer).
 - Eigene Plakette oder die EU-Icons für „ganz“ und „teilweise“ mitverwenden.

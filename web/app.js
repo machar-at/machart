@@ -284,7 +284,7 @@ function fill(){
   document.title = titel ? 'Machart · ' + titel : 'Machart';
   [...l.nav, l.legalNav].forEach((t,i)=>$('nav'+i).textContent = t);
   document.querySelectorAll('[data-t]').forEach(e=>{ const v = l[e.dataset.t]; if (typeof v === 'string') e.textContent = v; });
-  // Rechtstexte gibt es auf Deutsch (verbindlich) und Englisch
+  // Rechtstexte gibt es auf Deutsch und Englisch: wer eine andere Sprache wählt, liest Englisch
   document.querySelectorAll('[data-lang]').forEach(e => e.hidden = e.dataset.lang !== (lang === 'de' ? 'de' : 'en'));
   // Absätze, die nur mit laufendem Zähler bzw. Formular stimmen
   const an = {stats: !!CFG.STATS_URL, contact: !!(CFG.CONTACT_URL && CFG.TURNSTILE_SITEKEY)};
