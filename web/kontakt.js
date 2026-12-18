@@ -1,15 +1,14 @@
 {
 const {CFG, $, L} = KIH;
 const started = Date.now();
-// Ohne Anschluss (oder ohne Turnstile-Schlüssel): Formular und die Absätze darüber ausblenden, stattdessen ehrlich sagen
-const kontaktAn = !!(CFG.CONTACT_URL && CFG.TURNSTILE_SITEKEY);
-$('cf').hidden = !kontaktAn;
-$('cOffNote').hidden = kontaktAn;
 
-// Turnstile (Cloudflare) nur hier und nur mit Formular laden; das Token geht mit der Nachricht an den Server
-let token = '', tsKaputt = false, tsId = null;
+// Ohne Anschluss blendet app.js das Formular aus (data-needs="contact") und zeigt stattdessen cOff.
+// Turnstile (Cloudflare) erst laden, wenn jemand das Formular benutzt: wer nur liest, lädt nichts von Cloudflare.
+// Das Token geht mit der Nachricht an den Server.
+let token = '', tsKaputt = false, tsId = null, geladen = false;
 function turnstileLaden(){
-  if (!kontaktAn) return;
+  if (geladen) return;
+  geladen = true;
   const sc = document.createElement('script');
   sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   sc.async = true;
@@ -22,17 +21,14 @@ function turnstileLaden(){
   sc.onerror = () => { tsKaputt = true; $('cStatus').textContent = L().cTsFail; };
   document.head.appendChild(sc);
 }
-// Erst laden, wenn jemand das Formular benutzt: wer nur liest, lädt nichts von Cloudflare
-let geladen = false;
-$('cf').addEventListener('focusin', () => { if (!geladen){ geladen = true; turnstileLaden(); } });
+$('cf').addEventListener('focusin', turnstileLaden);
 
 $('cf').addEventListener('submit', async e=>{
   e.preventDefault();
   const l = L(), msg = $('cMsg').value.trim();
   if (!msg){ $('cStatus').textContent = l.cEmpty; $('cMsg').focus(); return; }
   if ($('cMail').value.trim() && !$('cMail').checkValidity()){ $('cStatus').textContent = l.cMailBad; $('cMail').focus(); return; }
-  if (!kontaktAn){ $('cStatus').textContent = l.cOff; return; }
-  if (!geladen){ geladen = true; turnstileLaden(); }   // z. B. Safari: Klick auf „Senden“ ohne vorherigen Fokus
+  turnstileLaden();   // z. B. Safari: Klick auf „Senden“ ohne vorherigen Fokus
   if (tsKaputt){ $('cStatus').textContent = l.cTsFail; return; }
   if (!token){ $('cStatus').textContent = l.cWait; return; }
   const knopf = $('cf').querySelector('button[type=submit]');

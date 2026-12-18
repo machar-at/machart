@@ -14,37 +14,21 @@ function kombi(k){ const r = /^([0-3]{4})-([01])$/.exec(k); return r ? {c:[...r[
 function draw(){
   const l = L(), leer = d && d.n === 0;   // vor der ersten abgeschlossenen Woche
   $('note').textContent = leer ? l.sEmpty : d ? l.live(d.n) : kaputt ? l.statsDown : l.sample;
-  $('csv').hidden = !d || leer;   // CSV nur mit echten Zahlen
-  $('csvText').setAttribute('aria-label', l.csv);
   // Beispielzahlen nur, wenn gar kein Zähler eingestellt ist; sonst lieber nichts als Erfundenes
   const x = d || (CFG.STATS_JSON ? null : SAMPLE);
-  document.querySelectorAll('[data-st]').forEach(e => e.hidden = !x || leer);   // ohne Zahlen keine leeren Überschriften
-  if (!x){ $('bars').innerHTML = ''; $('top5').innerHTML = ''; $('weeks').innerHTML = ''; $('weeksNote').textContent = ''; return; }
+  const nichts = !x || leer;
+  document.querySelectorAll('[data-st]').forEach(e => e.hidden = nichts);   // ohne Zahlen keine leeren Überschriften
+  if (nichts){ $('bars').innerHTML = ''; $('top5').innerHTML = ''; $('weeks').innerHTML = ''; $('weeksNote').textContent = ''; return; }
   const ord = l.subs.map((_,i)=>i).sort((p,q)=>x.k[q]-x.k[p]);
   $('bars').innerHTML = l.cats.map((c,i)=>bars(shapeIcon(i,3) + ' ' + esc(c), l.lv, x.c[i], [0,1,2,3].map(v=>shapeIcon(i,v)))).join('')
     + bars(esc(l.subH.replace(/[,:：].*$/,'')), ord.map(i=>l.subs[i]), ord.map(i=>x.k[i]), ord.map(i=>shapeIcon(SUB_CAT[i],2)))
     + bars(esc(l.respH), [l.resp[1], l.resp[0]], [x.p[1], x.p[0]], [respIcon(1), respIcon(0)])
-    + bars(esc(l.sOut), l.outs, ['satz','link','plakette','qr'].map(k=>(x.out||{})[k]||0));
+    + bars(esc(l.sOut), l.outs, ['satz','link','plakette','qr'].map(k=>x.out[k]||0));
   $('top5').innerHTML = (x.kombi||[]).slice(0,5).map(([k,n])=>{ const s = kombi(k); return s ? `<li><span>${s.c.map((v,i)=>shapeIcon(i,v)).join('')} ${esc(sentence(s))}</span><em>${esc(n)}</em></li>` : ''; }).join('');
   const weeks = w ? Object.values(w).slice(-26) : d ? [] : SAMPLE_WEEKS, max = Math.max(1, ...weeks);
   $('weeks').innerHTML = weeks.map(v=>`<b style="height:${(v/max*100).toFixed(1)}%"></b>`).join('');
   $('weeksNote').textContent = w || d ? '' : l.sample;
 }
-function csv(){
-  const l = L(), x = d || SAMPLE, rows = [['feld','wert','anzahl']];
-  l.cats.forEach((c,i)=>l.lv.forEach((v,j)=>rows.push([c, v, x.c[i][j]])));
-  l.subs.forEach((t,i)=>rows.push(['unterpunkt', t, x.k[i]]));
-  [1,0].forEach(p=>rows.push(['eigene sicht', l.resp[p], (x.p||[])[p] || 0]));
-  Object.entries(x.lang||{}).forEach(([k,n])=>rows.push(['sprache', k, n]));
-  Object.entries(x.out||{}).forEach(([k,n])=>rows.push(['kopiert', k, n]));
-  (x.kombi||[]).forEach(([k,n])=>{ const s = kombi(k); if (s) rows.push(['kombination', sentence(s), n]); });
-  return rows.map(r=>r.map(v=>'"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\n');
-}
-$('csv').addEventListener('click', async ()=>{
-  const text = csv();
-  try{ await navigator.clipboard.writeText(text); $('toast').textContent = L().copied; $('csvBox').hidden = true; }
-  catch(e){ console.warn('CSV kopieren:', e); $('toast').textContent = L().copyShown; $('csvBox').hidden = false; $('csvText').value = text; $('csvText').select(); }
-});
 // Zahlen vom Server: nur übernehmen, wenn Antwort und Form stimmen; sonst ehrlich melden
 const laden = (url, ok, set) => fetch(url)
   .then(r => { if (!r.ok) throw new Error(url + ': HTTP ' + r.status); return r.json(); })

@@ -46,12 +46,11 @@ function needChoice(){
 }
 // Ging das Kopieren nicht: Text markiert in einem Feld zeigen, damit man ihn selbst kopieren kann
 function showForCopy(text){
-  const b = $('copyBox'); b.hidden = false;
-  $('copyHint').textContent = L().copyShown;
+  $('copyBox').hidden = false;
   const t = $('copyText'); t.value = text; t.focus(); t.select();
 }
 async function copyText(text, out){
-  if (needChoice() || !text) return;
+  if (needChoice()) return;
   $('copyBox').hidden = true;
   try{ await navigator.clipboard.writeText(text); toast(L().copied); count(out); }
   catch(e){ console.warn('Kopieren:', e); showForCopy(text); }
@@ -81,9 +80,6 @@ async function copyImage(svg, out, withHtml){
     }catch(x){ console.warn('Bild speichern:', x); toast(L().fail); }
   }
 }
-// Einbettcode: das SVG selbst; jedes Feld ist ein Link zur Erklärung und zeigt beim Drüberfahren seine Stufe
-const embed = () => badge(st, undefined, {href: link()});
-
 // Zählen: nur beim Kopieren, nur die Auswahl. Die Abmeldung gilt auch, wenn der Browser nichts speichern darf.
 function count(out){
   if (!CFG.STATS_URL || $('noCount').checked || store('kih-nocount') === '1') return;
@@ -130,21 +126,18 @@ if (saved) st = Object.assign(saved, {p:null});
 $('noCount').checked = store('kih-nocount') === '1';
 $('countPart').hidden = !CFG.STATS_URL;   // ohne Zähler nichts versprechen
 const COPY = ['cpBadge','cpSentence','cpLink','cpEmbed','cpQr'];   // Reihenfolge wie l.as
-const texts = () => {
+function draw(){
   const l = L();
-  $('more').setAttribute('aria-label', l.nav[0]);
   COPY.forEach((id,i)=>$(id).textContent = l.as[i]);
-};
-texts(); onLang(texts);
-form(); render();
-
-onLang(()=>{ form(); render(); });
+  form(); render();
+}
+draw(); onLang(draw);
 $('f').addEventListener('input', read);
-$('f').addEventListener('submit', e=>e.preventDefault());
 $('cpSentence').addEventListener('click', ()=>copyText(sentence(st), 'satz'));
 $('cpLink').addEventListener('click', ()=>copyText(link(), 'link'));
 $('cpBadge').addEventListener('click', ()=>copyImage(badge(st), 'plakette', true));
-$('cpEmbed').addEventListener('click', ()=>copyText(embed(), 'plakette'));
+// Einbettcode: das SVG selbst; jedes Feld ist ein Link zur Erklärung und zeigt beim Drüberfahren seine Stufe
+$('cpEmbed').addEventListener('click', ()=>copyText(badge(st, undefined, {href: link()}), 'plakette'));
 $('cpQr').addEventListener('click', ()=>copyImage(qrSvg(link()), 'qr'));
 $('pendQ').addEventListener('click', e=>{ e.preventDefault(); focusField($('p0')); });
 $('noCount').addEventListener('change', e=>store('kih-nocount', e.target.checked ? '1' : '0'));
