@@ -35,6 +35,8 @@ TEXT = {".html", ".js", ".css", ".svg", ".txt", ".json"}
 VERWEIS = re.compile(r'(\b(?:src|href)=")([^":?#]+\.(?:js|css|svg))(")')
 # Alle lokalen Verweise (ohne Schema, ohne reinen Anker), nur auf Vorhandensein geprüft
 LOKAL = re.compile(r'\b(?:src|href)="(?![a-z][a-z0-9+.-]*:)([^"#?]+)[^"]*"')
+# Liefert nginx aus einem eigenen Ordner (Zahlen der Statistik, schreibt der Timer): nicht in der Ausgabe
+VOM_SERVER = {"stats.json", "wochen.json"}
 PRUEFSUMME = 10  # Hex-Zeichen; nginx erkennt die Namen am Muster .[0-9a-f]{10}.(js|css|svg)
 
 
@@ -73,7 +75,8 @@ def bauen(ziel):
         juengste = [seite.stat().st_mtime]
         text = VERWEIS.sub(lambda m: ersetzen(seite, m, juengste), seite.read_text(encoding="utf-8"))
         for rel in LOKAL.findall(text):
-            quelle_von(ziel, seite, rel)
+            if rel not in VOM_SERVER:
+                quelle_von(ziel, seite, rel)
         seite.write_text(text, encoding="utf-8")
         os.utime(seite, (max(juengste), max(juengste)))
     for datei in sorted(ziel.rglob("*")):

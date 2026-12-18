@@ -9,6 +9,10 @@ cd "$(dirname "$0")"
 # sonst zeigen Seite und API verschiedene Woerter oder Plaketten.
 python3 -I -c "import sys; sys.path.insert(0, 'server'); import kern; sys.exit(0 if kern.app_js_passt('web/app.js') else 1)" \
     || { echo "FEHLER: server/machart_daten.json passt nicht zu web/app.js -- python3 -I werkzeuge/kern-bauen.py, committen, dann dotfiles: setup-server.sh machart" >&2; exit 1; }
+# Ohne JavaScript stehen die deutschen Texte fest in den Seiten (werkzeuge/texte-einsetzen.mjs):
+# veraltet, wenn T in app.js geändert wurde und das Werkzeug nicht lief
+node werkzeuge/texte-einsetzen.mjs --pruefen \
+    || { echo "FEHLER: node werkzeuge/texte-einsetzen.mjs, committen, dann erneut" >&2; exit 1; }
 # Ausgabe bauen (werkzeuge/ausgabe-bauen.py): Namen mit Pruefsumme fuer Skripte,
 # Stylesheet und Favicon, vorkomprimierte .gz, ohne archiv/.
 aus=$(mktemp -d)

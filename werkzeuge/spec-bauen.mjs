@@ -265,3 +265,6 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
 `;
 fs.writeFileSync(path.join(WEB, 'spec.html'), html);
 console.log(`gebaut: web/llms.txt, web/schema/v3.json, web/spec.html (Satzregel an ${geprueft} Angaben geprueft)`);
+// Die Vorlage hat einen leeren Kopf und leere data-t: gleich die festen deutschen Texte einsetzen (ohne JavaScript lesbar)
+const {execFileSync} = await import('node:child_process');
+execFileSync(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'texte-einsetzen.mjs')], {stdio: 'inherit'});

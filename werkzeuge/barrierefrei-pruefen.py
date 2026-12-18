@@ -129,6 +129,23 @@ def eigene(b, basis):
     pg.close()
 
 
+def ohne_js(b, basis):
+    """Ohne JavaScript (Vikunja 1365): Menü, h1, keine leeren Beschriftungen, Hinweis wo es nicht geht."""
+    ctx = b.new_context(java_script_enabled=False, locale="de-DE")
+    for s in SEITEN:
+        pg = ctx.new_page()
+        pg.goto(basis + s)
+        name = s.split("#")[0]
+        leer = pg.evaluate("""() => [...document.querySelectorAll('[data-t]')].filter(e => !e.hidden && !e.closest('[hidden]')
+          && !e.textContent.trim()).map(e => e.dataset.t)""")
+        pruefe(pg.locator("nav a").count() == 3 and pg.locator("h1:visible").count() >= 1 and not leer,
+               f"ohne JS {s}: Menü, h1, keine leeren Texte {leer[:3]}")
+        if name in ("index.html", "zeige.html", "statistik.html", "kontakt.html"):
+            pruefe(pg.locator(".nojs").count() == 1, f"ohne JS {s}: Hinweis, was JavaScript braucht")
+        pg.close()
+    ctx.close()
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -154,6 +171,7 @@ def main():
                 b = p.chromium.launch(executable_path="/usr/bin/chromium")
                 axe(b, basis, axe_js)
                 eigene(b, basis)
+                ohne_js(b, basis)
                 b.close()
         finally:
             srv.shutdown()

@@ -20,17 +20,19 @@
 </style>
 </head>
 <body data-page="statistik.html">
-<header class="band top" id="top"></header>
+<header class="band top" id="top"><a class="logo" href="index.html"><span class="marke" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M6 3h20v24a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="#fff" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 6.5h16" stroke="#111" stroke-width="1" stroke-dasharray="1.6 1.2"/><g transform="translate(8.5 9.5) scale(.625)" fill="none" stroke="#111" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2" fill="#e0002b"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2" stroke="#fff"/><path d="M9 13v2" stroke="#fff"/></g></svg></span><span>Machart</span></a><nav><a href="statistik.html" id="nav0" aria-current="page">Statistik</a><a href="kontakt.html" id="nav1">Kontakt</a><a href="rechtliches.html" id="nav2">Rechtliches</a></nav></header>
 
 <main class="band"><div class="wrap">
   <h1 data-t="sH">Was andere angeben</h1>
   <p class="lead" id="note"></p>
+  <!-- Ohne JavaScript: Balken und Wochen zeichnet statistik.js -->
+  <noscript><style>[data-st]{display:none}</style><p class="lead nojs">Die Zahlen werden im Browser gezeichnet und brauchen JavaScript. Die Rohzahlen gibt es als <a href="stats.json">stats.json</a> und <a href="wochen.json">wochen.json</a>.</p></noscript>
   <div class="bars" id="bars"></div>
 
-  <h2 data-t="sTop" data-st></h2>
+  <h2 data-t="sTop" data-st>Häufigste Angaben</h2>
   <ol class="top5" id="top5"></ol>
 
-  <h2 data-t="sWeeks" data-st></h2>
+  <h2 data-t="sWeeks" data-st>Hinweise je Woche</h2>
   <div class="weeks" id="weeks" aria-hidden="true" data-st></div>
   <ul class="sr" id="weeksText"></ul>
   <p class="small" id="weeksNote"></p>
@@ -38,8 +40,8 @@
 </div></main>
 
 <footer class="band"><div class="wrap">
-  <h2 data-t="sHow" style="margin-top:0"></h2>
-  <p data-t="sHowT"></p>
+  <h2 data-t="sHow" style="margin-top:0">So wird gezählt</h2>
+  <p data-t="sHowT">Gezählt wird nur, wenn jemand einen Hinweis kopiert: die Stufe je Bereich, die Unterpunkte, eigene Sicht, Sprache und was kopiert wurde. Kein Cookie, keine IP-Adresse, nur Wochensummen. Kombinationen erscheinen erst ab fünf Nennungen. Die Zahlen lassen sich fälschen; sie sind ein Stimmungsbild, keine Messung. Die laufende Woche erscheint erst nach ihrem Ende.</p>
 </div></footer>
 
 <script src="app.js"></script>

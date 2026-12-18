@@ -12,24 +12,26 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-page="kontakt.html">
-<header class="band top" id="top"></header>
+<header class="band top" id="top"><a class="logo" href="index.html"><span class="marke" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M6 3h20v24a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="#fff" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 6.5h16" stroke="#111" stroke-width="1" stroke-dasharray="1.6 1.2"/><g transform="translate(8.5 9.5) scale(.625)" fill="none" stroke="#111" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2" fill="#e0002b"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2" stroke="#fff"/><path d="M9 13v2" stroke="#fff"/></g></svg></span><span>Machart</span></a><nav><a href="statistik.html" id="nav0">Statistik</a><a href="kontakt.html" id="nav1" aria-current="page">Kontakt</a><a href="rechtliches.html" id="nav2">Rechtliches</a></nav></header>
 
 <main class="band"><div class="wrap">
   <h1 data-t="cH">Kontakt</h1>
-  <p class="lead" data-t="cLead" data-needs="contact"></p>
+  <p class="lead" data-t="cLead" data-needs="contact">Fragen, Fehler, Übersetzungen, Ideen: Schreib uns.</p>
 
-  <p class="lead" data-t="cOff" data-off="contact" hidden style="margin-top:24px"></p>
+  <p class="lead" data-t="cOff" data-off="contact" hidden style="margin-top:24px">Das Kontaktformular folgt in Kürze.</p>
+  <!-- Ohne JavaScript: Turnstile (Schutz vor Spam) läuft im Browser, ohne Token nimmt der Server nichts an -->
+  <noscript><style>#cf{display:none}</style><p class="lead nojs">Das Kontaktformular braucht JavaScript: Der Schutz vor Spam läuft im Browser.</p></noscript>
   <form id="cf" data-needs="contact" style="margin-top:24px;position:relative" novalidate>
-    <label class="field"><span><span data-t="cName"></span> <small data-t="opt"></small></span><input type="text" id="cName" maxlength="100" autocomplete="name"></label>
-    <label class="field"><span><span data-t="cMail"></span> <small data-t="cMailH"></small></span><input type="email" id="cMail" maxlength="200" autocomplete="email"></label>
-    <label class="field"><span data-t="cMsg"></span><textarea id="cMsg" maxlength="3000" required></textarea></label>
+    <label class="field"><span><span data-t="cName">Name</span> <small data-t="opt">freiwillig</small></span><input type="text" id="cName" maxlength="100" autocomplete="name"></label>
+    <label class="field"><span><span data-t="cMail">E-Mail</span> <small data-t="cMailH">nur wenn du eine Antwort möchtest</small></span><input type="email" id="cMail" maxlength="200" autocomplete="email"></label>
+    <label class="field"><span data-t="cMsg">Nachricht</span><textarea id="cMsg" maxlength="3000" required></textarea></label>
     <label class="hp" aria-hidden="true">Website <input type="text" id="cWeb" tabindex="-1" autocomplete="off"></label>
     <div id="ts" style="margin:4px 0 14px;min-height:65px"></div>
-    <div class="row"><button type="submit" class="main" data-t="cSend"></button></div>
+    <div class="row"><button type="submit" class="main" data-t="cSend">Senden</button></div>
     <p class="toast" id="cStatus" role="status"></p>
   </form>
 
-  <p class="small" style="margin-top:32px"><a href="rechtliches.html" data-t="legalH"></a></p>
+  <p class="small" style="margin-top:32px"><a href="rechtliches.html" data-t="legalH">Datenschutz und Impressum</a></p>
 </div></main>
 
 <script src="app.js"></script>
