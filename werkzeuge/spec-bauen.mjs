@@ -109,6 +109,12 @@ ${vokabeln}
 
 ${beispiele}
 
+**If you prefer a tool**
+
+- MCP server: \`${SITE}mcp\` (Streamable HTTP, no sign-in). Tools \`machart_statement\` (create, same fields as the JSON schema) and \`machart_explain\` (explain a code). Add it in your agent's MCP settings.
+- JSON: \`GET ${SITE}api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v3/<code>?lang=en\`. Returns code, link, sentence, svg, markdown, html, meta tag and git trailer.
+- Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.
+
 **Where to put it**
 
 - Web page: a visible link, plus \`<meta name="machart" content="<code>">\` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code (inline SVG) or the SVG file from the generator and put it into the work; it loads nothing.
@@ -121,6 +127,8 @@ ${beispiele}
 
 - [Specification](${SITE}spec.html): the same rules for people, German and English, with a table of all words
 - [JSON schema](${SITE}schema/v3.json): a statement as an object (idea, research, content, polish, details, own_view)
+- [MCP server](${SITE}mcp): tools machart_statement and machart_explain (Streamable HTTP, no sign-in)
+- [JSON API](${SITE}api/v3/v3-c0333-k1-p0?lang=en): GET, explain a code or build one from parameters
 - [Explanation page](${SITE}zeige.html#v3-c0333-k1-p0): what readers see when they open a link
 
 ## Optional
@@ -166,15 +174,11 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Machart · Spezifikation</title>
+<title>Machart · Für KI-Agenten und Schnittstellen</title>
 <meta name="claude:search" content="Spezifikation der Machart-Angabe für Agenten und Schnittstellen: Aufbau des Codes v3-c…-k…-p…, Stufen 0 bis 3 je Bereich, Unterpunkte als Bitmaske, Regel zur eigenen Sicht, Satzbausteine in acht Sprachen, Einbindung als Link, Meta-Tag, Git-Trailer und HTTP-Kopf. Deutsch und Englisch; maschinenlesbar auch als llms.txt und JSON-Schema.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta property="og:title" content="Machart · Spezifikation">
 <meta property="og:description" content="Spezifikation der Machart-Angabe für KI-Agenten und Schnittstellen.">
 <meta property="og:image" content="https://machar.at/vorschau.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Machart-Plakette: je Bereich (Idee, Recherche, Inhalt, Schliff) eine Stufe von 0 bis 3, dazu die eigene Sicht">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <link rel="alternate" type="text/plain" href="llms.txt">
@@ -209,6 +213,12 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
       <li>Git-Commit: Zeile <code>Machart: v3-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v3-…</code>.</li>
     </ul>
+    <h2>Lieber ein Werkzeug?</h2>
+    <ul>
+      <li>MCP-Server: <code>${SITE}mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code>. In den MCP-Einstellungen des Agenten eintragen.</li>
+      <li>JSON: <code>GET ${SITE}api/v3?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v3/&lt;code&gt;</code>. Liefert Code, Link, Satz, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
+      <li>Beide rechnen nur. Sie nehmen keinen Freitext an und speichern nichts über das Werk; es gelten dieselben Regeln zur Ehrlichkeit.</li>
+    </ul>
     <h2>Anweisung für Agenten zum Einfügen</h2>
     <pre>Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor (ich kann sie auch weglassen). Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil ehrlich nach dem, was in unserer Sitzung wirklich passiert ist, auf der Stufe 0–3 ein, mit einem kurzen Grund je Bereich, und baue den Link nach ${SITE}llms.txt. Setze p1 nur, wenn ich bestätige, dass das Werk meine eigene Sicht wiedergibt, sonst p0. Gib Link und Satz aus.</pre>
     <h2>Beispiele</h2>
@@ -231,6 +241,12 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v3-…)</code></li>
       <li>Git commit: a line <code>Machart: v3-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v3-…</code>.</li>
+    </ul>
+    <h2>Prefer a tool?</h2>
+    <ul>
+      <li>MCP server: <code>${SITE}mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code>. Add it in your agent's MCP settings.</li>
+      <li>JSON: <code>GET ${SITE}api/v3?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v3/&lt;code&gt;</code>. Returns code, link, sentence, SVG, markdown, HTML, meta tag and git trailer.</li>
+      <li>Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.</li>
     </ul>
     <h2>Instruction for agents, ready to paste</h2>
     <pre>When you help create a work that will be published, suggest a Machart statement at the end (I may leave it out). Estimate your share per area (idea, research, content, polish) honestly from what really happened in our session, on a level 0–3 with one short reason per area, and build the link following ${SITE}llms.txt. Use p1 only if I confirm the work reflects my own view, otherwise p0. Output link and sentence.</pre>

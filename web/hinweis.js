@@ -138,6 +138,7 @@ $('cpSentence').addEventListener('click', ()=>copyText(sentence(st), 'satz'));
 $('cpLink').addEventListener('click', async ()=>{
   if (needChoice()) return;
   if (!navigator.share || !matchMedia('(pointer:coarse)').matches) return copyText(link(), 'link');
+  $('copyBox').hidden = true;
   try{ await navigator.share({url: link()}); count('link'); }
   // Abbruch oder Menü schon offen: still; sonst ersatzweise kopieren
   catch(e){ if (!['AbortError','InvalidStateError'].includes(e.name)){ console.warn('Teilen:', e); copyText(link(), 'link'); } }
