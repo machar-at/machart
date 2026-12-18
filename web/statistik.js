@@ -18,6 +18,7 @@ function draw(){
   $('csvText').setAttribute('aria-label', l.csv);
   // Beispielzahlen nur, wenn gar kein Zähler eingestellt ist; sonst lieber nichts als Erfundenes
   const x = d || (CFG.STATS_JSON ? null : SAMPLE);
+  document.querySelectorAll('[data-st]').forEach(e => e.hidden = !x || leer);   // ohne Zahlen keine leeren Überschriften
   if (!x){ $('bars').innerHTML = ''; $('top5').innerHTML = ''; $('weeks').innerHTML = ''; $('weeksNote').textContent = ''; return; }
   const ord = l.subs.map((_,i)=>i).sort((p,q)=>x.k[q]-x.k[p]);
   $('bars').innerHTML = l.cats.map((c,i)=>bars(shapeIcon(i,3) + ' ' + esc(c), l.lv, x.c[i], [0,1,2,3].map(v=>shapeIcon(i,v)))).join('')

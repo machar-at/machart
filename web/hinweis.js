@@ -9,12 +9,11 @@ const {CFG, showUrl, $, esc, store, L, lang, onLang, SUB_CAT, clean, sentence, e
 let st = {c:[1,0,0,3], k:(1<<4), p:null};
 const link = () => st.p === null ? '' : showUrl(st);
 
-// QR: skalierbar für die Anzeige, mit fester Größe für das PNG (sonst raten Browser die Maße)
-function qrSvg(text, fixed){
+// QR mit fester Größe (sonst raten Browser beim PNG die Maße) und voller Ruhezone von 4 Modulen (margin zählt in Pixeln)
+function qrSvg(text){
   if (!text || typeof qrcode !== 'function') return '';
   const q = qrcode(0,'M'); q.addData(text); q.make();
-  // Ruhezone 4 Module (margin zählt in Pixeln): im PNG voll, auf der Seite die Hälfte plus Rahmen
-  return q.createSvgTag(fixed ? {cellSize:8, margin:32} : {cellSize:8, margin:16, scalable:true, title:text});
+  return q.createSvgTag({cellSize:8, margin:32});
 }
 
 function pngBlob(svg){
@@ -105,11 +104,8 @@ function form(){
 function render(){
   st.c.forEach((v,i)=>{ const e = $('subs'+i); if (e) e.hidden = !v; });
   $('sentence').textContent = sentence(st);
-  $('extra').textContent = extra(st);
   $('badge').innerHTML = badge(st, undefined, {href: '#form'});
-  const q = qrSvg(link());
-  $('qr').innerHTML = q;
-  $('qrNote').textContent = st.p !== null && !q ? L().qrMissing : '';
+  $('pend').hidden = st.p !== null;
   if (st.p !== null) store('kih3', JSON.stringify(clean(st)));
 }
 function read(){
@@ -133,8 +129,13 @@ const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3'))))
 if (saved) st = Object.assign(saved, {p:null});
 $('noCount').checked = store('kih-nocount') === '1';
 $('countPart').hidden = !CFG.STATS_URL;   // ohne Zähler nichts versprechen
-const more = () => { $('more').setAttribute('aria-label', L().nav[1]); $('cpQr').setAttribute('aria-label', L().cpQrA); };
-more(); onLang(more);
+const COPY = ['cpBadge','cpSentence','cpLink','cpEmbed','cpQr'];   // Reihenfolge wie l.as
+const texts = () => {
+  const l = L();
+  $('more').setAttribute('aria-label', l.nav[0]);
+  COPY.forEach((id,i)=>$(id).textContent = l.as[i]);
+};
+texts(); onLang(texts);
 form(); render();
 
 onLang(()=>{ form(); render(); });
@@ -144,6 +145,7 @@ $('cpSentence').addEventListener('click', ()=>copyText(sentence(st), 'satz'));
 $('cpLink').addEventListener('click', ()=>copyText(link(), 'link'));
 $('cpBadge').addEventListener('click', ()=>copyImage(badge(st), 'plakette', true));
 $('cpEmbed').addEventListener('click', ()=>copyText(embed(), 'plakette'));
-$('cpQr').addEventListener('click', ()=>copyImage(qrSvg(link(), true), 'qr'));
+$('cpQr').addEventListener('click', ()=>copyImage(qrSvg(link()), 'qr'));
+$('pendQ').addEventListener('click', e=>{ e.preventDefault(); focusField($('p0')); });
 $('noCount').addEventListener('change', e=>store('kih-nocount', e.target.checked ? '1' : '0'));
 }

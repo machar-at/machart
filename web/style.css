@@ -34,7 +34,7 @@ legend small{font-weight:400;color:var(--mute)}
 .ball{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em;background:transparent}
 button,select{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:0}
 button.main{background:var(--ink);color:var(--bg);font-weight:600}
-.seg{display:flex}.seg button+button{border-left:0}
+.seg{display:flex}.seg button+button{border-left:0}.seg button:focus-visible{position:relative;z-index:1}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .toast{min-height:22px;font-size:14px;font-weight:600;margin-top:8px}
@@ -48,7 +48,7 @@ footer p{max-width:70ch;color:var(--mute);font-size:15px}
 label.opt{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
 label.opt input{width:20px;height:20px;accent-color:var(--ink)}
 .field{display:block;margin:0 0 16px}
-.field span{display:block;font-weight:600;margin-bottom:6px}
+.field>span{display:block;font-weight:600;margin-bottom:6px}
 .field small{font-weight:400;color:var(--mute)}
 input[type=text],input[type=email],textarea{font:inherit;font-size:16px;width:100%;max-width:560px;padding:10px 12px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
 textarea{min-height:160px;resize:vertical}
@@ -68,5 +68,8 @@ table.legend .ball{width:24px;height:24px}
 table.legend td{position:relative}
 table.legend tr.hl th,table.legend tr.hl td,p.hl{background:var(--hl)}
 #badge a{cursor:pointer}
-/* Handy: Logo und Menü in einer Zeile, Sprache und Hell/Dunkel darunter */
-@media(max-width:600px){.top{gap:4px 10px}nav{order:2;width:100%;flex:1 1 100%;justify-content:space-between;gap:0}nav a{padding:10px 2px;font-size:15px}.ctl{order:3;width:100%}}
+/* Handy: oben Logo, darunter das Menü; Sprache und Hell/Dunkel rückt app.js in den Fuß */
+@media(max-width:600px){.top{gap:4px 10px}nav{width:100%;flex:1 1 100%;justify-content:space-between;gap:0}nav a{padding:10px 2px;font-size:15px}}
+footer:empty{display:none}footer .ctl{margin-block:16px}
+/* Handy: Legende ohne Seitwärtsrollen */
+@media(max-width:600px){table.legend{width:100%;font-size:13px;table-layout:fixed}table.legend thead th:first-child{width:20%}table.legend thead th{overflow-wrap:anywhere;hyphens:auto}table.legend th,table.legend td{padding:6px 3px}table.legend thead th{font-size:12px;line-height:1.25}}

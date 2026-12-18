@@ -22,7 +22,7 @@ with sync_playwright() as p:
     m=marks(pg); ok('Markierung c0333 p1', m==['lg-1:1000','lg-2:0001','lg-3:0001','lg-4:0001','lg-5:10'], m)
     ok('Unterpunkt „Text“ unter Inhalt', pg.locator('#lg-3 th small:not(.st)').inner_text()=='Text')
     ok('Kopf 0 · selbst … 3 · von KI', pg.locator('#angabe thead th').nth(0).inner_text().strip()=='0 · selbst' and pg.locator('#angabe thead th').nth(3).inner_text().strip()=='3 · von KI')
-    ok('Erklärsatz da', '3 voll = von KI' in pg.locator('.erkl').inner_text())
+    ok('Hinweis Selbstauskunft da', 'Selbstauskunft' in pg.locator('.erkl').inner_text())
     sv=pg.locator('#badge > svg'); ok('Plakette 404 × 62', sv.get_attribute('width')=='404' and sv.get_attribute('height')=='62')
     ok('Skala unter KI (4 Kästchen + 0/3)', pg.evaluate("()=>{const a=document.querySelector('#badge > svg a');return a.querySelectorAll('rect').length-1>=4 && [...a.querySelectorAll('text')].map(t=>t.textContent).join(',')}")=='KI,0,3')
     gap=pg.evaluate("()=>{const s=document.querySelector('#badge > svg');const l=[...s.querySelectorAll('line')][1];const t=[...s.querySelectorAll('a')][5].querySelector('text');return t.getBBox().x-(+l.getAttribute('x1'))}")

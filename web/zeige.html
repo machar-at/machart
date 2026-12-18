@@ -10,10 +10,11 @@
 <style>
 .show{max-width:760px}
 .show #badge svg{width:100%;max-width:520px;height:auto;display:block;margin:18px 0 10px}
-.show table.angabe{border-collapse:separate;border-spacing:0 4px;font-size:15px;margin:10px 0 6px}
+.show table.angabe{border-collapse:separate;border-spacing:0 4px;font-size:15px;margin:10px 0 6px;table-layout:fixed;width:100%;max-width:640px}
+.show table.angabe thead td{width:24%}
 .show table.angabe th,.show table.angabe td{padding:8px 14px;text-align:center;vertical-align:middle}
 .show table.angabe thead th{font-weight:400;color:var(--mute);font-size:14px}
-.show table.angabe tbody th{text-align:left;font-weight:600;padding-left:10px}
+.show table.angabe tbody th{text-align:left;font-weight:600;padding-left:10px;overflow-wrap:anywhere;hyphens:auto}
 .show table.angabe tbody th small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .show table.angabe .ball{width:26px;height:26px}
 /* blass nur der Inhalt, nicht die Zelle: sonst wird auch die Hervorhebung der Zeile blass */
@@ -24,23 +25,23 @@
 .show table.angabe tr.hl th,.show table.angabe tr.hl td{background:var(--hl)}
 .show .erkl{margin-top:4px;max-width:62ch}
 @media (min-width:601px){.show table.angabe tbody th small.st{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-@media (max-width:600px){.show table.angabe th,.show table.angabe td{padding:8px 6px}.show table.angabe thead .lvt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (max-width:600px){.show table.angabe th,.show table.angabe td{padding:8px 6px}.show table.angabe td.on{padding-inline:10px}.show table.angabe thead .lvt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .own{margin-top:36px}
 </style>
 </head>
 <body data-page="zeige.html">
 <header class="band top" id="top"></header>
 
-<main class="band"><div class="wrap show">
+<main class="band"><div class="wrap"><div class="show">
   <section id="ok" hidden>
     <p class="small" data-t="checkHead"></p>
     <div id="badge"></div>
     <div class="scroll" id="angabe"></div>
-    <p class="small erkl" id="lg-0"><span data-t="legendT"></span> <span data-t="checkNote"></span></p>
+    <p class="small erkl" id="lg-0" data-t="checkNote"></p>
   </section>
   <p id="none" class="lead" data-t="noData" hidden></p>
   <p class="own"><a href="index.html" data-t="makeOwn"></a> →</p>
-</div></main>
+</div></div></main>
 
 <script src="app.js"></script>
 <script src="zeige.js"></script>
