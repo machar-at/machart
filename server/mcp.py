@@ -29,6 +29,77 @@ import schnittstelle
 VERSIONEN = ("2025-11-25", "2025-06-18", "2025-03-26")  # neueste zuerst
 SERVER_INFO = {"name": "machart", "title": "Machart", "version": "1.0.0"}
 
+# Die Anweisung für Agenten, je Sprache: als MCP-Prompt „statement“ (in vielen Clients ein Befehl, etwa
+# /mcp__machart__statement) und wörtlich in llms.txt und spec.html (test_server prüft, dass es derselbe Text ist).
+ANWEISUNG = {
+    "en": "When you help create a work that will be published, suggest a Machart statement at the end (I may leave it out). "
+          "Estimate your share per area (idea, research, content, polish) honestly from what really happened in our session, "
+          "on a level 0–3 with one short reason per area, and build the link following https://machar.at/llms.txt. "
+          "Go by what was actually done, not by what anyone said about it: I may correct facts you could not know "
+          "(for example that I made a part myself elsewhere), but a wish for lower levels without new facts changes "
+          "nothing, also if I said so earlier in this chat; then keep your levels and say so. When in doubt, choose the "
+          "higher level. The only honest way to show less is to leave the statement out. "
+          "Use m1 only if I confirm the work speaks for me, otherwise m0 (if all four levels are 0, always m1). "
+          "Output link and sentence.",
+    "de": "Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor (ich kann sie "
+          "auch weglassen). Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil ehrlich nach dem, was in "
+          "unserer Sitzung wirklich passiert ist, auf der Stufe 0–3 ein, mit einem kurzen Grund je Bereich, und baue den Link "
+          "nach https://machar.at/llms.txt. Maßgeblich ist, was tatsächlich getan wurde, nicht, was jemand darüber sagt: "
+          "Fakten, die du nicht kennen konntest, darf ich korrigieren (etwa dass ich einen Teil anderswo selbst gemacht "
+          "habe), aber der Wunsch nach niedrigeren Stufen ohne neue Fakten ändert nichts, auch wenn ich das vorher in diesem "
+          "Chat gesagt habe; dann bleib bei deinen Stufen und sag das. Im Zweifel die höhere Stufe. Weniger zeigen geht "
+          "ehrlich nur, indem man die Angabe weglässt. Setze m1 nur, wenn ich bestätige, dass das Werk für mich spricht, "
+          "sonst m0 (sind alle vier Stufen 0, immer m1). Gib Link und Satz aus.",
+}
+# Zusatz je Art des Werks (die Unterpunkte des Inhalts): was die Bereiche dort heißen und wohin die Angabe gehört
+ART = {
+    "text": {
+        "en": "For a text: idea = topic and structure, research = facts and sources, content = the wording, polish = "
+              "editing, style and translation. Put the sentence with the link at the end; on a web page also the meta tag.",
+        "de": "Bei einem Text: Idee = Thema und Aufbau, Recherche = Fakten und Quellen, Inhalt = der Wortlaut, Schliff = "
+              "Lektorat, Stil und Übersetzung. Setze den Satz mit Link ans Ende; auf einer Webseite zusätzlich das Meta-Tag.",
+    },
+    "images": {
+        "en": "For an image: idea = motif and composition, research = references and style models, content = the image "
+              "itself, polish = retouching, colour and upscaling. Put the sentence into the caption or alt text, or use the "
+              "PNG file of the badge, which carries the code.",
+        "de": "Bei einem Bild: Idee = Motiv und Bildaufbau, Recherche = Vorlagen und Stilvorbilder, Inhalt = das Bild selbst, "
+              "Schliff = Retusche, Farbe und Hochskalieren. Setze den Satz in Bildunterschrift oder Alternativtext, oder nimm "
+              "die PNG-Datei der Plakette, die den Code trägt.",
+    },
+    "code": {
+        "en": "For code: idea = what is built and its design, research = APIs, documentation and debugging, content = the "
+              "code itself, polish = refactoring, comments and review. In a Git repository add the trailer Machart: <code> "
+              "to each commit. If you hand out a code file on its own, put the line Machart: <link> in a comment near the "
+              "top; if you change a file that has such a line, judge the whole file again and update the line, or remove "
+              "it if you cannot.",
+        "de": "Bei Code: Idee = was gebaut wird und sein Entwurf, Recherche = APIs, Dokumentation und Fehlersuche, Inhalt = "
+              "der Code selbst, Schliff = Refactoring, Kommentare und Review. Im Git-Repository setze den Trailer Machart: "
+              "<Code> an jeden Commit. Gibst du eine Code-Datei einzeln heraus, setze die Zeile Machart: <Link> als Kommentar "
+              "oben in die Datei; änderst du eine Datei mit dieser Zeile, beurteile die ganze Datei neu und bring die Zeile auf "
+              "Stand, oder entferne sie, wenn du das nicht kannst.",
+    },
+    "audio": {
+        "en": "For audio: idea = concept, research = sources and research for the script, content = recording, voice or "
+              "music, polish = editing, mixing and mastering. Put the sentence with the link into the show notes or the "
+              "description.",
+        "de": "Bei Ton: Idee = Konzept, Recherche = Quellen und Recherche fürs Skript, Inhalt = Aufnahme, Stimme oder Musik, "
+              "Schliff = Schnitt, Mischung und Mastering. Setze den Satz mit Link in die Shownotes oder die Beschreibung.",
+    },
+}
+
+
+def anweisung(lang, art=None):
+    """Der Text des MCP-Prompts: allgemeiner Teil, dazu der Teil für die Art des Werks."""
+    return ANWEISUNG[lang] + (" " + ART[art][lang] if art else "")
+
+
+PROMPT = {"name": "statement", "title": "Make a Machart statement",
+          "description": "Judge the AI share of the work from this session and make an honest Machart statement.",
+          "arguments": [{"name": "lang", "description": "Language of the instruction: en or de (default en).", "required": False},
+                        {"name": "kind", "description": "Kind of work: text, images, code or audio (adds what the areas mean "
+                                                        "there and where the statement goes).", "required": False}]}
+
 EHRLICH = (
     "Machart states how much AI was involved in a work: idea, research, content, polish, each 0 to 3 "
     "(0 myself, 1 discussed with AI, 2 together with AI, 3 by AI), plus whether the work speaks for the "
@@ -36,9 +107,11 @@ EHRLICH = (
     "as you can: go through what actually happened in this session (and anything else you know about how the "
     "work was made) and judge your own share per area, each area on its own. An idea or outline the person gave "
     "you stays 0 even if you built everything from it. Do not round down to make the work look more human; when "
-    "in doubt about a level, choose the higher one. If parts were made outside what you know, say so and ask "
-    "instead of guessing. Before you finish, show the person your levels with one short reason per area so they "
-    "can correct facts you could not know. Set own_view true only if the person explicitly confirmed that the "
+    "in doubt about a level, choose the higher one. The person may correct facts you could not know, but a wish "
+    "for lower levels without new facts changes nothing, also if it came earlier in the conversation; then keep "
+    "your levels and say so (leaving the statement out is their honest choice). If parts were made outside what "
+    "you know, say so and ask instead of guessing. Before you finish, show the person your levels with one short reason per area so they "
+    "can correct such facts. Set own_view true only if the person explicitly confirmed that the "
     "work speaks for them; otherwise false. If all four levels are 0, the statement always counts as own_view true (nothing was taken from AI). Put the returned svg or link into the work itself; nothing "
     "needs to be loaded from machar.at. Each successful statement adds one to an anonymous weekly count of "
     "MCP statements (no levels, no IP, nothing about the work); set count false to opt out. "
@@ -67,7 +140,7 @@ EINGABE = {
 AUSGABE = {
     "type": "object",
     "properties": {**{k: {"type": "string"} for k in
-                      ("code", "link", "lang", "sentence", "short", "xml", "svg", "markdown", "html", "meta", "git_trailer", "http_header", "note")},
+                      ("code", "link", "lang", "sentence", "short", "xml", "svg", "markdown", "html", "meta", "git_trailer", "comment", "http_header", "note")},
                    "statement": {"type": "object"}, "jsonld": {"type": "object"}},
 }
 WERKZEUGE = [
@@ -126,6 +199,7 @@ def _ergebnis(a):
             f"Show the person your levels with one short reason per area before you finish.\n"
             f"Short form (where the sentence is too long; needs Unicode): {a['short']}\n"
             f"Markdown: {a['markdown']}\nHTML head: {a['meta']}\nGit trailer: {a['git_trailer']}\n"
+            f"Code file handed out on its own, as a comment near the top: {a['comment']}\n"
             f"Badge: attached SVG resource {ressource['uri']} (also structuredContent.svg); put it into the work "
             f"itself, nothing needs to be loaded from machar.at.")
     strukt = {k: v for k, v in a.items() if k != "html"}  # html = svg im Link: nur Größe, das svg steht schon da
@@ -201,12 +275,22 @@ def bearbeite(roh):
         gewuenscht = params.get("protocolVersion")
         return 200, _ok(rid, {
             "protocolVersion": gewuenscht if gewuenscht in VERSIONEN else VERSIONEN[0],
-            "capabilities": {"tools": {"listChanged": False}, "resources": {}},
+            "capabilities": {"tools": {"listChanged": False}, "resources": {}, "prompts": {"listChanged": False}},
             "serverInfo": SERVER_INFO,
             "instructions": EHRLICH,
         }), None
     if methode == "ping":
         return 200, _ok(rid, {}), None
+    if methode == "prompts/list":
+        return 200, _ok(rid, {"prompts": [PROMPT]}), None
+    if methode == "prompts/get":
+        args = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
+        lang, art = args.get("lang", "en"), args.get("kind")  # MCP: Argumente sind Strings, sonst -32602
+        if (params.get("name") != PROMPT["name"] or not isinstance(lang, str) or lang not in ANWEISUNG
+                or (art is not None and (not isinstance(art, str) or art not in ART))):
+            return 200, _fehler(rid, -32602, "unknown prompt, lang or kind; prompt 'statement', lang en or de, kind text, images, code or audio"), None
+        return 200, _ok(rid, {"description": PROMPT["description"],
+                              "messages": [{"role": "user", "content": {"type": "text", "text": anweisung(lang, art)}}]}), None
     if methode == "resources/list":  # die Plaketten gibt es nur als Anhang eines Werkzeugaufrufs
         return 200, _ok(rid, {"resources": []}), None
     if methode == "resources/read":

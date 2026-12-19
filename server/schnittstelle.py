@@ -74,6 +74,7 @@ def antwort(st, lang):
         "html": f'<a href="{kern.esc(link)}">{svg}</a>',
         "meta": f'<meta name="machart" content="{code}">',
         "git_trailer": f"Machart: {code}",
+        "comment": f"Machart: {link}",  # Kommentarzeile oben in einer einzeln weitergegebenen Code-Datei
         "http_header": f"Machart: {code}",
         "jsonld": jsonld(st, lang, code, link, satz, details),
         "xml": xml(st, lang, code, link, satz, details),

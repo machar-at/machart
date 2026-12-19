@@ -474,6 +474,7 @@ class Api(unittest.TestCase):
                            (f"https://machar.at/zeige.html?f=2#{code}", f"/api/v1/{code}?lang=en"),
                            (f"[Machart: x](https://machar.at/zeige.html#{code})", f"/api/v1/{code}?lang=en"),
                            (f'<meta name="machart" content="{code}">', f"/api/v1/{code}?lang=en"),
+                           (f"# Machart: https://machar.at/zeige.html#{code}", f"/api/v1/{code}?lang=en"),  # Kommentarzeile
                            (f"Machart: {code.upper()}", f"/api/v1/{code}?lang=en"),
                            ("Recherche, Inhalt (Text), Schliff: von KI; Idee: selbst. Ungeprüft übernommen.", f"/api/v1/{code}?lang=de"),
                            ("  Machart:   Recherche, Inhalt (Text), Schliff: von KI;\n Idee: selbst. Ungeprüft übernommen. ", f"/api/v1/{code}?lang=de")]:
@@ -788,6 +789,31 @@ class Mcp(unittest.TestCase):
                 self.assertTrue(a["result"]["isError"])
                 self.assertIn(teil, a["result"]["content"][0]["text"])
 
+    def test_prompt_statement(self):
+        # MCP-Prompt „statement“: allgemeiner Teil plus Teil je Art; derselbe Wortlaut steht in llms.txt und spec.html
+        code, a = self.rpc({"jsonrpc": "2.0", "id": 1, "method": "prompts/list"})
+        self.assertEqual([p["name"] for p in a["result"]["prompts"]], ["statement"])
+        for lang in ("en", "de"):
+            for art in (None, *server.mcp.ART):
+                args = {"lang": lang, **({"kind": art} if art else {})}
+                code, a = self.rpc({"jsonrpc": "2.0", "id": 2, "method": "prompts/get", "params": {"name": "statement", "arguments": args}})
+                text = a["result"]["messages"][0]["content"]["text"]
+                self.assertEqual(text, server.mcp.anweisung(lang, art))
+        for args in ({"lang": "fr"}, {"kind": "video"}, {"lang": ["en"]}, {"kind": 0}, {"kind": {"x": 1}}, {"lang": ""}):
+            code, a = self.rpc({"jsonrpc": "2.0", "id": 3, "method": "prompts/get", "params": {"name": "statement", "arguments": args}})
+            self.assertEqual(a["error"]["code"], -32602)
+        web = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
+        llms = open(os.path.join(web, "llms.txt"), encoding="utf-8").read()
+        spec = open(os.path.join(web, "spec.html"), encoding="utf-8").read()
+        esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+        self.assertIn(server.mcp.ANWEISUNG["en"], llms)
+        for t in server.mcp.ART.values():
+            self.assertIn(t["en"], llms)
+        for lang in ("en", "de"):
+            self.assertIn(esc(server.mcp.ANWEISUNG[lang]), spec)
+            for t in server.mcp.ART.values():
+                self.assertIn(esc(t[lang]), spec)
+
     def test_erklaeren(self):
         code, a = self.ruf("machart_explain", {"statement": "v1-a0003-d10-m1", "lang": "en"})
         self.assertNotIn("svg", a["result"]["structuredContent"])  # nur lesen, keine fertige Plakette
@@ -796,7 +822,7 @@ class Mcp(unittest.TestCase):
 
     def test_protokollfehler(self):
         self.assertEqual(self.ruf("gibtsnicht", {})[1]["error"]["code"], -32602)
-        self.assertEqual(self.rpc({"jsonrpc": "2.0", "id": 3, "method": "prompts/list"})[1]["error"]["code"], -32601)
+        self.assertEqual(self.rpc({"jsonrpc": "2.0", "id": 3, "method": "completion/complete"})[1]["error"]["code"], -32601)
         self.assertEqual(self.rpc([{"jsonrpc": "2.0", "id": 4, "method": "ping"}])[0], 400)
         self.assertEqual(self.rpc(b"{kaputt")[1]["error"]["code"], -32700)
         self.assertEqual(self.rpc({"jsonrpc": "2.0", "id": 5, "method": "ping"}, origin="https://irgendwo.example"), (200, {"jsonrpc": "2.0", "id": 5, "result": {}}))

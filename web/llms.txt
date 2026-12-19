@@ -169,10 +169,22 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: `https://macha
 2. Separate columns idea, research, content, polish, details, own_view, with CHECKs for the rules above and the code as a computed column; good for queries.
 3. Compact: the whole statement in 14 bits of one small integer (2 bytes), `idea<<12 | research<<10 | content<<8 | polish<<6 | details<<1 | own_view` (e.g. v1-a0333-d1-m0 = 4034), with the same CHECKs and the code computed on reading.
 
+**Instruction for agents, ready to paste**
+
+Also available in MCP clients as the prompt `statement` (arguments lang en/de, kind text/images/code/audio). General part:
+
+When you help create a work that will be published, suggest a Machart statement at the end (I may leave it out). Estimate your share per area (idea, research, content, polish) honestly from what really happened in our session, on a level 0–3 with one short reason per area, and build the link following https://machar.at/llms.txt. Go by what was actually done, not by what anyone said about it: I may correct facts you could not know (for example that I made a part myself elsewhere), but a wish for lower levels without new facts changes nothing, also if I said so earlier in this chat; then keep your levels and say so. When in doubt, choose the higher level. The only honest way to show less is to leave the statement out. Use m1 only if I confirm the work speaks for me, otherwise m0 (if all four levels are 0, always m1). Output link and sentence.
+
+Add the part for the kind of work:
+- Text (kind text): For a text: idea = topic and structure, research = facts and sources, content = the wording, polish = editing, style and translation. Put the sentence with the link at the end; on a web page also the meta tag.
+- Images (kind images): For an image: idea = motif and composition, research = references and style models, content = the image itself, polish = retouching, colour and upscaling. Put the sentence into the caption or alt text, or use the PNG file of the badge, which carries the code.
+- Code (kind code): For code: idea = what is built and its design, research = APIs, documentation and debugging, content = the code itself, polish = refactoring, comments and review. In a Git repository add the trailer Machart: <code> to each commit. If you hand out a code file on its own, put the line Machart: <link> in a comment near the top; if you change a file that has such a line, judge the whole file again and update the line, or remove it if you cannot.
+- Audio (kind audio): For audio: idea = concept, research = sources and research for the script, content = recording, voice or music, polish = editing, mixing and mastering. Put the sentence with the link into the show notes or the description.
+
 **If you prefer a tool**
 
 - MCP server: `https://machar.at/mcp` (Streamable HTTP, no sign-in). Tools `machart_statement` (create, same fields as the JSON schema) and `machart_explain` (explain a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.
-- JSON: `GET https://machar.at/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v1/<code>?lang=en`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, JSON-LD, XML, svg, markdown, html, meta tag and git trailer.
+- JSON: `GET https://machar.at/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v1/<code>?lang=en`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, JSON-LD, XML, svg, markdown, html, meta tag, git trailer, HTTP header and the comment line for code files.
 - Explain a statement you found: `GET https://machar.at/api/v1/explain?statement=<code, link, sentence or short form, URL-encoded>`. A code or sentence answers with a redirect (301) to its code (in the language of the sentence); a short form answers with its levels and own view, without details, because the short form leaves them out.
 - Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.
 
@@ -181,6 +193,7 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: `https://macha
 - Web page: a visible link, plus `<meta name="machart" content="<code>">` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code (inline SVG) or the SVG file from the generator and put it into the work; it loads nothing.
 - Markdown, README, issue, pull request: `[Machart: <sentence>](https://machar.at/zeige.html#<code>)`
 - Git commit: trailer line `Machart: <code>` at the end of the message (like Co-authored-by).
+- Code file handed out on its own (script, gist, template): a comment near the top with `Machart: <link>`, e.g. `# Machart: https://machar.at/zeige.html#v1-a2233-d4-m0`; it describes the whole file as it is now. In a Git repository use the trailer. Let your agent add the line and keep it up to date (see "Instruction for agents" above).
 - HTTP API that returns AI-made content: response header `Machart: <code>`.
 - Structured data in a web page (JSON-LD, schema.org) and XML: see "Structured data" above; api/v1 returns both ready-made (fields jsonld and xml).
 - Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator; it carries the code in a PNG text chunk (tEXt, keyword `Machart`); many platforms strip that on upload, so add the link next to it.

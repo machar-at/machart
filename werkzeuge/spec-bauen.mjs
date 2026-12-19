@@ -5,6 +5,7 @@
 //   web/spec.html       dieselbe Spezifikation für Menschen (de/en)
 // Aufruf: node werkzeuge/spec-bauen.mjs   (nach jeder Änderung an T in app.js)
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {WEB, stopp, appLaden} from './app-laden.mjs';
 import {einsetzen} from './texte-einsetzen.mjs';
@@ -16,6 +17,13 @@ const CAT_KEYS = ['idea', 'research', 'content', 'polish'];
 // app.js ohne Browser laufen lassen (app-laden.mjs) und Wörter, Unterpunkte, encode() und sentence()
 // direkt von dort nehmen: die Spezifikation kann so nicht von der Seite abweichen.
 const K = appLaden();
+// Anweisung für Agenten (allgemein und je Art des Werks): eine Quelle, server/mcp.py (dort auch der MCP-Prompt „statement“)
+const AN = JSON.parse(execFileSync('python3', ['-I', '-c',
+  'import json, sys; sys.path.insert(0, "server"); import mcp; print(json.dumps({"allg": mcp.ANWEISUNG, "art": mcp.ART}))'],
+  {cwd: path.join(WEB, '..'), encoding: 'utf8'}));
+const ARTEN = Object.keys(AN.art);
+const artName = {de: {text: 'Text', images: 'Bilder', code: 'Code', audio: 'Ton'}, en: {text: 'Text', images: 'Images', code: 'Code', audio: 'Audio'}};
+const anweisungHtml = l => `<pre>${esc(AN.allg[l])}</pre>\n    <ul>${ARTEN.map(a => `<li><b>${artName[l][a]}</b> (MCP kind <code>${a}</code>): ${esc(AN.art[a][l])}</li>`).join('')}</ul>`;
 if (!K.SUB_CAT || !K.encode || !K.sentence || !K.clean || !K.short) stopp('window.KIH ohne T/SUB_CAT/encode/sentence/clean/short');
 const {T, SUB_CAT} = K, LANGS = Object.keys(T);
 if (SUB_CAT.join() !== '2,2,2,2,3') stopp(`SUB_CAT ist ${SUB_CAT} -- Bits und Texte in diesem Skript (SUB_KEYS, llms.txt) anpassen`);
@@ -204,10 +212,19 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: \`${SITE}schem
 2. Separate columns idea, research, content, polish, details, own_view, with CHECKs for the rules above and the code as a computed column; good for queries.
 3. Compact: the whole statement in 14 bits of one small integer (2 bytes), \`idea<<12 | research<<10 | content<<8 | polish<<6 | details<<1 | own_view\` (e.g. v1-a0333-d1-m0 = 4034), with the same CHECKs and the code computed on reading.
 
+**Instruction for agents, ready to paste**
+
+Also available in MCP clients as the prompt \`statement\` (arguments lang en/de, kind text/images/code/audio). General part:
+
+${AN.allg.en}
+
+Add the part for the kind of work:
+${ARTEN.map(a => `- ${artName.en[a]} (kind ${a}): ${AN.art[a].en}`).join('\n')}
+
 **If you prefer a tool**
 
 - MCP server: \`${SITE}mcp\` (Streamable HTTP, no sign-in). Tools \`machart_statement\` (create, same fields as the JSON schema) and \`machart_explain\` (explain a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.
-- JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, JSON-LD, XML, svg, markdown, html, meta tag and git trailer.
+- JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, JSON-LD, XML, svg, markdown, html, meta tag, git trailer, HTTP header and the comment line for code files.
 - Explain a statement you found: \`GET ${SITE}api/v1/explain?statement=<code, link, sentence or short form, URL-encoded>\`. A code or sentence answers with a redirect (301) to its code (in the language of the sentence); a short form answers with its levels and own view, without details, because the short form leaves them out.
 - Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.
 
@@ -216,6 +233,7 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: \`${SITE}schem
 - Web page: a visible link, plus \`<meta name="machart" content="<code>">\` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code (inline SVG) or the SVG file from the generator and put it into the work; it loads nothing.
 - Markdown, README, issue, pull request: \`[Machart: <sentence>](${SITE}zeige.html#<code>)\`
 - Git commit: trailer line \`Machart: <code>\` at the end of the message (like Co-authored-by).
+- Code file handed out on its own (script, gist, template): a comment near the top with \`Machart: <link>\`, e.g. \`# Machart: ${SITE}zeige.html#v1-a2233-d4-m0\`; it describes the whole file as it is now. In a Git repository use the trailer. Let your agent add the line and keep it up to date (see "Instruction for agents" above).
 - HTTP API that returns AI-made content: response header \`Machart: <code>\`.
 - Structured data in a web page (JSON-LD, schema.org) and XML: see "Structured data" above; api/v1 returns both ready-made (fields jsonld and xml).
 - Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator; it carries the code in a PNG text chunk (tEXt, keyword \`Machart\`); many platforms strip that on upload, so add the link next to it.
@@ -320,6 +338,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Webseite: sichtbarer Link, dazu <code>&lt;meta name="machart" content="v1-…"&gt;</code> im Kopf. Nichts von machar.at ins Werk laden, ein Link genügt; für die Plakette den Einbettcode oder die SVG-Datei aus dem Generator ins Werk legen (lädt nichts nach).</li>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
+      <li>Code-Datei, die einzeln weitergegeben wird (Skript, Gist, Vorlage): ein Kommentar oben mit <code>Machart: &lt;Link&gt;</code>, etwa <code># Machart: ${SITE}zeige.html#v1-a2233-d4-m0</code>; er beschreibt die ganze Datei, wie sie jetzt ist. Im Git-Repository den Trailer nehmen. Die Zeile setzt und pflegt am besten der Agent (Anweisung unten).</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v1-…</code>.</li>
       <li>Strukturierte Daten: JSON-LD (schema.org) im Kopf der Seite und XML nach <a href="schema/v1.xsd">XML-Schema</a>; beides liefert api/v1 fertig (Felder jsonld und xml), Beispiele in <a href="llms.txt">llms.txt</a>. Im JSON-LD <code>@type</code> durch den Typ des Werks ersetzen (Article, …) oder die Felder ins vorhandene JSON-LD übernehmen. additionalProperty kennt schema.org nur für Produkte, Orte u. a.: Der Validator warnt, Suchmaschinen übergehen es; der identifier mit dem Code gilt überall.</li>
       <li>Bild, wo SVG nicht geht (Mail, Newsletter, Office, soziale Netzwerke): die PNG-Datei aus dem Generator. Sie trägt den Code in einem Textblock der Datei (tEXt, Schlüssel <code>Machart</code>); viele Plattformen entfernen ihn beim Hochladen, deshalb den Link daneben schreiben.</li>
@@ -345,12 +364,13 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
       <li>MCP-Server: <code>${SITE}mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code> (erklärt eine gefundene Angabe: Code, Link, Satz oder Kurzform). In den MCP-Einstellungen des Agenten eintragen.</li>
-      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, Kurzform, JSON-LD, XML, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
+      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, Kurzform, JSON-LD, XML, SVG, Markdown, HTML, Meta-Tag, Git-Trailer, HTTP-Kopf und die Kommentarzeile für Code-Dateien.</li>
       <li>Gefundene Angabe erklären: <code>GET ${SITE}api/v1/explain?statement=&lt;Code, Link, Satz oder Kurzform&gt;</code>. Code und Satz leiten per 301 auf den Code um (in der Sprache des Satzes); die Kurzform liefert Stufen und eigene Sicht, ohne Unterpunkte, weil die Kurzform sie weglässt.</li>
       <li>Beide rechnen nur. Text des Werks nehmen sie nie an: Zum Erklären nur die eine Angabe schicken (höchstens 400 Zeichen). Über das Werk speichern sie nichts; es gelten dieselben Regeln zur Ehrlichkeit.</li>
     </ul>
     <h2>Anweisung für Agenten zum Einfügen</h2>
-    <pre>Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor (ich kann sie auch weglassen). Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil ehrlich nach dem, was in unserer Sitzung wirklich passiert ist, auf der Stufe 0–3 ein, mit einem kurzen Grund je Bereich, und baue den Link nach ${SITE}llms.txt. Setze m1 nur, wenn ich bestätige, dass das Werk für mich spricht, sonst m0. Gib Link und Satz aus.</pre>
+    <p>Allgemein, dazu der Teil für die Art des Werks; als MCP-Prompt <code>statement</code> (Argumente lang, kind) auch direkt im Agenten.</p>
+    ${anweisungHtml('de')}
     <h2>Beispiele</h2>
     ${bsp('de')}
   </div>
@@ -377,6 +397,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Web page: a visible link, plus <code>&lt;meta name="machart" content="v1-…"&gt;</code> in the head. Load nothing from machar.at in the work, a link is enough; for the badge put the embed code or the SVG file from the generator into the work (loads nothing).</li>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
+      <li>Code file handed out on its own (script, gist, template): a comment near the top with <code>Machart: &lt;link&gt;</code>, e.g. <code># Machart: ${SITE}zeige.html#v1-a2233-d4-m0</code>; it describes the whole file as it is now. In a Git repository use the trailer. Best let your agent add the line and keep it up to date (instruction below).</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v1-…</code>.</li>
       <li>Structured data: JSON-LD (schema.org) in the page head and XML per <a href="schema/v1.xsd">XML schema</a>; api/v1 returns both ready-made (fields jsonld and xml), examples in <a href="llms.txt">llms.txt</a>. In the JSON-LD replace <code>@type</code> with the type of your work (Article, …) or merge the fields into its existing JSON-LD. schema.org defines additionalProperty only for products, places and a few more: the validator warns, search engines skip it; the identifier with the code is valid everywhere.</li>
       <li>Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator. It carries the code in a text chunk of the file (tEXt, keyword <code>Machart</code>); many platforms strip it on upload, so add the link next to it.</li>
@@ -402,12 +423,13 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
     <h2>Prefer a tool?</h2>
     <ul>
       <li>MCP server: <code>${SITE}mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code> (explains a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.</li>
-      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, short form, JSON-LD, XML, SVG, markdown, HTML, meta tag and git trailer.</li>
+      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, short form, JSON-LD, XML, SVG, markdown, HTML, meta tag, git trailer, HTTP header and the comment line for code files.</li>
       <li>Explain a statement you found: <code>GET ${SITE}api/v1/explain?statement=&lt;code, link, sentence or short form&gt;</code>. A code or sentence redirects (301) to its code (in the language of the sentence); a short form returns its levels and own view, without details, because the short form leaves them out.</li>
       <li>Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.</li>
     </ul>
     <h2>Instruction for agents, ready to paste</h2>
-    <pre>When you help create a work that will be published, suggest a Machart statement at the end (I may leave it out). Estimate your share per area (idea, research, content, polish) honestly from what really happened in our session, on a level 0–3 with one short reason per area, and build the link following ${SITE}llms.txt. Use m1 only if I confirm the work speaks for me, otherwise m0. Output link and sentence.</pre>
+    <p>General part, plus the part for the kind of work; also available in the agent as the MCP prompt <code>statement</code> (arguments lang, kind).</p>
+    ${anweisungHtml('en')}
     <h2>Examples</h2>
     ${bsp('en')}
   </div>
