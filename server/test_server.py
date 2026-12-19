@@ -467,6 +467,45 @@ class Api(unittest.TestCase):
         self.assertEqual(code, 200)  # kanonisch: kein Umweg
         self.assertEqual(a["sentence"], "Research, Polish (translation): by AI; Idea, Content: myself. Speaks for me.")
 
+    def test_explain_jede_form(self):
+        # Eine Angabe in jeder Form führt zur kanonischen URL ihres Codes (Satz: in seiner Sprache)
+        code = "v1-a0333-d1-m0"
+        for text, ziel in [(code, f"/api/v1/{code}?lang=en"),
+                           (f"https://machar.at/zeige.html?f=2#{code}", f"/api/v1/{code}?lang=en"),
+                           (f"[Machart: x](https://machar.at/zeige.html#{code})", f"/api/v1/{code}?lang=en"),
+                           (f'<meta name="machart" content="{code}">', f"/api/v1/{code}?lang=en"),
+                           (f"Machart: {code.upper()}", f"/api/v1/{code}?lang=en"),
+                           ("Recherche, Inhalt (Text), Schliff: von KI; Idee: selbst. Ungeprüft übernommen.", f"/api/v1/{code}?lang=de"),
+                           ("  Machart:   Recherche, Inhalt (Text), Schliff: von KI;\n Idee: selbst. Ungeprüft übernommen. ", f"/api/v1/{code}?lang=de")]:
+            with self.subTest(text=text):
+                status, a = server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode({"statement": text}))
+                self.assertEqual((status, a.get("location")), (301, ziel))
+        for text in ["KI ■0 ▲3 ◆3 ●3 · ungeprüft.", "(KI ■0 ▲3 ◆3 ●3 · ungeprüft)"]:  # Satzzeichen danach
+            with self.subTest(text=text):
+                self.assertEqual(server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode({"statement": text}))[0], 200)
+        self.assertEqual(server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode(
+            {"statement": "Finition : discuté avec l'IA; Idée, Recherche, Contenu : moi-même. Parle pour moi."}))[1].get("location"),
+            "/api/v1/v1-a0001-d0-m1?lang=fr")  # gerader Apostroph, normale Leerzeichen
+        r, _ = server.mcp.werkzeug("machart_explain", {"code": "v1-a0333-d1-m0"})
+        self.assertIn("'code' is now 'statement'", r["content"][0]["text"])
+        status, a = server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode({"statement": "AI ■0 ▲3 ◆3 ●3 · unchecked", "lang": "de"}))
+        self.assertEqual((status, a["levels"], a["own_view"], a["details"], a["lang"]),
+                         (200, {"idea": 0, "research": 3, "content": 3, "polish": 3}, False, None, "de"))
+
+    def test_explain_nur_eine_angabe(self):
+        # Kein Text des Werks: zu lang, unbekannt, ohne statement, fremde Parameter
+        for query, teil in [({"statement": "x" * 401}, "longer than 400"),
+                            ({"statement": "Ein Absatz ohne Angabe."}, "not a Machart statement"),
+                            ({"statement": "KI ■0 ▲3 ◆3 ●3 · vielleicht"}, "not a Machart statement"),
+                            ({}, "'statement' is required"),
+                            ({"statement": "v1-a0333-d1-m0", "text": "x"}, "unknown parameter")]:
+            with self.subTest(query=query):
+                status, a = server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode(query))
+                self.assertEqual(status, 400)
+                self.assertIn(teil, a["error"])
+        r, _ = server.mcp.werkzeug("machart_explain", {"statement": "y" * 401})
+        self.assertTrue(r["isError"])
+
     def test_ungueltig_erklaert(self):
         for pfad, teil in [("/api/v1/v1-a0303-d10-m1-f2?lang=de", "not a Machart code"),  # Feld gehört nicht zum Code
                            ("/api/v1?idea=4&research=0&content=0&polish=0&own_view=false", "'idea'"),
@@ -602,8 +641,23 @@ class DreiWege(unittest.TestCase):
             for k in ("sentence", "short", "link", "markdown", "meta", "git_trailer"):
                 self.assertIn(a[k], erg["content"][0]["text"], (wo, k))
             self.assertEqual(erg["content"][1]["resource"]["text"], a["svg"], wo)
-            erk, _ = mcp.werkzeug("machart_explain", {"code": code, "lang": lang})
-            self.assertEqual(erk["structuredContent"], {k: a[k] for k in ("code", "link", "lang", "sentence")}, wo)
+            erk, _ = mcp.werkzeug("machart_explain", {"statement": code, "lang": lang})
+            self.assertEqual(erk["structuredContent"], {"form": "code", **{k: a[k] for k in ("code", "link", "lang", "sentence")}}, wo)
+            # Rückrichtung: der Satz nach llms.txt führt zum selben Code (Sprache aus dem Satz),
+            # die Kurzform zu denselben Stufen und derselben Sicht (Unterpunkte kennt sie nicht)
+            status, um = schnittstelle.api("/api/v1/explain", urllib.parse.urlencode({"statement": "Machart: " + satz}))
+            self.assertEqual((status, um.get("location")), (301, f"/api/v1/{code}?lang={lang}"), wo)
+            s = mcp.werkzeug("machart_explain", {"statement": satz})[0]["structuredContent"]
+            self.assertEqual((s["form"], s["code"], s["lang"]), ("sentence", code, lang), wo)
+            status, t = schnittstelle.api("/api/v1/explain", urllib.parse.urlencode({"statement": a["short"] + " x"}))
+            s = mcp.werkzeug("machart_explain", {"statement": a["short"]})[0]["structuredContent"]
+            if c[2] or c[3]:  # Unterpunkte möglich: die Kurzform kennt sie nicht
+                self.assertEqual((status, t["form"], tuple(t["levels"].values()), t["own_view"], t["details"], t["lang"]),
+                                 (200, "short", tuple(c), code.endswith("m1"), None, lang), wo)
+                self.assertEqual(s, t, wo)
+            else:  # Inhalt und Schliff 0: keine Unterpunkte möglich, der Code steht fest
+                self.assertEqual((status, t.get("location")), (301, f"/api/v1/{code}?lang={lang}"), wo)
+                self.assertEqual((s["form"], s["code"]), ("short", code), wo)
 
     def test_beispiele_aus_llms(self):
         beispiele = re.findall(r"^- [^\n]*: `(v1-[^`]+)`\n  (\S+)\n  de: (.*)\n  en: (.*)$", self.llms, re.M)
@@ -613,8 +667,10 @@ class DreiWege(unittest.TestCase):
             for lang, satz in (("de", de), ("en", en)):
                 status, a = schnittstelle.api(f"/api/v1/{code}", f"lang={lang}")
                 self.assertEqual((status, a["code"], a["link"], a["sentence"]), (200, code, link, satz))
-                erk, _ = mcp.werkzeug("machart_explain", {"code": code, "lang": lang})
+                erk, _ = mcp.werkzeug("machart_explain", {"statement": code, "lang": lang})
                 self.assertEqual(erk["structuredContent"]["sentence"], satz)
+                erk, _ = mcp.werkzeug("machart_explain", {"statement": satz})
+                self.assertEqual(erk["structuredContent"]["code"], code)
 
 
 class Mcp(unittest.TestCase):
@@ -693,7 +749,7 @@ class Mcp(unittest.TestCase):
                 self.assertIn(teil, a["result"]["content"][0]["text"])
 
     def test_erklaeren(self):
-        code, a = self.ruf("machart_explain", {"code": "v1-a0003-d10-m1", "lang": "en"})
+        code, a = self.ruf("machart_explain", {"statement": "v1-a0003-d10-m1", "lang": "en"})
         self.assertNotIn("svg", a["result"]["structuredContent"])  # nur lesen, keine fertige Plakette
         self.assertEqual(a["result"]["structuredContent"]["sentence"],
                          "Polish (translation): by AI; Idea, Research, Content: myself. Speaks for me.")

@@ -711,6 +711,10 @@ def main():
     if not (NTFY_URL and os.environ.get("NTFY_USER") and os.environ.get("NTFY_PASSWORT")):
         fehler("NTFY_URL/NTFY_USER/NTFY_PASSWORT fehlen (/etc/machart.env) -- keine Pushes, Nachrichten nur in der DB")
 
+    # Satztabelle für /api/v1/explain gleich im Hintergrund bauen (dauert Sekunden), nicht beim ersten Aufrufer
+    if schnittstelle is not None:
+        threading.Thread(target=schnittstelle.kern.saetze, daemon=True).start()
+
     # Löschfrist und fehlende Pushes auch ohne neue Nachrichten (der Timer
     # machart-aufraeumen deckt die Zeit ab, in der der Dienst gar nicht läuft)
     def aufraeumen():

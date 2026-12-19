@@ -28,7 +28,6 @@ from playwright.sync_api import sync_playwright
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(REPO, "web")
 ZIEL = os.path.join(REPO, "server", "machart_daten.json")
-SUB_CAT = (2, 2, 2, 2, 3)
 
 
 def stopp(text):
@@ -41,19 +40,6 @@ def felder_von(svg):
     if len(g) != 6:
         stopp(f"Plakette hat {len(g)} statt 6 Felder -- badge() hat sich geändert, dieses Skript anpassen")
     return g
-
-
-def angaben():
-    """Alle kanonischen Angaben in fester Reihenfolge (Bits nur für Bereiche über 0)."""
-    for n in range(256):
-        c = (n >> 6 & 3, n >> 4 & 3, n >> 2 & 3, n & 3)
-        maske = sum(1 << j for j, cat in enumerate(SUB_CAT) if c[cat])
-        for k in range(32):
-            if k & ~maske:
-                continue
-            # alles selbst (c0000) gibt es nur mit p1: clean() setzt es so
-            for p in ((1,) if not any(c) else (0, 1)):
-                yield c, k, p
 
 
 def main():
@@ -115,7 +101,7 @@ def main():
         os.environ["MACHART_DATEN"] = probe
         spec.loader.exec_module(kern)
 
-        liste = list(angaben())
+        liste = list(kern.angaben())
         geprueft = 0
         for lang in T:
             # Im Browser: SHA-256 von badge() und sentence() für dieselben Angaben in derselben Reihenfolge

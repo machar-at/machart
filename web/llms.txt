@@ -75,11 +75,19 @@ Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<r
   de: Alles von KI (Text). Ungeprüft übernommen.
   en: Everything by AI (text). Used unchecked.
 
+**Reading a statement you found**
+
+- Code: in a link, meta tag, trailer or header it matches `v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]` (case-insensitive); a `?f=…` before the # in a link is not part of it.
+- Sentence: every statement has exactly one sentence per language (rule above), so the sentence gives back the full code. Compare it with the sentences of all statements, or ask `api/v1/explain`. Treat runs of spaces (also no-break spaces) as one space.
+- Short form: the four shapes give the levels, the last word gives m; the details are unknown.
+- PNG file from the generator: the code is in the text chunk (tEXt) with keyword `Machart`.
+
 **If you prefer a tool**
 
-- MCP server: `https://machar.at/mcp` (Streamable HTTP, no sign-in). Tools `machart_statement` (create, same fields as the JSON schema) and `machart_explain` (explain a code). Add it in your agent's MCP settings.
+- MCP server: `https://machar.at/mcp` (Streamable HTTP, no sign-in). Tools `machart_statement` (create, same fields as the JSON schema) and `machart_explain` (explain a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.
 - JSON: `GET https://machar.at/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v1/<code>?lang=en`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, svg, markdown, html, meta tag and git trailer.
-- Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.
+- Explain a statement you found: `GET https://machar.at/api/v1/explain?statement=<code, link, sentence or short form, URL-encoded>`. A code or sentence answers with a redirect (301) to its code (in the language of the sentence); a short form answers with its levels and own view, without details, because the short form leaves them out.
+- Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.
 
 **Where to put it**
 

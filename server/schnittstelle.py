@@ -14,6 +14,7 @@ BEREICHE = ("idea", "research", "content", "polish")
 DETAILS = ("text", "images", "code", "audio", "translation")  # Bits 1, 2, 4, 8, 16
 HILFE = kern.SITE + "llms.txt"
 KEIN_CODE = "not a Machart code; expected v1-a<4 digits 0-3>-d<hex>-m<0|1>"
+KEINE_ANGABE = "not a Machart statement; expected a code, link, sentence or short form (see llms.txt)"
 
 
 class Ungueltig(ValueError):
@@ -76,6 +77,27 @@ def antwort(st, lang):
     }
 
 
+def lesen(text):
+    """Eine Angabe in irgendeiner Form (Code, Link, Satz, Kurzform) lesen, siehe kern.lesen.
+
+    Nur eine Angabe, höchstens kern.LESEN_MAX Zeichen: Text eines Werks nimmt der Server nicht."""
+    if not isinstance(text, str) or not text.strip():
+        raise Ungueltig("'statement' is required: a Machart code, link, sentence or short form")
+    if len(text) > kern.LESEN_MAX:
+        raise Ungueltig(f"'statement' is longer than {kern.LESEN_MAX} characters; send only the statement, never the work")
+    r = kern.lesen(text)
+    if r is None:
+        raise Ungueltig(KEINE_ANGABE)
+    return r
+
+
+def teilantwort(r, lang):
+    """Antwort für eine Kurzform: Stufen und eigene Sicht stehen fest, die Unterpunkte nicht."""
+    return {"form": r["form"], "levels": dict(zip(BEREICHE, r["stufen"])), "own_view": bool(r["meins"]),
+            "details": None, "lang": lang,
+            "note": "A short form leaves out the details, so the full code is unknown; levels and own_view are certain."}
+
+
 def umleitung(code, lang):
     return 301, {"location": f"/api/v1/{code}?lang={lang}", "help": HILFE}
 
@@ -103,6 +125,17 @@ def api(pfad, query):
             if fremd:
                 raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: {', '.join(sorted(erlaubt))}")
             return umleitung(kern.encode(zustand(q)), sprache(q.get("lang")))
+        if pfad == "/api/v1/explain":
+            # Eine Angabe in irgendeiner Form: mit Code (auch aus dem Satz) 301 auf dessen kanonische
+            # URL, Sprache des Satzes, wenn keine gewünscht ist; die Kurzform hat keinen Code
+            fremd = sorted(set(q) - {"statement", "lang"})
+            if fremd:
+                raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: statement, lang")
+            r = lesen(q.get("statement"))
+            lang = sprache(q.get("lang") or r["lang"])
+            if r["angabe"]:
+                return umleitung(kern.encode(r["angabe"]), lang)
+            return 200, teilantwort(r, lang)
         if pfad.startswith("/api/v1/"):
             fremd = sorted(set(q) - {"lang"})
             if fremd:

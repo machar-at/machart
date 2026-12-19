@@ -148,8 +148,9 @@ POST mit JSON-Antwort, ohne Anmeldung). Einbinden heißt: URL eintragen.
   Verlauf der Sitzung; nicht nach unten runden; Unbekanntes erfragen; Stufen
   mit Grund je Bereich zeigen und Korrekturen des Menschen zu Fakten
   übernehmen, die der Agent nicht kennen konnte. Die Gründe bleiben im Chat:
-  Das Werkzeug nimmt keinen Freitext an, unser Server erfährt nichts über das
-  Werk.
+  Die Werkzeuge nehmen keinen Text des Werks an, unser Server erfährt nichts über
+  das Werk. `machart_explain` nimmt seit Vikunja 1395 eine einzelne gefundene
+  Angabe in jeder Form (Code, Link, Satz, Kurzform), höchstens 400 Zeichen.
 - Werkzeuge `machart_statement` (Eingabe = JSON-Schema, `own_view` Pflicht
   ohne Vorgabe; `outputSchema`; `annotations` readOnly/idempotent) und
   `machart_explain`. Ungültige Eingabe als Ergebnis mit `isError: true` und

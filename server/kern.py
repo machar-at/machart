@@ -8,10 +8,12 @@ dem entsprechen, was badge() und sentence() im Browser liefern.
 
 Nur Python-Standardbibliothek.
 """
+import functools
 import hashlib
 import json
 import os
 import re
+import threading
 
 SITE = "https://machar.at/"
 # MACHART_DATEN nur für kern-bauen.py (prüft eine Probedatei, bevor sie die echte ersetzt)
@@ -97,6 +99,76 @@ def plakette(st, lang):
             + b["rahmen"] + "<g><title>" + alles + "</title>" + b["f0"] + "</g>" + b["linie1"]
             + "".join(b["felder"][i][v] for i, v in enumerate(c))
             + b["linie5"] + b["sicht"][p] + "</svg>")
+
+
+# --- Rückrichtung: eine Angabe in irgendeiner Form lesen (Vikunja 1395) -------------------------
+LESEN_MAX = 400  # eine Angabe ist kurz; mehr nimmt der Server nicht (kein Text des Werks)
+CODE_IM_TEXT = re.compile(r"(?<![0-9a-z])v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])", re.I)
+
+
+def angaben():
+    """Alle kanonischen Angaben (10 975) in fester Reihenfolge: Bits nur für Bereiche über 0,
+    alles selbst nur mit p1. Bewusst ohne clean(): kern-bauen.py prüft decode()/clean() daran."""
+    for n in range(256):
+        c = (n >> 6 & 3, n >> 4 & 3, n >> 2 & 3, n & 3)
+        maske = sum(1 << j for j, cat in enumerate(SUB_CAT) if c[cat])
+        for k in range(32):
+            if k & ~maske:
+                continue
+            for p in ((1,) if not any(c) else (0, 1)):
+                yield c, k, p
+
+
+def _rein(t):
+    """Leerraum vereinheitlichen: Kopieren macht aus dem geschützten Leerzeichen (fr „ :“) oft ein normales."""
+    return " ".join(t.split()).replace("\u2019", "'")  # auch ’ und ' gleich (fr „l’IA“)
+
+
+_saetze_bauen = threading.Lock()
+
+
+@functools.cache
+def _saetze():
+    return {_rein(satz(st, lang)): (st, lang) for lang in SPRACHEN for st in angaben()}
+
+
+def saetze():
+    """Satz → (Angabe, Sprache) für alle Angaben in allen Sprachen; einmal gebaut (Sekunden, ~35 MB).
+    Die Sperre hält gleichzeitige erste Anfragen davon ab, die Tabelle mehrfach zu bauen;
+    server.py baut sie beim Start im Hintergrund."""
+    with _saetze_bauen:
+        return _saetze()
+
+
+def lesen(text):
+    """Eine Angabe aus Code, Link (Markdown, Meta-Tag, Trailer …), Satz oder Kurzform.
+
+    Gibt {"form", "angabe" oder None, "stufen", "meins", "lang" oder None} zurück, None wenn
+    nichts erkannt ist. Die Kurzform nennt keine Unterpunkte: dann ist "angabe" None (Code
+    unbekannt), "stufen" und "meins" stehen fest."""
+    m = CODE_IM_TEXT.search(text)
+    if m:
+        st = decode(m.group(0))
+        return {"form": "code", "angabe": st, "stufen": st[0], "meins": st[2], "lang": None}
+    rein = _rein(text)
+    if rein.lower().startswith("machart:"):
+        rein = rein[len("machart:"):].strip()
+    treffer = saetze().get(rein)
+    if treffer:
+        st, lang = treffer
+        return {"form": "sentence", "angabe": st, "stufen": st[0], "meins": st[2], "lang": lang}
+    for lang in SPRACHEN:
+        w = DATEN["sprachen"][lang]["woerter"]
+        muster = (re.escape(w["ki"]) + "".join(f" {re.escape(f)}([0-3])" for f in KURZ)
+                  + " · (" + "|".join(re.escape(r) for r in w["resp"]) + r")(?!\w)")  # Satzzeichen danach erlaubt, nur kein angehängtes Wort
+        m = re.search(muster, rein)
+        if m:
+            stufen = tuple(int(m.group(i)) for i in range(1, 5))
+            meins = 1 if not any(stufen) else w["resp"].index(m.group(5))
+            # Unterpunkte gibt es nur bei Inhalt und Schliff: sind beide 0, steht der Code fest
+            angabe = clean(stufen, 0, meins) if not (stufen[2] or stufen[3]) else None
+            return {"form": "short", "angabe": angabe, "stufen": stufen, "meins": meins, "lang": lang}
+    return None
 
 
 def app_js_passt(app_js_pfad):

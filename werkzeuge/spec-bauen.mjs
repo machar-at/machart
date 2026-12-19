@@ -110,11 +110,19 @@ Where the sentence is too long (bio, byline, subtitle): \`<label> ■<idea> ▲<
 
 ${beispiele}
 
+**Reading a statement you found**
+
+- Code: in a link, meta tag, trailer or header it matches \`v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]\` (case-insensitive); a \`?f=…\` before the # in a link is not part of it.
+- Sentence: every statement has exactly one sentence per language (rule above), so the sentence gives back the full code. Compare it with the sentences of all statements, or ask \`api/v1/explain\`. Treat runs of spaces (also no-break spaces) as one space.
+- Short form: the four shapes give the levels, the last word gives m; the details are unknown.
+- PNG file from the generator: the code is in the text chunk (tEXt) with keyword \`Machart\`.
+
 **If you prefer a tool**
 
-- MCP server: \`${SITE}mcp\` (Streamable HTTP, no sign-in). Tools \`machart_statement\` (create, same fields as the JSON schema) and \`machart_explain\` (explain a code). Add it in your agent's MCP settings.
+- MCP server: \`${SITE}mcp\` (Streamable HTTP, no sign-in). Tools \`machart_statement\` (create, same fields as the JSON schema) and \`machart_explain\` (explain a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.
 - JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, svg, markdown, html, meta tag and git trailer.
-- Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.
+- Explain a statement you found: \`GET ${SITE}api/v1/explain?statement=<code, link, sentence or short form, URL-encoded>\`. A code or sentence answers with a redirect (301) to its code (in the language of the sentence); a short form answers with its levels and own view, without details, because the short form leaves them out.
+- Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.
 
 **Where to put it**
 
@@ -228,11 +236,19 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Bio, Byline, Untertitel, wo der Satz zu lang ist: Kurzform und Link, etwa <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'de'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. Die Formen sind die der Plakette (■ Idee, ▲ Recherche, ◆ Inhalt, ● Schliff), dahinter die Stufe; Unterpunkte fallen weg. Die Kurzform ist eine lesbare Alternative zum Code und braucht Unicode; wo es das nicht gibt, den Code nehmen. Screenreader lesen die Formen wörtlich vor; wo das zählt, lieber den Satz.</li>
       <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
     </ul>
+    <h2>Gefundene Angabe lesen</h2>
+    <ul>
+      <li>Code: steckt in Link, Meta-Tag, Trailer oder Kopf als <code>v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]</code> (Groß und klein egal); ein <code>?f=…</code> vor dem # gehört nicht dazu.</li>
+      <li>Satz: Jede Angabe hat je Sprache genau einen Satz, er führt also zum ganzen Code zurück. Mit den Sätzen aller Angaben vergleichen oder <code>api/v1/explain</code> fragen; mehrere Leerzeichen (auch geschützte) zählen als eins.</li>
+      <li>Kurzform: Die vier Formen geben die Stufen, das letzte Wort gibt m; die Unterpunkte sind unbekannt.</li>
+      <li>PNG-Datei aus dem Generator: Der Code steht im Textblock (tEXt) mit dem Schlüssel <code>Machart</code>.</li>
+    </ul>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
-      <li>MCP-Server: <code>${SITE}mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code>. In den MCP-Einstellungen des Agenten eintragen.</li>
+      <li>MCP-Server: <code>${SITE}mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code> (erklärt eine gefundene Angabe: Code, Link, Satz oder Kurzform). In den MCP-Einstellungen des Agenten eintragen.</li>
       <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, Kurzform, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
-      <li>Beide rechnen nur. Sie nehmen keinen Freitext an und speichern nichts über das Werk; es gelten dieselben Regeln zur Ehrlichkeit.</li>
+      <li>Gefundene Angabe erklären: <code>GET ${SITE}api/v1/explain?statement=&lt;Code, Link, Satz oder Kurzform&gt;</code>. Code und Satz leiten per 301 auf den Code um (in der Sprache des Satzes); die Kurzform liefert Stufen und eigene Sicht, ohne Unterpunkte, weil die Kurzform sie weglässt.</li>
+      <li>Beide rechnen nur. Text des Werks nehmen sie nie an: Zum Erklären nur die eine Angabe schicken (höchstens 400 Zeichen). Über das Werk speichern sie nichts; es gelten dieselben Regeln zur Ehrlichkeit.</li>
     </ul>
     <h2>Anweisung für Agenten zum Einfügen</h2>
     <pre>Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor (ich kann sie auch weglassen). Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil ehrlich nach dem, was in unserer Sitzung wirklich passiert ist, auf der Stufe 0–3 ein, mit einem kurzen Grund je Bereich, und baue den Link nach ${SITE}llms.txt. Setze m1 nur, wenn ich bestätige, dass das Werk für mich spricht, sonst m0. Gib Link und Satz aus.</pre>
@@ -267,11 +283,19 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Bio, byline, subtitle, where the sentence is too long: short form and link, e.g. <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. The shapes are those of the badge (■ idea, ▲ research, ◆ content, ● polish), each followed by its level; details are left out. The short form is a readable alternative to the code and needs Unicode; where that is not available, use the code. Screen readers read the shapes aloud, so where that matters, prefer the sentence.</li>
       <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
     </ul>
+    <h2>Reading a statement you found</h2>
+    <ul>
+      <li>Code: in a link, meta tag, trailer or header it matches <code>v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]</code> (case-insensitive); a <code>?f=…</code> before the # is not part of it.</li>
+      <li>Sentence: every statement has exactly one sentence per language, so the sentence gives back the full code. Compare it with the sentences of all statements or ask <code>api/v1/explain</code>; runs of spaces (also no-break spaces) count as one.</li>
+      <li>Short form: the four shapes give the levels, the last word gives m; the details are unknown.</li>
+      <li>PNG file from the generator: the code is in the text chunk (tEXt) with keyword <code>Machart</code>.</li>
+    </ul>
     <h2>Prefer a tool?</h2>
     <ul>
-      <li>MCP server: <code>${SITE}mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code>. Add it in your agent's MCP settings.</li>
+      <li>MCP server: <code>${SITE}mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code> (explains a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.</li>
       <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, short form, SVG, markdown, HTML, meta tag and git trailer.</li>
-      <li>Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.</li>
+      <li>Explain a statement you found: <code>GET ${SITE}api/v1/explain?statement=&lt;code, link, sentence or short form&gt;</code>. A code or sentence redirects (301) to its code (in the language of the sentence); a short form returns its levels and own view, without details, because the short form leaves them out.</li>
+      <li>Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.</li>
     </ul>
     <h2>Instruction for agents, ready to paste</h2>
     <pre>When you help create a work that will be published, suggest a Machart statement at the end (I may leave it out). Estimate your share per area (idea, research, content, polish) honestly from what really happened in our session, on a level 0–3 with one short reason per area, and build the link following ${SITE}llms.txt. Use m1 only if I confirm the work speaks for me, otherwise m0. Output link and sentence.</pre>

@@ -9,8 +9,10 @@ Server mit Zustand oder lokalem Zugriff).
 
 Grundsätze (konzept-agenten.md): Die Angabe ist freiwillig; wenn, dann so
 ehrlich wie möglich. Das steht in instructions und in der Werkzeugbeschreibung,
-denn beides liest das Modell. Das Werkzeug nimmt keinen Freitext an: Gründe
-und Werk bleiben im Chat, unser Server erfährt nichts darüber.
+denn beides liest das Modell. Die Werkzeuge nehmen keinen Text des Werks an:
+Gründe und Werk bleiben im Chat, unser Server erfährt nichts darüber.
+machart_explain nimmt nur eine einzelne Angabe (Code, Link, Satz, Kurzform),
+höchstens kern.LESEN_MAX Zeichen.
 
 Reine Funktionen; server.py verdrahtet sie und zählt erfolgreiche Angaben (nicht
 aus Browsern: sonst könnte jede Webseite über ihre Besucher zählen lassen).
@@ -80,13 +82,18 @@ WERKZEUGE = [
     },
     {
         "name": "machart_explain",
-        "title": "Explain a Machart code",
-        "description": "Read an existing Machart code like v1-a0333-d1-m0 (sentence, link, levels). Only for "
-                       "reading. To make a statement use machart_statement; never build a code by hand.",
-        "inputSchema": {"type": "object", "additionalProperties": False, "required": ["code"], "properties": {
-            "code": {"type": "string", "description": "e.g. v1-a0333-d1-m0"},
-            "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Default en."}}},
-        "outputSchema": {"type": "object", "properties": {k: {"type": "string"} for k in ("code", "link", "lang", "sentence")}},
+        "title": "Explain a Machart statement",
+        "description": "Read an existing Machart statement you found: a code like v1-a0333-d1-m0, a link, a "
+                       "sentence or a short form (KI ■0 ▲3 ◆3 ●3 · ungeprüft). Send only the statement, at most "
+                       f"{kern.LESEN_MAX} characters, never the work. Only for reading. To make a statement use "
+                       "machart_statement; never build a code by hand.",
+        "inputSchema": {"type": "object", "additionalProperties": False, "required": ["statement"], "properties": {
+            "statement": {"type": "string", "maxLength": kern.LESEN_MAX,
+                          "description": "e.g. v1-a0333-d1-m0, a machar.at link, a sentence or a short form"},
+            "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Default: the language of the sentence or short form, else en."}}},
+        "outputSchema": {"type": "object", "properties": {
+            **{k: {"type": "string"} for k in ("form", "code", "link", "lang", "sentence", "note")},
+            "levels": {"type": "object"}, "own_view": {"type": "boolean"}, "details": {"type": "null"}}},
         "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False},
     },
 ]
@@ -123,11 +130,18 @@ def _ergebnis(a):
             "structuredContent": strukt}
 
 
-def _erklaerung(a):
+def _erklaerung(a, form):
     text = (f"Existing Machart statement {a['code']}: {a['sentence']}\n{a['link']}\n"
             f"To make a new statement use machart_statement.")
     return {"content": [{"type": "text", "text": text}],
-            "structuredContent": {k: a[k] for k in ("code", "link", "lang", "sentence")}}
+            "structuredContent": {"form": form, **{k: a[k] for k in ("code", "link", "lang", "sentence")}}}
+
+
+def _teil(t):
+    stufen = ", ".join(f"{k} {v}" for k, v in t["levels"].items())
+    text = (f"Machart short form: {stufen}; own view: {'yes' if t['own_view'] else 'no (used unchecked)'}. "
+            f"{t['note']} To make a new statement use machart_statement.")
+    return {"content": [{"type": "text", "text": text}], "structuredContent": t}
 
 
 def _nur(args, erlaubt):
@@ -151,11 +165,14 @@ def werkzeug(name, args):
             st, lang = schnittstelle.zustand(args), args["lang"]
             return _ergebnis(schnittstelle.antwort(st, lang)), ((st, lang) if zaehlen else None)
         if name == "machart_explain":
-            _nur(args, ("code", "lang"))
-            st = kern.decode(args.get("code") if isinstance(args.get("code"), str) else "")
-            if st is None:
-                raise schnittstelle.Ungueltig(schnittstelle.KEIN_CODE)
-            return _erklaerung(schnittstelle.antwort(st, schnittstelle.sprache(args.get("lang")))), None
+            if "code" in args and "statement" not in args:
+                raise schnittstelle.Ungueltig("'code' is now 'statement': a Machart code, link, sentence or short form")
+            _nur(args, ("statement", "lang"))
+            r = schnittstelle.lesen(args.get("statement"))
+            lang = schnittstelle.sprache(args.get("lang") or r["lang"])
+            if r["angabe"]:
+                return _erklaerung(schnittstelle.antwort(r["angabe"], lang), r["form"]), None
+            return _teil(schnittstelle.teilantwort(r, lang)), None
         return None, None
     except schnittstelle.Ungueltig as e:
         return _werkzeug_fehler(str(e)), None
