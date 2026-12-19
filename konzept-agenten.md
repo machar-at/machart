@@ -10,14 +10,14 @@ etwas über das Werk oder die Person erfahren.
 Eine Angabe passt in einen kurzen Code, und die Erklärseite liest ihn aus dem
 Teil hinter `#` (den der Browser nie an den Server schickt):
 
-    https://machar.at/zeige.html#v1-c0333-k1-p1
+    https://machar.at/zeige.html#v1-a0333-d1-m1
 
 | Teil | Bedeutung |
 |---|---|
 | `v1` | Version des Schemas |
-| `c` + 4 Ziffern | Stufe je Bereich in der Reihenfolge Idee, Recherche, Inhalt, Schliff: `0` selbst, `1` mit KI besprochen, `2` gemeinsam mit KI, `3` von KI |
-| `k` + Hex | Unterpunkte als Bits: 1 Text, 2 Bilder, 4 Code, 8 Ton (gehören zu Inhalt), 16 Übersetzung (gehört zu Schliff); nur gültig, wenn der Bereich nicht 0 ist |
-| `p` + 0/1 | Spricht für mich: `1` „spricht für mich“ (ich stehe dahinter), `0` „ungeprüft übernommen“ (seit 2026-12-18; Feld heißt `own_view`) |
+| `a` + 4 Ziffern (areas) | Stufe je Bereich in der Reihenfolge Idee, Recherche, Inhalt, Schliff: `0` selbst, `1` mit KI besprochen, `2` gemeinsam mit KI, `3` von KI |
+| `d` + Hex (details) | Unterpunkte als Bits: 1 Text, 2 Bilder, 4 Code, 8 Ton (gehören zu Inhalt), 16 Übersetzung (gehört zu Schliff); nur gültig, wenn der Bereich nicht 0 ist |
+| `m` + 0/1 (mine) | Spricht für mich: `1` „spricht für mich“ (ich stehe dahinter), `0` „ungeprüft übernommen“ (seit 2026-12-18; Feld heißt `own_view`) |
 
 Daraus folgt der wichtigste Satz dieses Konzepts: **Die leichteste Einbindung
 braucht gar keinen Dienst.** Ein Agent, der das Schema kennt, baut den Link
@@ -32,9 +32,9 @@ abholen.
    zwischenspeicherbar.
 2. **Wir erfahren nichts über das Werk.** Keine Titel, keine URLs des Werks,
    keine Texte als Eingabe. Nur die Angabe selbst.
-3. **„Spricht für mich“ gehört dem Menschen.** Ein Agent darf `p1` („spricht für
+3. **„Spricht für mich“ gehört dem Menschen.** Ein Agent darf `m1` („spricht für
    mich“) nur setzen, wenn ein Mensch es ausdrücklich bestätigt
-   hat. Ohne Bestätigung ist `p0` Pflicht. Das steht in der Spezifikation, in
+   hat. Ohne Bestätigung ist `m0` Pflicht. Das steht in der Spezifikation, in
    der Werkzeugbeschreibung des MCP-Servers und in jedem Beispiel.
 4. **Ehrlich zählen oder gar nicht.** Siehe „Zählen“ unten.
 5. **Freiwillig, aber ehrlich** (Betreiber, 2026-12-18). Niemand muss eine Angabe
@@ -56,7 +56,7 @@ abholen.
 
 - `https://machar.at/spec.html` (HTML) und `https://machar.at/llms.txt` (Klartext
   nach llmstxt.org): Schema wie oben, Satzbausteine in allen acht Sprachen,
-  Beispiele, Regel zu `p`. Für Agenten, die Webseiten lesen können.
+  Beispiele, Regel zu `m`. Für Agenten, die Webseiten lesen können.
 - `https://machar.at/schema/v1.json`: JSON-Schema der Angabe
   (`{idea, research, content, polish, details[], own_view}`) mit der
   Abbildung auf den Code.
@@ -66,8 +66,8 @@ abholen.
   > Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am
   > Ende eine Machart-Angabe vor. Schätze je Bereich (Idee, Recherche, Inhalt,
   > Schliff) die Stufe 0–3 ein und baue den Link
-  > `https://machar.at/zeige.html#v1-c<I><R><N><S>-k<Hex>-p0` nach
-  > https://machar.at/llms.txt. Setze p1 nur, wenn ich bestätige, dass das
+  > `https://machar.at/zeige.html#v1-a<I><R><N><S>-d<Hex>-m0` nach
+  > https://machar.at/llms.txt. Setze m1 nur, wenn ich bestätige, dass das
   > Werk für mich spricht. Gib Link und Satz aus.
 
 Aufwand: eine statische Seite, eine Textdatei, eine JSON-Datei. Ausrollen mit
@@ -102,7 +102,7 @@ Wort-Aliase (acht Sprachen mal Synonyme wären Pflege und Mehrdeutigkeit); eine
 
     GET https://machar.at/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de
                                                                 (301 auf /api/v1/<code>?lang=de, seit 2026-12-18)
-    GET https://machar.at/api/v1/v1-c0333-k1-p0?lang=en      (einen Code erklären)
+    GET https://machar.at/api/v1/v1-a0333-d1-m0?lang=en      (einen Code erklären)
 
 Antwort mit `code` (kanonisch), `link`, `sentence`, `markdown`, `html`, `meta`
 und **`svg` als Text**: Der empfohlene Weg ist, die Plakette als Datei im Werk
@@ -165,7 +165,7 @@ POST mit JSON-Antwort, ohne Anmeldung). Einbinden heißt: URL eintragen.
 Nur falls je eine Plattform kein eingebettetes SVG und keine Datei erlaubt.
 Dann gilt:
 
-    https://machar.at/p/de/v1-c0333-k1-p0.svg
+    https://machar.at/p/de/v1-a0333-d1-m0.svg
 
 **Datenschutz-Risiko, deshalb zuletzt:** Eine eingebundene Bild-URL wird bei
 jedem Seitenaufruf abgerufen: Leser-IP, die Angabe, die Herkunftsseite. Das
@@ -203,8 +203,8 @@ Bibliotheken, Redaktionssysteme):
 
 | Wo | Form |
 |---|---|
-| HTML-Seite | `<meta name="machart" content="v1-c0333-k1-p0">` und `<link rel="machart" href="https://machar.at/zeige.html#v1-…">` |
-| Git-Commit | Trailer `Machart: v1-c0333-k1-p0` (wie `Co-authored-by`) |
+| HTML-Seite | `<meta name="machart" content="v1-a0333-d1-m0">` und `<link rel="machart" href="https://machar.at/zeige.html#v1-…">` |
+| Git-Commit | Trailer `Machart: v1-a0333-d1-m0` (wie `Co-authored-by`) |
 | Markdown/README | Bild-Link aus Stufe 1 |
 | Dateien (Bilder, PDF) | XMP-Feld bzw. PDF-Metadaten `machart` (später; C2PA beobachten) |
 | HTTP-Antwort | Kopf `Machart: v1-…` (für APIs, die KI-Text ausliefern) |

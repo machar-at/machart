@@ -2,7 +2,7 @@ E2E 2026-12-18, lokal unter der CSP von csp-eigen (script-src 'self'), Chromium 
 
 zeige.html
 OK    keine Fehler unter CSP
-OK    Markierung c0333 p1
+OK    Markierung a0333 m1
 OK    Unterpunkt „Text“ unter Inhalt
 OK    Kopf 0 · selbst … 3 · von KI
 OK    Hinweis Selbstauskunft da
@@ -12,7 +12,7 @@ OK    Abstand „meins“ zum Strich ≥ 5
 OK    Klick auf Feld Schliff hebt lg-4 hervor
 OK    Sprache en: Kopf und Zeilen übersetzt
 OK    Sprache en: Hervorhebung bleibt
-OK    Markierung c1203 p0
+OK    Markierung a1203 m0
 OK    Feld aus Link (?f=2) hervorgehoben
 OK    Unterpunkt Übersetzung unter Schliff
 OK    Screenreader: gewählte Zelle sagt die Stufe

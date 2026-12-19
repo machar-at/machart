@@ -182,10 +182,10 @@ function short(s, code = lang){
   const l = T[code], st = clean(s);
   return `${l.ki} ${st.c.map((v, i) => SHORT[i] + v).join(' ')}` + (st.p === null ? '' : ` · ${l.resp[st.p]}`);
 }
-// Link: #v1-c<vier Ziffern>-k<hex>-p<0|1>; der Lesende sieht ihn in seiner Sprache
-const encode = s => { const t = clean(s); return `v1-c${t.c.join('')}-k${t.k.toString(16)}-p${t.p}`; };
+// Link: #v1-a<vier Ziffern>-d<hex>-m<0|1> (a areas, d details, m mine); der Lesende sieht ihn in seiner Sprache
+const encode = s => { const t = clean(s); return `v1-a${t.c.join('')}-d${t.k.toString(16)}-m${t.p}`; };
 function decode(h){
-  const r = /^#?v1-c([0-3]{4})-k([0-9a-fA-F]{1,2})-p([01])$/.exec(h || '');  // Hex auch groß: Agenten schreiben es mal so
+  const r = /^#?v1-a([0-3]{4})-d([0-9a-fA-F]{1,2})-m([01])$/.exec(h || '');  // Hex auch groß: Agenten schreiben es mal so
   return r ? clean({c:[...r[1]].map(Number), k:parseInt(r[2],16)&31, p:+r[3]}) : null;
 }
 // Feld eines Plakettenlinks (?f=0 … ?f=5 vor dem #, gehört nicht zum Code), sonst null

@@ -34,7 +34,7 @@ import threading
 from playwright.sync_api import sync_playwright
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
-SEITEN = ["index.html", "zeige.html#v1-c1203-k1-p1", "zeige.html?f=2#v1-c1203-k1-p1", "zeige.html#kaputt",
+SEITEN = ["index.html", "zeige.html#v1-a1203-d1-m1", "zeige.html?f=2#v1-a1203-d1-m1", "zeige.html#kaputt",
           "statistik.html", "kontakt.html", "rechtliches.html", "spec.html", "gibt/es/nicht/404.html"]
 # Beispielzahlen für die Statistik: die gebaute Ausgabe hat keine (die schreibt der Timer auf dem Server),
 # ohne sie blieben Balken, Liste und Wochen leer und ungeprüft

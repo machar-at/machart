@@ -56,7 +56,7 @@ const BEISPIELE = [
 const zitate = a => a.map(w => JSON.stringify(w)).join(', ');
 const vokabeln = LANGS.map(k => {
   const l = T[k];
-  return `- ${k}: areas ${zitate(l.cats)}; levels 0–3 ${zitate(l.lv)}; details ${zitate(l.subs)}; separator ${JSON.stringify(l.colon)}; all ${JSON.stringify(l.all)}; all zero ${JSON.stringify(l.none)}; p1 ${JSON.stringify(l.ok)}; p0 ${JSON.stringify(l.notOk)}; label ${JSON.stringify(l.ki)}; short p1 ${JSON.stringify(l.resp[1])}; short p0 ${JSON.stringify(l.resp[0])}`;
+  return `- ${k}: areas ${zitate(l.cats)}; levels 0–3 ${zitate(l.lv)}; details ${zitate(l.subs)}; separator ${JSON.stringify(l.colon)}; all ${JSON.stringify(l.all)}; all zero ${JSON.stringify(l.none)}; m1 ${JSON.stringify(l.ok)}; m0 ${JSON.stringify(l.notOk)}; label ${JSON.stringify(l.ki)}; short m1 ${JSON.stringify(l.resp[1])}; short m0 ${JSON.stringify(l.resp[0])}`;
 }).join('\n');
 const beispiele = BEISPIELE.map(([s, was]) => `- ${was}: \`${code(s)}\`\n  ${SITE}zeige.html#${code(s)}\n  de: ${satzVonSeite(s, 'de')}\n  en: ${satzVonSeite(s, 'en')}`).join('\n');
 const llms = `# Machart
@@ -67,21 +67,21 @@ AI agents and automated tools may attach a Machart statement to anything they he
 
 **The code**
 
-\`v1-c<I><R><C><P>-k<hex>-p<0|1>\`
+\`v1-a<I><R><C><P>-d<hex>-m<0|1>\`  (a areas, d details, m mine)
 
-- \`c\` + four digits, one per area, always in this order: 1st digit idea, 2nd research, 3rd content, 4th polish. Each 0–3:
+- \`a\` + four digits, one per area, always in this order: 1st digit idea, 2nd research, 3rd content, 4th polish. Each 0–3:
   0 = myself (no AI), 1 = discussed with AI, 2 = together with AI, 3 = by AI.
-  Example: idea 2, research 0, content 0, polish 3 gives \`c2003\`.
+  Example: idea 2, research 0, content 0, polish 3 gives \`a2003\`.
   Check before you answer: read the four digits back one by one and make sure the sentence says the same.
-- \`k\` + the sum of the detail bits in lowercase hex, \`k0\` to \`k1f\`: 1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish. Leave out details of an area at level 0. Use \`k0\` if none. Example: text + translation = 1 + 16 = 17 = \`k11\`.
-- \`p1\` = "speaks for me" (the person behind the work has made it their own and stands behind it), \`p0\` = "used unchecked".
-- **Rule for agents: use p1 only if a human has explicitly confirmed it. Otherwise always p0.** An agent must not speak for a person. If all four areas are 0, p is always 1 (nothing was taken from AI).
+- \`d\` + the sum of the detail bits in lowercase hex, \`d0\` to \`d1f\`: 1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish. Leave out details of an area at level 0. Use \`d0\` if none. Example: text + translation = 1 + 16 = 17 = \`d11\`.
+- \`m1\` = "speaks for me" (mine: the person behind the work has made it their own and stands behind it), \`m0\` = "used unchecked".
+- **Rule for agents: use m1 only if a human has explicitly confirmed it. Otherwise always m0.** An agent must not speak for a person. If all four areas are 0, m is always 1 (nothing was taken from AI).
 
 Link: \`${SITE}zeige.html#<code>\` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language).
 
 **Stability**
 
-- A v1 code means the same forever. Words and translations may get better; what the digits, bits and p stand for never changes.
+- A v1 code means the same forever. Words and translations may get better; what the digits, bits and m stand for never changes.
 - The whole statement lives in the code. Anyone can read it with this specification alone, without machar.at; what the code means is under CC BY 4.0.
 - If the meaning ever has to change, there will be a new prefix (v2-…). A v1 code is never reinterpreted, and machar.at keeps showing and explaining v1 codes (zeige.html, api/v1, schema/v1.json) for as long as it runs.
 - A code with an unknown prefix: do not guess what it means; show the code or link as it is.
@@ -98,13 +98,13 @@ Judge each area on its own: working closely on the content does not make the ide
 
 **The sentence**
 
-Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: group the areas by level, highest level first (3, 2, 1, then 0), each group as the areas joined by ", " (each area followed by " (<details>)" if it has any, several details joined by ", " in the order listed above) plus "<separator><level>"; join the groups with "; "; end with "." and a space and the p sentence. If all four areas have the same level: "<all> <level>" plus " (<all details>)" if any, then "." and the p sentence; if that level is 0, use the "all zero" sentence instead.
+Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: group the areas by level, highest level first (3, 2, 1, then 0), each group as the areas joined by ", " (each area followed by " (<details>)" if it has any, several details joined by ", " in the order listed above) plus "<separator><level>"; join the groups with "; "; end with "." and a space and the m sentence. If all four areas have the same level: "<all> <level>" plus " (<all details>)" if any, then "." and the m sentence; if that level is 0, use the "all zero" sentence instead.
 
 ${vokabeln}
 
 **The short form**
 
-Where the sentence is too long (bio, byline, subtitle): \`<label> ■<idea> ▲<research> ◆<content> ●<polish> · <short p1 or short p0>\`, words from the list above, e.g. \`${K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en')}\`. The shapes are those of the badge, always in this order, each directly followed by its level: ■ (U+25A0) idea, ▲ (U+25B2) research, ◆ (U+25C6) content, ● (U+25CF) polish, then " · " (U+00B7). No details. Add the link where it fits. It is a human-readable alternative to the code and needs Unicode: where Unicode is not available, use the code. Screen readers read the shapes aloud ("black square"), so where that matters, prefer the sentence.
+Where the sentence is too long (bio, byline, subtitle): \`<label> ■<idea> ▲<research> ◆<content> ●<polish> · <short m1 or short m0>\`, words from the list above, e.g. \`${K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en')}\`. The shapes are those of the badge, always in this order, each directly followed by its level: ■ (U+25A0) idea, ▲ (U+25B2) research, ◆ (U+25C6) content, ● (U+25CF) polish, then " · " (U+00B7). No details. Add the link where it fits. It is a human-readable alternative to the code and needs Unicode: where Unicode is not available, use the code. Screen readers read the shapes aloud ("black square"), so where that matters, prefer the sentence.
 
 **Examples**
 
@@ -130,8 +130,8 @@ ${beispiele}
 - [Specification](${SITE}spec.html): the same rules for people, German and English, with a table of all words
 - [JSON schema](${SITE}schema/v1.json): a statement as an object (idea, research, content, polish, details, own_view)
 - [MCP server](${SITE}mcp): tools machart_statement and machart_explain (Streamable HTTP, no sign-in)
-- [JSON API](${SITE}api/v1/v1-c0333-k1-p0?lang=en): GET, explain a code or build one from parameters
-- [Explanation page](${SITE}zeige.html#v1-c0333-k1-p0): what readers see when they open a link
+- [JSON API](${SITE}api/v1/v1-a0333-d1-m0?lang=en): GET, explain a code or build one from parameters
+- [Explanation page](${SITE}zeige.html#v1-a0333-d1-m0): what readers see when they open a link
 
 ## Optional
 
@@ -146,7 +146,7 @@ const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: SITE + 'schema/v1.json',
   title: 'Machart statement v1',
-  description: 'How much AI was involved in a work. Encodes to the code v1-c<idea><research><content><polish>-k<sum of detail bits, lowercase hex 0 to 1f>-p<0|1>; link ' + SITE + 'zeige.html#<code>. A v1 code means the same forever; a change of meaning gets a new prefix. Rules: ' + SITE + 'llms.txt',
+  description: 'How much AI was involved in a work. Encodes to the code v1-a<idea><research><content><polish>-d<sum of detail bits, lowercase hex 0 to 1f>-m<0|1>; link ' + SITE + 'zeige.html#<code>. A v1 code means the same forever; a change of meaning gets a new prefix. Rules: ' + SITE + 'llms.txt',
   type: 'object',
   required: CAT_KEYS.concat('own_view'),
   additionalProperties: false,
@@ -154,7 +154,7 @@ const schema = {
     ...Object.fromEntries(CAT_KEYS.map((k, i) => [k, {...stufe, description: `${T.en.cats[i]} (${T.en.hints[i]}): ${stufe.description}`}])),
     details: {type: 'array', uniqueItems: true, items: {enum: SUB_KEYS},
       description: 'Optional. text, images, code, audio refine content (bits 1, 2, 4, 8); translation refines polish (bit 16). Ignored if that area is 0.'},
-    own_view: {type: 'boolean', description: 'true = speaks for the author, they stand behind it (p1). Always true if all four levels are 0. Agents: true only after a human confirmed it; otherwise false (p0).'},
+    own_view: {type: 'boolean', description: 'true = speaks for the author, they stand behind it (m1). Always true if all four levels are 0. Agents: true only after a human confirmed it; otherwise false (m0).'},
   },
   examples: BEISPIELE.map(([s]) => ({
     ...Object.fromEntries(CAT_KEYS.map((k, i) => [k, s.c[i]])),
@@ -167,7 +167,7 @@ fs.writeFileSync(path.join(WEB, 'schema', 'v1.json'), JSON.stringify(schema, nul
 
 // --- spec.html ----------------------------------------------------------------------
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const tabelle = `<div class="scroll"><table class="spec"><thead><tr><th><span class="sr">Sprache / language</span></th>${CAT_KEYS.map((_, i) => `<th>c${i + 1}</th>`).join('')}<th>0</th><th>1</th><th>2</th><th>3</th><th>k</th><th>p1 / p0</th></tr></thead><tbody>` +
+const tabelle = `<div class="scroll"><table class="spec"><thead><tr><th><span class="sr">Sprache / language</span></th>${CAT_KEYS.map((_, i) => `<th>a${i + 1}</th>`).join('')}<th>0</th><th>1</th><th>2</th><th>3</th><th>d</th><th>m1 / m0</th></tr></thead><tbody>` +
   LANGS.map(k => { const l = T[k]; return `<tr lang="${k}"><th>${k}</th>${l.cats.map(c => `<td>${esc(c)}</td>`).join('')}${l.lv.map(v => `<td>${esc(v)}</td>`).join('')}<td>${esc(l.subs.join(', '))}</td><td>${esc(l.ok)} / ${esc(l.notOk)}</td></tr>`; }).join('') +
   '</tbody></table></div>';
 const bsp = lang => '<ul>' + BEISPIELE.map(([s]) => `<li><a href="zeige.html#${code(s)}"><code>${code(s)}</code></a><br>${esc(satzVonSeite(s, lang))}</li>`).join('') + '</ul>';
@@ -177,7 +177,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machart · Für KI-Agenten und Schnittstellen</title>
-<meta name="claude:search" content="Spezifikation der Machart-Angabe für Agenten und Schnittstellen: Aufbau des Codes v1-c…-k…-p…, Stufen 0 bis 3 je Bereich, Unterpunkte als Bitmaske, Regel „spricht für mich“, Satzbausteine in acht Sprachen, Einbindung als Link, Meta-Tag, Git-Trailer und HTTP-Kopf. Deutsch und Englisch; maschinenlesbar auch als llms.txt und JSON-Schema.">
+<meta name="claude:search" content="Spezifikation der Machart-Angabe für Agenten und Schnittstellen: Aufbau des Codes v1-a…-d…-m…, Stufen 0 bis 3 je Bereich, Unterpunkte als Bitmaske, Regel „spricht für mich“, Satzbausteine in acht Sprachen, Einbindung als Link, Meta-Tag, Git-Trailer und HTTP-Kopf. Deutsch und Englisch; maschinenlesbar auch als llms.txt und JSON-Schema.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:description" content="Spezifikation der Machart-Angabe für KI-Agenten und Schnittstellen.">
 <meta property="og:image" content="https://machar.at/vorschau.png">
@@ -203,16 +203,16 @@ table.spec th,table.spec td{padding:5px 8px;border-bottom:1px solid var(--rule);
     <h1>Machart für Agenten und Schnittstellen</h1>
     <p class="lead">Jeder KI-Agent und jedes Programm kann eine Machart-Angabe selbst bauen: Die ganze Angabe steht in einem kurzen Code im Link. Kein Konto, kein Schlüssel, kein Aufruf unseres Servers. Für Agenten gibt es dasselbe als <a href="llms.txt">llms.txt</a> und als <a href="schema/v1.json">JSON-Schema</a>.</p>
     <h2>Der Code</h2>
-    <pre>v1-c&lt;Idee&gt;&lt;Recherche&gt;&lt;Inhalt&gt;&lt;Schliff&gt;-k&lt;hex&gt;-p&lt;0|1&gt;
-${SITE}zeige.html#v1-c0333-k1-p0</pre>
+    <pre>v1-a&lt;Idee&gt;&lt;Recherche&gt;&lt;Inhalt&gt;&lt;Schliff&gt;-d&lt;hex&gt;-m&lt;0|1&gt;
+${SITE}zeige.html#v1-a0333-d1-m0</pre>
     <ul>
-      <li><code>c</code> und vier Ziffern, je Bereich 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI.</li>
-      <li><code>k</code> und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>k0</code> bis <code>k1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Unterpunkte eines Bereichs mit Stufe 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>k11</code>.</li>
-      <li><code>p1</code> spricht für mich (ich stehe dahinter), <code>p0</code> ungeprüft übernommen. <b>Ein Agent setzt p1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b> Sind alle vier Bereiche 0, gilt immer p1.</li>
+      <li><code>a</code> (areas, Bereiche) und vier Ziffern, je Bereich 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI.</li>
+      <li><code>d</code> (details, Unterpunkte) und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>d0</code> bis <code>d1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Unterpunkte eines Bereichs mit Stufe 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>d11</code>.</li>
+      <li><code>m1</code> (mine, meins) spricht für mich (ich stehe dahinter), <code>m0</code> ungeprüft übernommen. <b>Ein Agent setzt m1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b> Sind alle vier Bereiche 0, gilt immer m1.</li>
     </ul>
     <h2>Stabilität</h2>
     <ul>
-      <li>Ein v1-Code bedeutet für immer dasselbe. Wörter und Übersetzungen dürfen besser werden; was Ziffern, Bits und p bedeuten, ändert sich nie.</li>
+      <li>Ein v1-Code bedeutet für immer dasselbe. Wörter und Übersetzungen dürfen besser werden; was Ziffern, Bits und m bedeuten, ändert sich nie.</li>
       <li>Die ganze Angabe steht im Code. Lesen kann ihn jeder mit dieser Spezifikation allein, auch ohne machar.at; was der Code bedeutet, steht unter CC BY 4.0.</li>
       <li>Muss sich die Bedeutung jemals ändern, gibt es ein neues Präfix (v2-…). Ein v1-Code wird nie umgedeutet, und machar.at zeigt und erklärt v1-Codes (zeige.html, api/v1, schema/v1.json), solange es die Seite gibt.</li>
       <li>Ein Code mit unbekanntem Präfix: nicht raten, was er bedeutet, sondern Code oder Link unverändert zeigen.</li>
@@ -223,7 +223,7 @@ ${SITE}zeige.html#v1-c0333-k1-p0</pre>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v1-…</code>.</li>
-      <li>Bio, Byline, Untertitel, wo der Satz zu lang ist: Kurzform und Link, etwa <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'de'))} ${SITE}zeige.html#v1-c0333-k1-p0</code>. Die Formen sind die der Plakette (■ Idee, ▲ Recherche, ◆ Inhalt, ● Schliff), dahinter die Stufe; Unterpunkte fallen weg. Die Kurzform ist eine lesbare Alternative zum Code und braucht Unicode; wo es das nicht gibt, den Code nehmen. Screenreader lesen die Formen wörtlich vor; wo das zählt, lieber den Satz.</li>
+      <li>Bio, Byline, Untertitel, wo der Satz zu lang ist: Kurzform und Link, etwa <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'de'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. Die Formen sind die der Plakette (■ Idee, ▲ Recherche, ◆ Inhalt, ● Schliff), dahinter die Stufe; Unterpunkte fallen weg. Die Kurzform ist eine lesbare Alternative zum Code und braucht Unicode; wo es das nicht gibt, den Code nehmen. Screenreader lesen die Formen wörtlich vor; wo das zählt, lieber den Satz.</li>
       <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
     </ul>
     <h2>Lieber ein Werkzeug?</h2>
@@ -233,7 +233,7 @@ ${SITE}zeige.html#v1-c0333-k1-p0</pre>
       <li>Beide rechnen nur. Sie nehmen keinen Freitext an und speichern nichts über das Werk; es gelten dieselben Regeln zur Ehrlichkeit.</li>
     </ul>
     <h2>Anweisung für Agenten zum Einfügen</h2>
-    <pre>Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor (ich kann sie auch weglassen). Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil ehrlich nach dem, was in unserer Sitzung wirklich passiert ist, auf der Stufe 0–3 ein, mit einem kurzen Grund je Bereich, und baue den Link nach ${SITE}llms.txt. Setze p1 nur, wenn ich bestätige, dass das Werk für mich spricht, sonst p0. Gib Link und Satz aus.</pre>
+    <pre>Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor (ich kann sie auch weglassen). Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil ehrlich nach dem, was in unserer Sitzung wirklich passiert ist, auf der Stufe 0–3 ein, mit einem kurzen Grund je Bereich, und baue den Link nach ${SITE}llms.txt. Setze m1 nur, wenn ich bestätige, dass das Werk für mich spricht, sonst m0. Gib Link und Satz aus.</pre>
     <h2>Beispiele</h2>
     ${bsp('de')}
   </div>
@@ -241,16 +241,16 @@ ${SITE}zeige.html#v1-c0333-k1-p0</pre>
     <h1>Machart for agents and APIs</h1>
     <p class="lead">Any AI agent or program can build a Machart statement on its own: the whole statement is a short code inside the link. No account, no key, no call to our server. For agents the same is available as <a href="llms.txt">llms.txt</a> and as a <a href="schema/v1.json">JSON schema</a>.</p>
     <h2>The code</h2>
-    <pre>v1-c&lt;idea&gt;&lt;research&gt;&lt;content&gt;&lt;polish&gt;-k&lt;hex&gt;-p&lt;0|1&gt;
-${SITE}zeige.html#v1-c0333-k1-p0</pre>
+    <pre>v1-a&lt;idea&gt;&lt;research&gt;&lt;content&gt;&lt;polish&gt;-d&lt;hex&gt;-m&lt;0|1&gt;
+${SITE}zeige.html#v1-a0333-d1-m0</pre>
     <ul>
-      <li><code>c</code> and four digits, per area 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI.</li>
-      <li><code>k</code> and the sum of the optional details as lowercase hex, <code>k0</code> to <code>k1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out details of an area at level 0. Example: text and translation = 1 + 16 = 17 = <code>k11</code>.</li>
-      <li><code>p1</code> speaks for me (I stand behind it), <code>p0</code> used unchecked. <b>An agent uses p1 only if a human explicitly confirmed it.</b> If all four areas are 0, p is always 1.</li>
+      <li><code>a</code> (areas) and four digits, per area 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI.</li>
+      <li><code>d</code> (details) and the sum of the optional details as lowercase hex, <code>d0</code> to <code>d1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out details of an area at level 0. Example: text and translation = 1 + 16 = 17 = <code>d11</code>.</li>
+      <li><code>m1</code> (mine) speaks for me (I stand behind it), <code>m0</code> used unchecked. <b>An agent uses m1 only if a human explicitly confirmed it.</b> If all four areas are 0, m is always 1.</li>
     </ul>
     <h2>Stability</h2>
     <ul>
-      <li>A v1 code means the same forever. Words and translations may get better; what the digits, bits and p stand for never changes.</li>
+      <li>A v1 code means the same forever. Words and translations may get better; what the digits, bits and m stand for never changes.</li>
       <li>The whole statement lives in the code. Anyone can read it with this specification alone, without machar.at; what the code means is under CC BY 4.0.</li>
       <li>If the meaning ever has to change, there will be a new prefix (v2-…). A v1 code is never reinterpreted, and machar.at keeps showing and explaining v1 codes (zeige.html, api/v1, schema/v1.json) for as long as it runs.</li>
       <li>A code with an unknown prefix: do not guess what it means; show the code or link as it is.</li>
@@ -261,7 +261,7 @@ ${SITE}zeige.html#v1-c0333-k1-p0</pre>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v1-…</code>.</li>
-      <li>Bio, byline, subtitle, where the sentence is too long: short form and link, e.g. <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en'))} ${SITE}zeige.html#v1-c0333-k1-p0</code>. The shapes are those of the badge (■ idea, ▲ research, ◆ content, ● polish), each followed by its level; details are left out. The short form is a readable alternative to the code and needs Unicode; where that is not available, use the code. Screen readers read the shapes aloud, so where that matters, prefer the sentence.</li>
+      <li>Bio, byline, subtitle, where the sentence is too long: short form and link, e.g. <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. The shapes are those of the badge (■ idea, ▲ research, ◆ content, ● polish), each followed by its level; details are left out. The short form is a readable alternative to the code and needs Unicode; where that is not available, use the code. Screen readers read the shapes aloud, so where that matters, prefer the sentence.</li>
       <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
     </ul>
     <h2>Prefer a tool?</h2>
@@ -271,7 +271,7 @@ ${SITE}zeige.html#v1-c0333-k1-p0</pre>
       <li>Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.</li>
     </ul>
     <h2>Instruction for agents, ready to paste</h2>
-    <pre>When you help create a work that will be published, suggest a Machart statement at the end (I may leave it out). Estimate your share per area (idea, research, content, polish) honestly from what really happened in our session, on a level 0–3 with one short reason per area, and build the link following ${SITE}llms.txt. Use p1 only if I confirm the work speaks for me, otherwise p0. Output link and sentence.</pre>
+    <pre>When you help create a work that will be published, suggest a Machart statement at the end (I may leave it out). Estimate your share per area (idea, research, content, polish) honestly from what really happened in our session, on a level 0–3 with one short reason per area, and build the link following ${SITE}llms.txt. Use m1 only if I confirm the work speaks for me, otherwise m0. Output link and sentence.</pre>
     <h2>Examples</h2>
     ${bsp('en')}
   </div>

@@ -81,10 +81,10 @@ WERKZEUGE = [
     {
         "name": "machart_explain",
         "title": "Explain a Machart code",
-        "description": "Read an existing Machart code like v1-c0333-k1-p0 (sentence, link, levels). Only for "
+        "description": "Read an existing Machart code like v1-a0333-d1-m0 (sentence, link, levels). Only for "
                        "reading. To make a statement use machart_statement; never build a code by hand.",
         "inputSchema": {"type": "object", "additionalProperties": False, "required": ["code"], "properties": {
-            "code": {"type": "string", "description": "e.g. v1-c0333-k1-p0"},
+            "code": {"type": "string", "description": "e.g. v1-a0333-d1-m0"},
             "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Default en."}}},
         "outputSchema": {"type": "object", "properties": {k: {"type": "string"} for k in ("code", "link", "lang", "sentence")}},
         "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False},

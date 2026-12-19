@@ -6,21 +6,21 @@ AI agents and automated tools may attach a Machart statement to anything they he
 
 **The code**
 
-`v1-c<I><R><C><P>-k<hex>-p<0|1>`
+`v1-a<I><R><C><P>-d<hex>-m<0|1>`  (a areas, d details, m mine)
 
-- `c` + four digits, one per area, always in this order: 1st digit idea, 2nd research, 3rd content, 4th polish. Each 0–3:
+- `a` + four digits, one per area, always in this order: 1st digit idea, 2nd research, 3rd content, 4th polish. Each 0–3:
   0 = myself (no AI), 1 = discussed with AI, 2 = together with AI, 3 = by AI.
-  Example: idea 2, research 0, content 0, polish 3 gives `c2003`.
+  Example: idea 2, research 0, content 0, polish 3 gives `a2003`.
   Check before you answer: read the four digits back one by one and make sure the sentence says the same.
-- `k` + the sum of the detail bits in lowercase hex, `k0` to `k1f`: 1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish. Leave out details of an area at level 0. Use `k0` if none. Example: text + translation = 1 + 16 = 17 = `k11`.
-- `p1` = "speaks for me" (the person behind the work has made it their own and stands behind it), `p0` = "used unchecked".
-- **Rule for agents: use p1 only if a human has explicitly confirmed it. Otherwise always p0.** An agent must not speak for a person. If all four areas are 0, p is always 1 (nothing was taken from AI).
+- `d` + the sum of the detail bits in lowercase hex, `d0` to `d1f`: 1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish. Leave out details of an area at level 0. Use `d0` if none. Example: text + translation = 1 + 16 = 17 = `d11`.
+- `m1` = "speaks for me" (mine: the person behind the work has made it their own and stands behind it), `m0` = "used unchecked".
+- **Rule for agents: use m1 only if a human has explicitly confirmed it. Otherwise always m0.** An agent must not speak for a person. If all four areas are 0, m is always 1 (nothing was taken from AI).
 
 Link: `https://machar.at/zeige.html#<code>` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language).
 
 **Stability**
 
-- A v1 code means the same forever. Words and translations may get better; what the digits, bits and p stand for never changes.
+- A v1 code means the same forever. Words and translations may get better; what the digits, bits and m stand for never changes.
 - The whole statement lives in the code. Anyone can read it with this specification alone, without machar.at; what the code means is under CC BY 4.0.
 - If the meaning ever has to change, there will be a new prefix (v2-…). A v1 code is never reinterpreted, and machar.at keeps showing and explaining v1 codes (zeige.html, api/v1, schema/v1.json) for as long as it runs.
 - A code with an unknown prefix: do not guess what it means; show the code or link as it is.
@@ -37,41 +37,41 @@ Judge each area on its own: working closely on the content does not make the ide
 
 **The sentence**
 
-Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: group the areas by level, highest level first (3, 2, 1, then 0), each group as the areas joined by ", " (each area followed by " (<details>)" if it has any, several details joined by ", " in the order listed above) plus "<separator><level>"; join the groups with "; "; end with "." and a space and the p sentence. If all four areas have the same level: "<all> <level>" plus " (<all details>)" if any, then "." and the p sentence; if that level is 0, use the "all zero" sentence instead.
+Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: group the areas by level, highest level first (3, 2, 1, then 0), each group as the areas joined by ", " (each area followed by " (<details>)" if it has any, several details joined by ", " in the order listed above) plus "<separator><level>"; join the groups with "; "; end with "." and a space and the m sentence. If all four areas have the same level: "<all> <level>" plus " (<all details>)" if any, then "." and the m sentence; if that level is 0, use the "all zero" sentence instead.
 
-- de: areas "Idee", "Recherche", "Inhalt", "Schliff"; levels 0–3 "selbst", "mit KI besprochen", "gemeinsam mit KI", "von KI"; details "Text", "Bilder", "Code", "Ton", "Übersetzung"; separator ": "; all "Alles"; all zero "Ohne KI erstellt."; p1 "Spricht für mich."; p0 "Ungeprüft übernommen."; label "KI"; short p1 "meins"; short p0 "ungeprüft"
-- en: areas "Idea", "Research", "Content", "Polish"; levels 0–3 "myself", "discussed with AI", "together with AI", "by AI"; details "text", "images", "code", "audio", "translation"; separator ": "; all "Everything"; all zero "Made without AI."; p1 "Speaks for me."; p0 "Used unchecked."; label "AI"; short p1 "mine"; short p0 "unchecked"
-- fr: areas "Idée", "Recherche", "Contenu", "Finition"; levels 0–3 "moi-même", "discuté avec l’IA", "en collaboration avec l’IA", "par l’IA"; details "texte", "images", "code", "son", "traduction"; separator " : "; all "Tout"; all zero "Réalisé sans IA."; p1 "Parle pour moi."; p0 "Repris sans vérification."; label "IA"; short p1 "le mien"; short p0 "non vérifié"
-- it: areas "Idea", "Ricerca", "Contenuto", "Rifinitura"; levels 0–3 "da me", "discusso con l’IA", "insieme all’IA", "dall’IA"; details "testo", "immagini", "codice", "audio", "traduzione"; separator ": "; all "Tutto"; all zero "Realizzato senza IA."; p1 "Parla per me."; p0 "Ripreso senza verifica."; label "IA"; short p1 "mio"; short p0 "non verificato"
-- es: areas "Idea", "Indagación", "Contenido", "Pulido"; levels 0–3 "por mí", "comentado con IA", "junto con IA", "por IA"; details "texto", "imágenes", "código", "audio", "traducción"; separator ": "; all "Todo"; all zero "Hecho sin IA."; p1 "Habla por mí."; p0 "Usado sin revisar."; label "IA"; short p1 "mío"; short p0 "sin revisar"
-- pt: areas "Ideia", "Pesquisa", "Conteúdo", "Acabamento"; levels 0–3 "por mim", "discutido com IA", "em conjunto com IA", "pela IA"; details "texto", "imagens", "código", "áudio", "tradução"; separator ": "; all "Tudo"; all zero "Feito sem IA."; p1 "Fala por mim."; p0 "Usado sem revisão."; label "IA"; short p1 "meu"; short p0 "não revisto"
-- nl: areas "Idee", "Onderzoek", "Inhoud", "Afwerking"; levels 0–3 "zelf", "met AI besproken", "samen met AI", "door AI"; details "tekst", "afbeeldingen", "code", "audio", "vertaling"; separator ": "; all "Alles"; all zero "Gemaakt zonder AI."; p1 "Spreekt voor mij."; p0 "Ongetoetst overgenomen."; label "AI"; short p1 "van mij"; short p0 "ongetoetst"
-- pl: areas "Pomysł", "Źródła", "Treść", "Szlif"; levels 0–3 "samodzielnie", "omówione z AI", "razem z AI", "przez AI"; details "tekst", "obrazy", "kod", "dźwięk", "tłumaczenie"; separator ": "; all "Wszystko"; all zero "Stworzone bez AI."; p1 "Mówi za mnie."; p0 "Przejęte bez kontroli."; label "AI"; short p1 "moje"; short p0 "bez kontroli"
+- de: areas "Idee", "Recherche", "Inhalt", "Schliff"; levels 0–3 "selbst", "mit KI besprochen", "gemeinsam mit KI", "von KI"; details "Text", "Bilder", "Code", "Ton", "Übersetzung"; separator ": "; all "Alles"; all zero "Ohne KI erstellt."; m1 "Spricht für mich."; m0 "Ungeprüft übernommen."; label "KI"; short m1 "meins"; short m0 "ungeprüft"
+- en: areas "Idea", "Research", "Content", "Polish"; levels 0–3 "myself", "discussed with AI", "together with AI", "by AI"; details "text", "images", "code", "audio", "translation"; separator ": "; all "Everything"; all zero "Made without AI."; m1 "Speaks for me."; m0 "Used unchecked."; label "AI"; short m1 "mine"; short m0 "unchecked"
+- fr: areas "Idée", "Recherche", "Contenu", "Finition"; levels 0–3 "moi-même", "discuté avec l’IA", "en collaboration avec l’IA", "par l’IA"; details "texte", "images", "code", "son", "traduction"; separator " : "; all "Tout"; all zero "Réalisé sans IA."; m1 "Parle pour moi."; m0 "Repris sans vérification."; label "IA"; short m1 "le mien"; short m0 "non vérifié"
+- it: areas "Idea", "Ricerca", "Contenuto", "Rifinitura"; levels 0–3 "da me", "discusso con l’IA", "insieme all’IA", "dall’IA"; details "testo", "immagini", "codice", "audio", "traduzione"; separator ": "; all "Tutto"; all zero "Realizzato senza IA."; m1 "Parla per me."; m0 "Ripreso senza verifica."; label "IA"; short m1 "mio"; short m0 "non verificato"
+- es: areas "Idea", "Indagación", "Contenido", "Pulido"; levels 0–3 "por mí", "comentado con IA", "junto con IA", "por IA"; details "texto", "imágenes", "código", "audio", "traducción"; separator ": "; all "Todo"; all zero "Hecho sin IA."; m1 "Habla por mí."; m0 "Usado sin revisar."; label "IA"; short m1 "mío"; short m0 "sin revisar"
+- pt: areas "Ideia", "Pesquisa", "Conteúdo", "Acabamento"; levels 0–3 "por mim", "discutido com IA", "em conjunto com IA", "pela IA"; details "texto", "imagens", "código", "áudio", "tradução"; separator ": "; all "Tudo"; all zero "Feito sem IA."; m1 "Fala por mim."; m0 "Usado sem revisão."; label "IA"; short m1 "meu"; short m0 "não revisto"
+- nl: areas "Idee", "Onderzoek", "Inhoud", "Afwerking"; levels 0–3 "zelf", "met AI besproken", "samen met AI", "door AI"; details "tekst", "afbeeldingen", "code", "audio", "vertaling"; separator ": "; all "Alles"; all zero "Gemaakt zonder AI."; m1 "Spreekt voor mij."; m0 "Ongetoetst overgenomen."; label "AI"; short m1 "van mij"; short m0 "ongetoetst"
+- pl: areas "Pomysł", "Źródła", "Treść", "Szlif"; levels 0–3 "samodzielnie", "omówione z AI", "razem z AI", "przez AI"; details "tekst", "obrazy", "kod", "dźwięk", "tłumaczenie"; separator ": "; all "Wszystko"; all zero "Stworzone bez AI."; m1 "Mówi za mnie."; m0 "Przejęte bez kontroli."; label "AI"; short m1 "moje"; short m0 "bez kontroli"
 
 **The short form**
 
-Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<research> ◆<content> ●<polish> · <short p1 or short p0>`, words from the list above, e.g. `AI ■0 ▲3 ◆3 ●3 · unchecked`. The shapes are those of the badge, always in this order, each directly followed by its level: ■ (U+25A0) idea, ▲ (U+25B2) research, ◆ (U+25C6) content, ● (U+25CF) polish, then " · " (U+00B7). No details. Add the link where it fits. It is a human-readable alternative to the code and needs Unicode: where Unicode is not available, use the code. Screen readers read the shapes aloud ("black square"), so where that matters, prefer the sentence.
+Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<research> ◆<content> ●<polish> · <short m1 or short m0>`, words from the list above, e.g. `AI ■0 ▲3 ◆3 ●3 · unchecked`. The shapes are those of the badge, always in this order, each directly followed by its level: ■ (U+25A0) idea, ▲ (U+25B2) research, ◆ (U+25C6) content, ● (U+25CF) polish, then " · " (U+00B7). No details. Add the link where it fits. It is a human-readable alternative to the code and needs Unicode: where Unicode is not available, use the code. Screen readers read the shapes aloud ("black square"), so where that matters, prefer the sentence.
 
 **Examples**
 
-- Text largely written by an AI agent, not yet reviewed: `v1-c0333-k1-p0`
-  https://machar.at/zeige.html#v1-c0333-k1-p0
+- Text largely written by an AI agent, not yet reviewed: `v1-a0333-d1-m0`
+  https://machar.at/zeige.html#v1-a0333-d1-m0
   de: Recherche, Inhalt (Text), Schliff: von KI; Idee: selbst. Ungeprüft übernommen.
   en: Research, Content (text), Polish: by AI; Idea: myself. Used unchecked.
-- Own text, research discussed with AI, AI-assisted proofreading, author confirmed: `v1-c0102-k0-p1`
-  https://machar.at/zeige.html#v1-c0102-k0-p1
+- Own text, research discussed with AI, AI-assisted proofreading, author confirmed: `v1-a0102-d0-m1`
+  https://machar.at/zeige.html#v1-a0102-d0-m1
   de: Schliff: gemeinsam mit KI; Recherche: mit KI besprochen; Idee, Inhalt: selbst. Spricht für mich.
   en: Polish: together with AI; Research: discussed with AI; Idea, Content: myself. Speaks for me.
-- Code written by an AI agent together with a person: `v1-c2233-k4-p0`
-  https://machar.at/zeige.html#v1-c2233-k4-p0
+- Code written by an AI agent together with a person: `v1-a2233-d4-m0`
+  https://machar.at/zeige.html#v1-a2233-d4-m0
   de: Inhalt (Code), Schliff: von KI; Idee, Recherche: gemeinsam mit KI. Ungeprüft übernommen.
   en: Content (code), Polish: by AI; Idea, Research: together with AI. Used unchecked.
-- Own text, translated by AI, author confirmed: `v1-c0003-k10-p1`
-  https://machar.at/zeige.html#v1-c0003-k10-p1
+- Own text, translated by AI, author confirmed: `v1-a0003-d10-m1`
+  https://machar.at/zeige.html#v1-a0003-d10-m1
   de: Schliff (Übersetzung): von KI; Idee, Recherche, Inhalt: selbst. Spricht für mich.
   en: Polish (translation): by AI; Idea, Research, Content: myself. Speaks for me.
-- Text entirely generated by AI, used unchecked: `v1-c3333-k1-p0`
-  https://machar.at/zeige.html#v1-c3333-k1-p0
+- Text entirely generated by AI, used unchecked: `v1-a3333-d1-m0`
+  https://machar.at/zeige.html#v1-a3333-d1-m0
   de: Alles von KI (Text). Ungeprüft übernommen.
   en: Everything by AI (text). Used unchecked.
 
@@ -95,8 +95,8 @@ Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<r
 - [Specification](https://machar.at/spec.html): the same rules for people, German and English, with a table of all words
 - [JSON schema](https://machar.at/schema/v1.json): a statement as an object (idea, research, content, polish, details, own_view)
 - [MCP server](https://machar.at/mcp): tools machart_statement and machart_explain (Streamable HTTP, no sign-in)
-- [JSON API](https://machar.at/api/v1/v1-c0333-k1-p0?lang=en): GET, explain a code or build one from parameters
-- [Explanation page](https://machar.at/zeige.html#v1-c0333-k1-p0): what readers see when they open a link
+- [JSON API](https://machar.at/api/v1/v1-a0333-d1-m0?lang=en): GET, explain a code or build one from parameters
+- [Explanation page](https://machar.at/zeige.html#v1-a0333-d1-m0): what readers see when they open a link
 
 ## Optional
 

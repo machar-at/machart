@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://machar.at/schema/v1.json",
   "title": "Machart statement v1",
-  "description": "How much AI was involved in a work. Encodes to the code v1-c<idea><research><content><polish>-k<sum of detail bits, lowercase hex 0 to 1f>-p<0|1>; link https://machar.at/zeige.html#<code>. A v1 code means the same forever; a change of meaning gets a new prefix. Rules: https://machar.at/llms.txt",
+  "description": "How much AI was involved in a work. Encodes to the code v1-a<idea><research><content><polish>-d<sum of detail bits, lowercase hex 0 to 1f>-m<0|1>; link https://machar.at/zeige.html#<code>. A v1 code means the same forever; a change of meaning gets a new prefix. Rules: https://machar.at/llms.txt",
   "type": "object",
   "required": [
     "idea",
@@ -53,7 +53,7 @@
     },
     "own_view": {
       "type": "boolean",
-      "description": "true = speaks for the author, they stand behind it (p1). Always true if all four levels are 0. Agents: true only after a human confirmed it; otherwise false (p0)."
+      "description": "true = speaks for the author, they stand behind it (m1). Always true if all four levels are 0. Agents: true only after a human confirmed it; otherwise false (m0)."
     }
   },
   "examples": [

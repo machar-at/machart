@@ -13,7 +13,7 @@ import kern
 BEREICHE = ("idea", "research", "content", "polish")
 DETAILS = ("text", "images", "code", "audio", "translation")  # Bits 1, 2, 4, 8, 16
 HILFE = kern.SITE + "llms.txt"
-KEIN_CODE = "not a Machart code; expected v1-c<4 digits 0-3>-k<hex>-p<0|1>"
+KEIN_CODE = "not a Machart code; expected v1-a<4 digits 0-3>-d<hex>-m<0|1>"
 
 
 class Ungueltig(ValueError):

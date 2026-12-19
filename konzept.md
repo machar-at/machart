@@ -59,8 +59,8 @@ im Feld rechts als Symbol: Person = „meins“, Roboter = „ungeprüft“
 `app.js`; Icons von Lucide, ISC-Lizenz; Recherche und Vergleich in
 `web/archiv/mensch-ki-symbole.html`, `symbolpaar.html`), also so, wie die KI es geliefert hat (Varianten in
 `web/archiv/kopf-varianten.html`), ohne Voreinstellung; kopieren erst nach der Wahl.
-Bei „alles selbst“ (c0000) entfällt die Frage: ohne KI gibt es nichts ungeprüft zu
-übernehmen, es gilt immer p1. Ersetzt das
+Bei „alles selbst“ (a0000) entfällt die Frage: ohne KI gibt es nichts ungeprüft zu
+übernehmen, es gilt immer m1. Ersetzt das
 frühere Häkchen „verbürgt“, das wie ein Prüfsiegel wirkte (Fable-Review). Sechs Felder
 („KI“, vier Bereiche, „spricht für mich“), in jeder Sprache 404 × 62 Pixel; das Feld „KI“
 ist schmaler (58) und zeigt wie die anderen Felder oben ein Symbol, hier die Skala als
