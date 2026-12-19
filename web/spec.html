@@ -62,6 +62,13 @@ https://machar.at/zeige.html#v1-a0333-d1-m0</pre>
       <li>PNG-Datei aus dem Generator: Der Code steht im Textblock (tEXt) mit dem Schlüssel <code>Machart</code>. Ohne ihn gibt eine unveränderte PNG-Datei (808 × 124) Stufen und eigene Sicht über ihre Pixel preis; die Erklärungsseite liest PNG- und SVG-Dateien im Browser, hochgeladen wird nichts. Ohne Browser die Farben einer solchen PNG-Datei an den Punkten aus <code>https://machar.at/messpunkte.json</code> auslesen und nur diese schicken: <code>GET https://machar.at/api/v1/explain?pixels=RRGGBB,RRGGBB,…</code> (nie das Bild).</li>
       <li>Im Browser: <code>https://machar.at/zeige.html#lesen=&lt;Angabe, URL-kodiert&gt;</code> liest Satz oder Kurzform dort selbst (nichts geht an einen Server) und zeigt sie. Für Menschen gibt es auf dieser Seite das Lesezeichen „Machart finden“; es findet Angaben auf jeder Webseite.</li>
     </ul>
+    <h2>In einer Datenbank speichern</h2>
+    <p>Fertige Definitionen, getestet mit SQLite, PostgreSQL und MariaDB: <a href="schema/v1-postgresql.sql">PostgreSQL 18+</a> (ab 12 mit STORED in Variante 3), <a href="schema/v1-sqlite.sql">SQLite</a>, <a href="schema/v1-mysql.sql">MySQL 8.0.16+ und MariaDB</a>; unter CC BY 4.0 wie diese Spezifikation. Jede in drei Varianten:</p>
+    <ol>
+      <li>Nur der Code, mit einer Prüfung seines Formats.</li>
+      <li>Einzelne Spalten idea, research, content, polish, details, own_view, mit Prüfungen für die Regeln oben und dem Code als berechneter Spalte; gut für Auswertungen.</li>
+      <li>Kompakt: die ganze Angabe in 14 Bit einer kleinen Zahl (2 Byte), <code>idea&lt;&lt;12 | research&lt;&lt;10 | content&lt;&lt;8 | polish&lt;&lt;6 | details&lt;&lt;1 | own_view</code> (etwa v1-a0333-d1-m0 = 4034), mit denselben Prüfungen; der Code wird beim Lesen berechnet.</li>
+    </ol>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
       <li>MCP-Server: <code>https://machar.at/mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code> (erklärt eine gefundene Angabe: Code, Link, Satz oder Kurzform). In den MCP-Einstellungen des Agenten eintragen.</li>
@@ -110,6 +117,13 @@ https://machar.at/zeige.html#v1-a0333-d1-m0</pre>
       <li>PNG file from the generator: the code is in the text chunk (tEXt) with keyword <code>Machart</code>. Without it, an unchanged PNG file (808 × 124) still gives the levels and own view from its pixels; the explanation page reads PNG and SVG files in the browser, nothing is uploaded. Without a browser, read the colours of such a PNG at the points of <code>https://machar.at/messpunkte.json</code> and send only them: <code>GET https://machar.at/api/v1/explain?pixels=RRGGBB,RRGGBB,…</code> (never the image).</li>
       <li>In a browser: <code>https://machar.at/zeige.html#lesen=&lt;statement, URL-encoded&gt;</code> reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.</li>
     </ul>
+    <h2>Storing statements in a database</h2>
+    <p>Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: <a href="schema/v1-postgresql.sql">PostgreSQL 18+</a> (12+ with STORED in variant 3), <a href="schema/v1-sqlite.sql">SQLite</a>, <a href="schema/v1-mysql.sql">MySQL 8.0.16+ and MariaDB</a>; CC BY 4.0 like this specification. Each has three variants:</p>
+    <ol>
+      <li>Only the code, with a check of its format.</li>
+      <li>Separate columns idea, research, content, polish, details, own_view, with checks for the rules above and the code as a computed column; good for queries.</li>
+      <li>Compact: the whole statement in 14 bits of one small integer (2 bytes), <code>idea&lt;&lt;12 | research&lt;&lt;10 | content&lt;&lt;8 | polish&lt;&lt;6 | details&lt;&lt;1 | own_view</code> (e.g. v1-a0333-d1-m0 = 4034), with the same checks; the code is computed on reading.</li>
+    </ol>
     <h2>Prefer a tool?</h2>
     <ul>
       <li>MCP server: <code>https://machar.at/mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code> (explains a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.</li>

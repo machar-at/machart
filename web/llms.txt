@@ -83,6 +83,13 @@ Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<r
 - PNG file from the generator: the code is in the text chunk (tEXt) with keyword `Machart`. Without it, an unchanged PNG file (808 × 124) still gives the levels and own view from its pixels; the explanation page reads PNG and SVG files in the browser, nothing is uploaded. Without a browser, read the colours of such a PNG at the points of `https://machar.at/messpunkte.json` and send only them: `GET https://machar.at/api/v1/explain?pixels=RRGGBB,RRGGBB,…` (never the image).
 - In a browser: `https://machar.at/zeige.html#lesen=<statement, URL-encoded>` reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.
 
+**Storing statements in a database**
+
+Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: `https://machar.at/schema/v1-postgresql.sql` (PostgreSQL 18+; 12+ with STORED in variant 3), `https://machar.at/schema/v1-sqlite.sql`, `https://machar.at/schema/v1-mysql.sql` (MySQL 8.0.16+ and MariaDB). CC BY 4.0 like this specification. Each has three variants:
+1. Only the code, with a CHECK on its format.
+2. Separate columns idea, research, content, polish, details, own_view, with CHECKs for the rules above and the code as a computed column; good for queries.
+3. Compact: the whole statement in 14 bits of one small integer (2 bytes), `idea<<12 | research<<10 | content<<8 | polish<<6 | details<<1 | own_view` (e.g. v1-a0333-d1-m0 = 4034), with the same CHECKs and the code computed on reading.
+
 **If you prefer a tool**
 
 - MCP server: `https://machar.at/mcp` (Streamable HTTP, no sign-in). Tools `machart_statement` (create, same fields as the JSON schema) and `machart_explain` (explain a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.

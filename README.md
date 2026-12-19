@@ -16,6 +16,7 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 | `werkzeuge/ausgabe-bauen.py` | baut die Ausgabe für `deploy.sh`: Namen mit Prüfsumme, `.gz`, ohne `archiv/`; `test_ausgabe_bauen.py` |
 | `werkzeuge/vorschau-bauen.py` | baut `web/vorschau.png` (Vorschaubild beim Teilen: „know your human“, rotes Logo, machar.at; bewusst ohne Plakette) in Chromium; nach Änderungen an Logo, Schrift oder Text |
 | `werkzeuge/barrierefrei-pruefen.py` | prüft die gebaute Seite auf Barrierefreiheit: axe-core (WCAG 2.2 AA) auf allen Seiten hell/dunkel, de/en, dazu Titel, h1, `lang`, 320 px, sichtbarer Fokus, Namen der Plaketten-Links, die Seiten ohne JavaScript, die 404-Seite und ob mit JavaScript ein fester deutscher Text stehen bleibt; axe-core per `npm pack axe-core` holen |
+| `werkzeuge/test_sql.py` | führt `web/schema/v1-{postgresql,sqlite,mysql}.sql` an echten Datenbanken aus (SQLite, PostgreSQL und MariaDB als Wegwerf-Instanz über einen Unix-Socket): berechneter Code = `kern.encode` für alle Angaben, Ungültiges wird abgewiesen |
 | `deploy.sh` | baut die Ausgabe und schiebt sie nach machar.at (Server-Setup: dotfiles, `setup-server.sh machart`) |
 | `konzept.md`, `recherche.md` | Konzept und Recherche zu bestehenden Ansätzen |
 | `REVIEW-BACKLOG.md` | was für den Server-Dienst noch aussteht |
@@ -28,7 +29,8 @@ Tests: `python3 server/test_server.py`, `python3 werkzeuge/test_ausgabe_bauen.py
   [GNU AGPL-3.0](LICENSE). Wer ihn ändert und als Dienst betreibt, muss die
   Änderungen offenlegen.
 - **Plakette und Vokabular** (Gestaltung, Bereiche, Stufen, Symbole, Texte der
-  Seite): [CC BY 4.0](LICENSE-CC-BY-4.0). Frei nutzbar und nachbaubar mit
+  Seite) und die **Spezifikation** (`web/llms.txt`, `web/spec.html`, `web/schema/`
+  mit JSON-Schema und SQL, `web/messpunkte.json`): [CC BY 4.0](LICENSE-CC-BY-4.0). Frei nutzbar und nachbaubar mit
   Namensnennung: „Machart (machar.at)“.
 - **Fremde Teile** behalten ihre Lizenz: QR-Bibliothek von Kazuhiko Arase (MIT,
   `web/vendor/LICENSE`), Symbole von Lucide (ISC, `web/vendor/LICENSE-lucide`),
