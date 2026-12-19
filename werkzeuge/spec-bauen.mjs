@@ -116,6 +116,7 @@ ${beispiele}
 - Sentence: every statement has exactly one sentence per language (rule above), so the sentence gives back the full code. Compare it with the sentences of all statements, or ask \`api/v1/explain\`. Treat runs of spaces (also no-break spaces) as one space.
 - Short form: the four shapes give the levels, the last word gives m; the details are unknown.
 - PNG file from the generator: the code is in the text chunk (tEXt) with keyword \`Machart\`.
+- In a browser: \`${SITE}zeige.html#lesen=<statement, URL-encoded>\` reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.
 
 **If you prefer a tool**
 
@@ -242,6 +243,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Satz: Jede Angabe hat je Sprache genau einen Satz, er führt also zum ganzen Code zurück. Mit den Sätzen aller Angaben vergleichen oder <code>api/v1/explain</code> fragen; mehrere Leerzeichen (auch geschützte) zählen als eins.</li>
       <li>Kurzform: Die vier Formen geben die Stufen, das letzte Wort gibt m; die Unterpunkte sind unbekannt.</li>
       <li>PNG-Datei aus dem Generator: Der Code steht im Textblock (tEXt) mit dem Schlüssel <code>Machart</code>.</li>
+      <li>Im Browser: <code>${SITE}zeige.html#lesen=&lt;Angabe, URL-kodiert&gt;</code> liest Satz oder Kurzform dort selbst (nichts geht an einen Server) und zeigt sie. Für Menschen gibt es auf dieser Seite das Lesezeichen „Machart finden“; es findet Angaben auf jeder Webseite.</li>
     </ul>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
@@ -289,6 +291,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Sentence: every statement has exactly one sentence per language, so the sentence gives back the full code. Compare it with the sentences of all statements or ask <code>api/v1/explain</code>; runs of spaces (also no-break spaces) count as one.</li>
       <li>Short form: the four shapes give the levels, the last word gives m; the details are unknown.</li>
       <li>PNG file from the generator: the code is in the text chunk (tEXt) with keyword <code>Machart</code>.</li>
+      <li>In a browser: <code>${SITE}zeige.html#lesen=&lt;statement, URL-encoded&gt;</code> reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.</li>
     </ul>
     <h2>Prefer a tool?</h2>
     <ul>

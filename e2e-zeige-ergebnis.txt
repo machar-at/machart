@@ -61,5 +61,16 @@ OK    keine Skriptfehler auf allen Seiten
 OK    dunkles Gerät, automatisch: dunkel
 OK    dunkles Gerät, hell gewählt: hell
 OK    Handy: Knopf und Sprache in einer Zeile
+Lesezeichen „Machart finden“
+OK    Lesezeichen: javascript:-Link, beschriftet
+OK    Lesezeichen: Klick auf unserer Seite tut nichts, kein Fehler
+OK    Lesezeichen: Kurzform endet mit „ungeprüft“, Satzzeile am Satzende abgeschnitten, kein „Slim Fit“
+OK    Lesezeichen: findet Meta-Tag, Link, eingebettete Plakette (SVG), Kurzform und Satzzeile, Linktext nicht doppelt
+OK    Lesezeichen: Links ohne Referer, neuer Tab, Fokus auf Schließen
+OK    Lesezeichen: Escape schließt den Kasten, Fokus zurück
+OK    Lesezeichen: ohne Angabe „Keine Machart-Angabe gefunden.“
+OK    #lesen=Satz: springt auf den Code, zeigt die Angabe
+OK    #lesen=Kurzform: Stufen und Hinweis „ohne Unterpunkte“, Plakette ohne Links
+OK    #lesen=Unsinn: keine gültige Angabe
 statistik.html (lokal ohne Dienst, nur Skriptfehler)
 OK    keine Skriptfehler

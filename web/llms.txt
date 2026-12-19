@@ -81,6 +81,7 @@ Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<r
 - Sentence: every statement has exactly one sentence per language (rule above), so the sentence gives back the full code. Compare it with the sentences of all statements, or ask `api/v1/explain`. Treat runs of spaces (also no-break spaces) as one space.
 - Short form: the four shapes give the levels, the last word gives m; the details are unknown.
 - PNG file from the generator: the code is in the text chunk (tEXt) with keyword `Machart`.
+- In a browser: `https://machar.at/zeige.html#lesen=<statement, URL-encoded>` reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.
 
 **If you prefer a tool**
 

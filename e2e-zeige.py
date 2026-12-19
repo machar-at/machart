@@ -3,6 +3,7 @@
 # Braucht python-playwright und /usr/bin/chromium.
 import re
 import sys
+import urllib.parse
 import zlib
 from playwright.sync_api import sync_playwright
 BASE='http://127.0.0.1:8765/'; OUT=sys.argv[1]
@@ -110,6 +111,51 @@ def lauf(p):
     pd.locator('#themeBtn').click(); ok('dunkles Gerät, hell gewählt: hell', pd.evaluate("()=>getComputedStyle(document.body).backgroundColor")=='rgb(255, 255, 255)')
     pg=page('index.html', w=360)
     ok('Handy: Knopf und Sprache in einer Zeile', abs(pg.locator('#themeBtn').bounding_box()['y']-pg.locator('#langSel').bounding_box()['y'])<2)
+    res.append('Lesezeichen „Machart finden“')
+    pg=page('zeige.html#v1-a0333-d1-m0')
+    lz=pg.get_attribute('#bm','href') or ''
+    ok('Lesezeichen: javascript:-Link, beschriftet', lz.startswith('javascript:') and pg.locator('#bm').inner_text()=='Machart finden', lz[:40])
+    finder_js=urllib.parse.unquote(lz[len('javascript:'):])
+    pg.locator('#bm').click(); pg.wait_for_timeout(200)
+    ok('Lesezeichen: Klick auf unserer Seite tut nichts, kein Fehler', not pg.errs, pg.errs)
+    # Fremde Seite mit strenger CSP (kein Skript, kein Stil): Meta-Tag, Kurzform, Zeile „Machart: <Satz>“, Link mit Code
+    fremd=b.new_context(locale='de-DE').new_page()
+    fremd.route('**/fremd.html', lambda r: r.fulfill(status=200, headers={'content-type':'text/html; charset=utf-8',
+        'content-security-policy':"default-src 'none'"}, body="""<!doctype html><html><head><meta name="machart" content="v1-a3300-d0-m1"></head><body>
+<p>Text von jemand.</p><p>Autorin · KI ■0 ▲3 ◆3 ●3 · ungeprüft</p>
+<p>Machart: Recherche, Inhalt (Text), Schliff: von KI; Idee: selbst. Ungeprüft übernommen. Mehr dazu unten.</p>
+<p>Machart: Slim Fit</p><button id="vorher">vorher</button>
+<p><a href="https://machar.at/zeige.html?f=2#v1-a0102-d0-m1">Plakette</a></p>
+<p><a href="https://machar.at/zeige.html#v1-a0102-d0-m1">Machart: Schliff: gemeinsam mit KI; Recherche: mit KI besprochen; Idee, Inhalt: selbst. Spricht für mich.</a></p>
+<p>Angabe nach <a href="https://machar.at/">Machart</a>.</p>
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><a href="https://machar.at/zeige.html?f=1#v1-a1111-d0-m1"><rect width="40" height="20"/></a></svg></body></html>"""))
+    fremd.goto(BASE+'fremd.html'); fremd.focus('#vorher'); fremd.evaluate(finder_js)
+    kasten=fremd.evaluate("""()=>{const r=document.getElementById('machart-finder').shadowRoot;
+        return {titel:r.querySelector('strong').textContent, fokus:r.activeElement&&r.activeElement.textContent,
+                links:[...r.querySelectorAll('a')].map(a=>[a.getAttribute('href'), a.rel, a.target])}}""")
+    ziele=[h for h,_,_ in kasten['links']]
+    texte=fremd.evaluate("()=>[...document.getElementById('machart-finder').shadowRoot.querySelectorAll('li span')].map(s=>s.textContent.trim())")
+    ok('Lesezeichen: Kurzform endet mit „ungeprüft“, Satzzeile am Satzende abgeschnitten, kein „Slim Fit“',
+       'KI ■0 ▲3 ◆3 ●3 · ungeprüft' in texte and any(t.endswith('Ungeprüft übernommen.') for t in texte) and not any('Slim' in t for t in texte), texte)
+    ok('Lesezeichen: findet Meta-Tag, Link, eingebettete Plakette (SVG), Kurzform und Satzzeile, Linktext nicht doppelt', kasten['titel']=='Machart auf dieser Seite' and len(ziele)==5
+       and any(z.endswith('#v1-a1111-d0-m1') for z in ziele)
+       and any(z.endswith('#v1-a3300-d0-m1') for z in ziele) and any(z.endswith('#v1-a0102-d0-m1') for z in ziele)
+       and sum('#lesen=' in z for z in ziele)==2, kasten)
+    ok('Lesezeichen: Links ohne Referer, neuer Tab, Fokus auf Schließen', all(r=='noopener noreferrer' and t=='_blank' for _,r,t in kasten['links']) and kasten['fokus']=='Schließen', kasten)
+    fremd.keyboard.press('Escape')
+    ok('Lesezeichen: Escape schließt den Kasten, Fokus zurück', fremd.evaluate("()=>!document.getElementById('machart-finder') && document.activeElement.id==='vorher'"))
+    fremd.set_content('<p>nichts</p>'); fremd.evaluate(finder_js)
+    ok('Lesezeichen: ohne Angabe „Keine Machart-Angabe gefunden.“', 'Keine Machart-Angabe gefunden.' in fremd.evaluate("()=>document.getElementById('machart-finder').shadowRoot.textContent"))
+    satz=[z for z in ziele if '#lesen=' in z and 'Recherche' in urllib.parse.unquote(z)][0]
+    kurz=[z for z in ziele if '#lesen=' in z and '■' in urllib.parse.unquote(z)][0]
+    pg=page('zeige.html'+satz[satz.index('#'):])
+    ok('#lesen=Satz: springt auf den Code, zeigt die Angabe', pg.evaluate("()=>location.hash")=='#v1-a0333-d1-m0' and not pg.locator('#ok').is_hidden() and pg.locator('#teil').is_hidden(), pg.evaluate("()=>location.hash"))
+    pg=page('zeige.html'+kurz[kurz.index('#'):])
+    m=marks(pg)
+    ok('#lesen=Kurzform: Stufen und Hinweis „ohne Unterpunkte“, Plakette ohne Links', m==['lg-1:1000','lg-2:0001','lg-3:0001','lg-4:0001','lg-5:01'] and not pg.locator('#teil').is_hidden()
+       and pg.locator('#badge a').count()==0 and not pg.errs, (m, pg.errs))
+    pg=page('zeige.html#lesen=Hallo%20Welt')
+    ok('#lesen=Unsinn: keine gültige Angabe', not pg.locator('#none').is_hidden() and pg.locator('#ok').is_hidden())
     res.append('statistik.html (lokal ohne Dienst, nur Skriptfehler)'); pg=page('statistik.html')
     ok('keine Skriptfehler', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
     b.close()

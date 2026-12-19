@@ -6,7 +6,7 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 
 | Ordner/Datei | Inhalt |
 |---|---|
-| `web/` | die Seite (statisch, ohne Dritte; `app.js` mit Übersetzungen in acht Sprachen) |
+| `web/` | die Seite (statisch, ohne Dritte; `app.js` mit Übersetzungen in acht Sprachen); `zeige.html` erklärt eine Angabe (`#<code>` oder `#lesen=<Satz/Kurzform>`) und bietet das Lesezeichen „Machart finden“ (`finder()` in `zeige.js`) |
 | `werkzeuge/spec-bauen.mjs` | baut `web/llms.txt`, `web/schema/v1.json`, `web/spec.html` (Spezifikation für Agenten, `konzept-agenten.md`) aus den Wörtern in `app.js`; nach jeder Änderung an `T` laufen lassen; setzt danach die festen Texte ein (`texte-einsetzen.mjs`) |
 | `server/` | Zähler, Kontaktformular, JSON-API und MCP (`server.py`, `kern.py`, `schnittstelle.py`, `mcp.py`), `test_server.py` |
 | `werkzeuge/schrift-bauen.py` | baut `web/schrift.js`: die Buchstaben der Plakette als Pfade aus Atkinson Hyperlegible Next (`werkzeuge/schrift/`, OFL), nur die Zeichen, die die Plakette braucht, mit Kerning; nach jeder Änderung an den Wörtern der Plakette in `T` (`ki`, `cats`, `resp`), danach `kern-bauen.py` |

@@ -1,5 +1,5 @@
 {
-const {$, esc, L, subsOf, decode, encode, fieldOf, shapeIcon, respIcon, badge, onLang} = KIH;
+const {T, $, esc, L, subsOf, decode, encode, lesen, fieldOf, shapeIcon, respIcon, badge, onLang} = KIH;
 
 // Angabe und Legende in einem: je Bereich alle vier Stufen, die gewählte markiert, die übrigen blass.
 // Zeilen-IDs lg-1 … lg-5 passen zu den Feldern der Plakette (?f=1 … ?f=5), lg-0 ist der Erklärsatz.
@@ -23,20 +23,88 @@ function highlight(scroll){
   const f = fieldOf(location.search), e = f !== null && $('lg-' + f);
   if (e){ e.classList.add('hl'); if (scroll) e.scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
 }
+// #lesen=<Satz oder Kurzform>: kommt vom Lesezeichen „Machart finden“; gelesen wird hier im Browser
+// (app.js lesen), nichts geht an den Server. Mit Code: auf die normale Adresse; Kurzform ohne Code:
+// Stufen und eigene Sicht zeigen, mit dem Hinweis, dass Unterpunkte fehlen.
 function draw(scroll){
-  const seen = decode(location.hash);
-  $('ok').hidden = !seen; $('none').hidden = !!seen;
-  document.title = 'Machart · ' + (seen ? L().zeigeT : L().noData);   // auch nach hashchange (fill() läuft nur bei Sprache)
-  if (!seen) return;
-  $('badge').innerHTML = badge(seen, undefined, {href: '#' + encode(seen)});
-  $('angabe').innerHTML = table(seen);
+  let seen = decode(location.hash), teil = null;
+  if (!seen && location.hash.startsWith('#lesen=')){
+    let t = '';
+    try { t = decodeURIComponent(location.hash.slice('#lesen='.length)); } catch {}
+    const r = t.length <= 400 ? lesen(t) : null;
+    if (r && r.st){ seen = r.st; history.replaceState(null, '', location.pathname + location.search + '#' + encode(seen)); }
+    else if (r) teil = {c: r.stufen, k: 0, p: r.p};
+  }
+  const st = seen || teil;
+  $('ok').hidden = !st; $('none').hidden = !!st; $('teil').hidden = !teil;
+  document.title = 'Machart · ' + (st ? L().zeigeT : L().noData);   // auch nach hashchange (fill() läuft nur bei Sprache)
+  if (!st) return;
+  $('badge').innerHTML = badge(st, undefined, seen ? {href: '#' + encode(seen)} : {});
+  $('angabe').innerHTML = table(st);
   highlight(scroll);
 }
+
+// Lesezeichen „Machart finden“: läuft auf fremden Seiten. Sucht dort nur im Browser (Meta-Tag, Links auf
+// machar.at, Codes und Kurzformen im Text, Zeilen „Machart: …“) und zeigt einen Kasten mit Links auf diese
+// Seite; Satz und Kurzform gehen als #lesen=… mit, also nie an einen Server. Shadow-DOM und Stile über
+// CSSOM: fremdes CSS stört nicht, und eine strenge Content-Security-Policy erlaubt beides.
+function finder(S, B){
+  // S.kurz: Muster der Kurzform bis zum Wort meins/ungeprüft (alle Sprachen); S.enden: Schlusssätze aller Sprachen.
+  // „Machart:“ ist auch ein gewöhnliches Wort (Machart: Slim Fit): eine Zeile zählt nur, wenn sie auf einen Schlusssatz endet.
+  const R = /(?<![0-9a-z])v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])/gi, K = new RegExp(S.kurz, 'gu');
+  const gef = new Map(), dazu = (zeige, ziel) => { if (!gef.has(ziel)) gef.set(ziel, zeige.trim().slice(0, 90)); };
+  // In SVG (eingebettete Plakette) ist a.href kein Text, sondern ein SVGAnimatedString
+  const url = a => typeof a.href === 'string' ? a.href : new URL(a.getAttribute('href') || '', location.href).href;
+  const links = [...document.querySelectorAll('a[href]')].filter(a => /machar\.at/.test(url(a)));
+  const linkTexte = links.map(a => a.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const quellen = [...document.querySelectorAll('meta[name="machart" i]')].map(m => m.content)
+    .concat(links.map(url), document.body ? document.body.innerText : '');
+  for (const q of quellen){
+    for (const m of q.matchAll(R)) dazu(m[0], B + m[0].toLowerCase());
+    for (const m of q.matchAll(K)) dazu(m[0], B + 'lesen=' + encodeURIComponent(m[0]));
+    for (const roh of q.split('\n')){
+      const z = roh.replace(/\s+/g, ' ').trim();
+      if (!/^machart:/i.test(z) || z.match(R) || linkTexte.includes(z)) continue;   // genau ein Linktext: kommt schon über den Link
+      const ende = S.enden.map(e => z.indexOf(e) < 0 ? -1 : z.indexOf(e) + e.length).filter(i => i > 0);
+      if (ende.length) dazu(z.slice(0, Math.min(...ende)), B + 'lesen=' + encodeURIComponent(z.slice(0, Math.min(...ende, 400))));
+    }
+  }
+  const alt = document.getElementById('machart-finder'); if (alt) alt.remove();
+  const host = document.createElement('div'), root = host.attachShadow({mode: 'open'}), box = document.createElement('div'), el = (t, txt) => { const e = document.createElement(t); if (txt) e.textContent = txt; return e; };
+  host.id = 'machart-finder';
+  Object.assign(host.style, {position: 'fixed', top: '12px', right: '12px', zIndex: '2147483647'});
+  Object.assign(box.style, {font: '15px/1.45 system-ui,sans-serif', background: '#fff', color: '#000', border: '2px solid #000', borderRadius: '8px', padding: '12px 14px', maxWidth: '380px', boxShadow: '0 4px 16px rgba(0,0,0,.25)'});
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', S.title);
+  box.append(el('strong', S.title));
+  if (!gef.size) box.append(el('p', S.none));
+  else {
+    const ul = el('ul'); Object.assign(ul.style, {margin: '8px 0', paddingLeft: '18px'});
+    for (const [ziel, zeige] of gef){
+      const li = el('li'), a = el('a', S.open); a.href = ziel; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.style.color = '#00f';
+      li.append(el('span', zeige + ' '), a); ul.append(li);
+    }
+    box.append(ul);
+  }
+  const vorher = document.activeElement, weg = () => { host.remove(); if (vorher && vorher.focus) vorher.focus(); };
+  const zu = el('button', S.close); zu.onclick = weg;
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') weg(); });
+  box.append(zu); root.append(box); (document.body || document.documentElement).append(host); zu.focus();
+}
+function finderLink(){
+  const l = L(), W = Object.values(T), reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const S = {title: l.bmTitle, none: l.bmNone, open: l.bmOpen, close: l.bmClose,
+    kurz: '\\S+ ■[0-3] ▲[0-3] ◆[0-3] ●[0-3] · (?:' + W.flatMap(w => w.resp).map(reEsc).join('|') + ')(?![\\p{L}\\p{N}_])',
+    enden: W.flatMap(w => [w.ok, w.notOk]).map(e => e.replace(/\s+/g, ' '))};
+  const B = location.origin + location.pathname.replace(/[^/]*$/, '') + 'zeige.html#';
+  $('bm').href = 'javascript:' + encodeURIComponent(`(${finder})(${JSON.stringify(S)},${JSON.stringify(B)})`);
+}
+// Hier auf der Seite tut das Lesezeichen nichts (unsere CSP verbietet javascript:-Links): nur ziehen
+$('bm').addEventListener('click', e => e.preventDefault());
 // Klick auf ein Feld: Legendenzeile hervorheben, Adresse merkt sich das Feld
 $('badge').addEventListener('click', e=>{
   const a = e.target.closest('a'); if (!a) return;
   e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); highlight(true);
 });
 addEventListener('hashchange', ()=>draw(true));
-draw(true); onLang(()=>draw(false));
+draw(true); finderLink(); onLang(()=>{ draw(false); finderLink(); });
 }

@@ -104,15 +104,17 @@ def main():
         liste = list(kern.angaben())
         geprueft = 0
         for lang in T:
-            # Im Browser: SHA-256 von badge() und sentence() für dieselben Angaben in derselben Reihenfolge
+            # Im Browser: SHA-256 von badge() und sentence() für dieselben Angaben in derselben Reihenfolge,
+            # dazu was lesen() aus Satz und Kurzform macht (Rückrichtung, wie kern.lesen)
             browser = pg.evaluate("""async ([liste, l]) => {
                 const hex = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))]
                     .map(b => b.toString(16).padStart(2, '0')).join('');
-                const out = [];
+                const out = [], gelesen = t => { const r = KIH.lesen(t); return r && [r.form, r.st && KIH.encode(r.st), r.stufen, r.p, r.lang]; };
                 for (const [c, k, p] of liste) { const s = {c, k, p};
-                    out.push([await hex(KIH.badge(s, l)), await hex(KIH.sentence(s, l)), KIH.encode(s), KIH.short(s, l)]); }
+                    out.push([await hex(KIH.badge(s, l)), await hex(KIH.sentence(s, l)), KIH.encode(s), KIH.short(s, l),
+                              gelesen(KIH.sentence(s, l)), gelesen(KIH.short(s, l))]); }
                 return out; }""", [[[list(c), k, p] for c, k, p in liste], lang])
-            for (c, k, p), (b_hex, s_hex, code, kurz) in zip(liste, browser):
+            for (c, k, p), (b_hex, s_hex, code, kurz, aus_satz, aus_kurz) in zip(liste, browser):
                 st = (c, k, p)
                 if kern.encode(st) != code or kern.decode(code) != st:
                     stopp(f"Code weicht ab: {code} / {kern.encode(st)} ({lang})")
@@ -122,12 +124,17 @@ def main():
                     stopp(f"Kurzform weicht ab: {code} {lang}: {kern.kurz(st, lang)!r} / {kurz!r}")
                 if hashlib.sha256(kern.plakette(st, lang).encode()).hexdigest() != b_hex:
                     stopp(f"Plakette weicht ab: {code} {lang}")
+                for t, js in ((kern.satz(st, lang), aus_satz), (kern.kurz(st, lang), aus_kurz)):
+                    py = kern.lesen(t)
+                    py = py and [py["form"], py["angabe"] and kern.encode(py["angabe"]), list(py["stufen"]), py["meins"], py["lang"]]
+                    if js != py:
+                        stopp(f"lesen weicht ab: {t!r} ({lang}): Browser {js}, Server {py}")
                 geprueft += 1
         b.close()
     srv.shutdown()
     os.replace(probe, ZIEL)
     print(f"gebaut: server/machart_daten.json ({len(daten['sprachen'])} Sprachen); "
-          f"Plakette, Satz, Kurzform und Code an {geprueft} Angaben gegen den Browser geprüft")
+          f"Plakette, Satz, Kurzform, Code und lesen() an {geprueft} Angaben gegen den Browser geprüft")
 
 
 if __name__ == "__main__":
