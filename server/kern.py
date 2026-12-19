@@ -171,12 +171,58 @@ def lesen(text):
     return None
 
 
+# --- Rückrichtung aus den Pixeln einer PNG-Datei, ohne das Bild (Vikunja 1396) ---------------------------
+# Der Aufrufer liest in einer unveränderten PNG-Datei der Plakette die Farben an den Punkten aus
+# web/messpunkte.json und schickt nur diese. Wie pixelLesen() in web/bild.js (messpunkte-bauen.py prüft beide).
+TOLERANZ = 12
+WEISS = (255, 255, 255)
+
+
+def pixel_lesen(farben, M=None):
+    """Stufen und eigene Sicht aus den Farben in der Reihenfolge von web/messpunkte.json
+    (Kontrollpunkte, je Bereich unten/mitte/oben, meins), oder None, wenn sie nicht zu einer
+    unveränderten Plakette passen: dann wird nicht geraten."""
+    M = M or DATEN.get("messpunkte")
+    if not M:
+        return None
+    n = len(M["kontrolle"])
+    if len(farben) != n + 3 * len(M["bereiche"]) + 1:
+        return None
+
+    def ist(f, soll):
+        return all(abs(a - b) <= TOLERANZ for a, b in zip(f, soll))
+
+    def welche(f, eins, null):  # 1 bei Farbe eins, 0 bei Farbe null, sonst None (wie in bild.js)
+        if ist(f, eins):
+            return 1
+        if ist(f, null):
+            return 0
+        return None
+
+    if not all(ist(f, k[2:]) for f, k in zip(farben, M["kontrolle"])):
+        return None
+    stufen = []
+    for i, b in enumerate(M["bereiche"]):
+        unten, mitte_f, oben = farben[n + 3 * i:n + 3 * i + 3]
+        mitte = welche(mitte_f, b["farbe"], WEISS)
+        zweite = None if mitte is None else welche(oben if mitte else unten, b["farbe"], WEISS)
+        if zweite is None:
+            return None
+        stufen.append(2 + zweite if mitte else zweite)
+    p = welche(farben[-1], M["meins"]["meins"], M["meins"]["ungeprueft"])
+    return None if p is None else {"stufen": tuple(stufen), "meins": p}
+
+
 def app_js_passt(app_js_pfad):
-    """True, wenn die Bausteine zum aktuellen app.js und zu schrift.js daneben gehören
-    (die Plakette hängt an beiden; sonst kern-bauen.py laufen lassen)."""
+    """True, wenn die Bausteine zum aktuellen app.js und zu schrift.js und bild.js daneben gehören
+    (Plakette und Messpunkte hängen daran; sonst kern-bauen.py laufen lassen)."""
     def pruefsumme(pfad):
         with open(pfad, "rb") as f:
             return hashlib.sha256(f.read()).hexdigest()
-    schrift = os.path.join(os.path.dirname(app_js_pfad), "schrift.js")
-    return (pruefsumme(app_js_pfad) == DATEN["app_js_sha256"]
-            and os.path.exists(schrift) and pruefsumme(schrift) == DATEN.get("schrift_js_sha256"))
+    if pruefsumme(app_js_pfad) != DATEN["app_js_sha256"]:
+        return False
+    for name, schluessel in (("schrift.js", "schrift_js_sha256"), ("bild.js", "bild_js_sha256")):
+        pfad = os.path.join(os.path.dirname(app_js_pfad), name)
+        if not os.path.exists(pfad) or pruefsumme(pfad) != DATEN.get(schluessel):
+            return False
+    return True

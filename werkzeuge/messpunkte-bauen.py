@@ -9,7 +9,8 @@ weit weg von Ziffern, Kanten und Schrift:
 - ein Punkt, der bei „meins“ und „ungeprüft“ verschieden ist;
 - Kontrollpunkte, die in jeder Plakette jeder Sprache dieselbe Farbe haben (Rahmen, Striche,
   Skala im KI-Feld); weicht einer ab, ist das Bild nicht unverändert, und es wird nicht geraten.
-Danach liest pixelLesen() mit diesen Punkten ALLE Angaben in allen Sprachen zurück; jede
+Danach liest pixelLesen() mit diesen Punkten ALLE Angaben in allen Sprachen zurück, und
+kern.pixel_lesen() (Server, api/v1/explain?pixels=) aus den Farben an web/messpunkte.json; jede
 Abweichung bricht ab, nichts wird halb geschrieben.
 
 Aufruf: python3 -I werkzeuge/messpunkte-bauen.py   (nach jeder Änderung am Aussehen der
@@ -32,6 +33,7 @@ from playwright.sync_api import sync_playwright
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(REPO, "web")
 ZIEL = os.path.join(WEB, "bild.js")
+OEFFENTLICH = os.path.join(WEB, "messpunkte.json")
 BLOCK = re.compile(r"(// MESSPUNKTE-ANFANG\n)(.*?)(\n// MESSPUNKTE-ENDE)", re.S)
 
 SUCHEN = r"""async () => {
@@ -104,13 +106,15 @@ SUCHEN = r"""async () => {
   return {breite: img0.width, hoehe: img0.height, kontrolle, bereiche, meins};
 }"""
 
-PRUEFEN = r"""async (M) => {
-  const B = MACHART_BILD, fehler = [];
+PRUEFEN = r"""async ([M, punkte]) => {
+  const B = MACHART_BILD, fehler = [], farben = [];
   let n = 0;
   for (const l of Object.keys(KIH.T)) for (let z = 0; z < 256; z++) for (const p of [0, 1]){
     const c = [z >> 6 & 3, z >> 4 & 3, z >> 2 & 3, z & 3];
     if (!c.some(v => v) && p === 0) continue;   // alles selbst gibt es nur mit meins
-    const r = B.pixelLesen(await B.bildDaten(await B.pngBlob(KIH.badge({c, k: z & 1, p}, l))), M);
+    const img = await B.bildDaten(await B.pngBlob(KIH.badge({c, k: z & 1, p}, l))), r = B.pixelLesen(img, M);
+    // die Farben an den öffentlichen Punkten (web/messpunkte.json): daraus muss kern.pixel_lesen dasselbe lesen
+    farben.push([c, p, punkte.map(([x, y]) => { const i = (y * img.width + x) * 4; return [img.data[i], img.data[i + 1], img.data[i + 2]]; })]);
     n++;
     if (!r || r.stufen.join() !== c.join() || r.p !== p) fehler.push(`${l} ${c.join('')} m${p}: ${JSON.stringify(r)}`);
   }
@@ -121,7 +125,7 @@ PRUEFEN = r"""async (M) => {
     const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(bm, dx, 0, dx ? 808 : w, dx ? 124 : h);
     if (B.pixelLesen(x.getImageData(0, 0, w, h), M)) fehler.push(`verändertes Bild ${w}×${h}+${dx} wurde gelesen`);
   }
-  return {n, fehler: fehler.slice(0, 10), anzahl: fehler.length};
+  return {n, fehler: fehler.slice(0, 10), anzahl: fehler.length, farben};
 }"""
 
 
@@ -138,6 +142,17 @@ def herkunft():
     return aus
 
 
+def oeffentlich(M):
+    """web/messpunkte.json: die Punkte in der Reihenfolge, in der api/v1/explain?pixels= die Farben erwartet."""
+    punkte = ([k[:2] for k in M["kontrolle"]]
+              + [b[n] for b in M["bereiche"] for n in ("unten", "mitte", "oben")] + [M["meins"]["punkt"]])
+    return {"width": M["breite"], "height": M["hoehe"], "tolerance": 12, "points": punkte,
+            "note": "Machart badge PNG (808 x 124, unchanged): each point is [x, y], the 0-based pixel column and row "
+                    "with the origin at the top left. Read the RGB colour of exactly that pixel (ignore alpha), keep this "
+                    "order, and send them as GET https://machar.at/api/v1/explain?pixels=RRGGBB,RRGGBB,... "
+                    "Only these colours leave your computer, never the image. Rules: https://machar.at/llms.txt"}
+
+
 def stopp(text):
     print("FEHLER " + text, file=sys.stderr)
     sys.exit(1)
@@ -147,9 +162,16 @@ def main():
     pruefen = "--pruefen" in sys.argv
     if "--schnell" in sys.argv:
         with open(ZIEL, encoding="utf-8") as f:
-            m = re.search(r"// aus: (\{.*?\})\n", f.read())
+            quelle = f.read()
+        m = re.search(r"// aus: (\{.*?\})\n", quelle)
         if not m or json.loads(m.group(1)) != herkunft():
             stopp("Messpunkte in web/bild.js passen nicht mehr zu app.js/schrift.js/bild.js -- python3 -I werkzeuge/messpunkte-bauen.py, committen")
+        block = re.search(r"const MESSPUNKTE = (\{.*\});", quelle)
+        if not block:
+            stopp("web/bild.js ohne Messpunkte -- python3 -I werkzeuge/messpunkte-bauen.py")
+        with open(OEFFENTLICH, encoding="utf-8") as f:
+            if json.load(f) != oeffentlich(json.loads(block.group(1))):
+                stopp("web/messpunkte.json passt nicht zu web/bild.js -- python3 -I werkzeuge/messpunkte-bauen.py, committen")
         print("Messpunkte passen zu app.js, schrift.js und bild.js")
         return
 
@@ -178,9 +200,16 @@ def main():
                 stopp("web/bild.js hat noch keine Messpunkte -- python3 -I werkzeuge/messpunkte-bauen.py")
         else:
             punkte = pg.evaluate(SUCHEN)
-        erg = pg.evaluate(PRUEFEN, punkte)
+        erg = pg.evaluate(PRUEFEN, [punkte, oeffentlich(punkte)["points"]])
         b.close()
     srv.shutdown()
+    # Server (api/v1/explain?pixels=) liest aus denselben Farben dasselbe
+    sys.path.insert(0, os.path.join(REPO, "server"))
+    import kern
+    for c, p, farben in erg["farben"]:
+        r = kern.pixel_lesen([tuple(f) for f in farben], punkte)
+        if not r or list(r["stufen"]) != c or r["meins"] != p:
+            stopp(f"kern.pixel_lesen weicht ab: {c} m{p}: {r}")
     if erg["anzahl"]:
         stopp(f"pixelLesen liest {erg['anzahl']} von {erg['n']} falsch, etwa: {erg['fehler']}"
               + (" -- python3 -I werkzeuge/messpunkte-bauen.py" if pruefen else ""))
@@ -191,8 +220,11 @@ def main():
             + "const MESSPUNKTE = " + json.dumps(punkte, separators=(",", ":")) + ";")
     with open(ZIEL, "w", encoding="utf-8") as f:
         f.write(quelle[:m.start(2)] + text + quelle[m.end(2):])
+    with open(OEFFENTLICH, "w", encoding="utf-8") as f:
+        json.dump(oeffentlich(punkte), f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
     print(f"gebaut: Messpunkte in web/bild.js ({len(punkte['kontrolle'])} Kontrollpunkte, je Bereich 3, 1 für meins); "
-          f"{erg['n']} Angaben in allen Sprachen richtig gelesen, veränderte Bilder abgelehnt")
+          f"{erg['n']} Angaben in allen Sprachen richtig gelesen (Browser und Server), veränderte Bilder abgelehnt")
 
 
 if __name__ == "__main__":

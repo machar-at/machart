@@ -8,12 +8,12 @@ cd "$(dirname "$0")"
 # Die API (server/machart_daten.json) muss zum app.js passen, das hier rausgeht,
 # sonst zeigen Seite und API verschiedene Woerter oder Plaketten.
 python3 -I -c "import sys; sys.path.insert(0, 'server'); import kern; sys.exit(0 if kern.app_js_passt('web/app.js') else 1)" \
-    || { echo "FEHLER: server/machart_daten.json passt nicht zu web/app.js oder web/schrift.js -- python3 -I werkzeuge/kern-bauen.py, committen, dann dotfiles: setup-server.sh machart" >&2; exit 1; }
+    || { echo "FEHLER: server/machart_daten.json passt nicht zu web/app.js, web/schrift.js oder web/bild.js -- python3 -I werkzeuge/kern-bauen.py, committen, dann dotfiles: setup-server.sh machart" >&2; exit 1; }
 # Ohne JavaScript stehen die deutschen Texte fest in den Seiten (werkzeuge/texte-einsetzen.mjs):
 # veraltet, wenn T in app.js geändert wurde und das Werkzeug nicht lief
 # Die Messpunkte für das Zurücklesen einer PNG-Datei (web/bild.js) gehören zum heutigen Aussehen der Plakette
 python3 -I werkzeuge/messpunkte-bauen.py --schnell \
-    || { echo "FEHLER: python3 -I werkzeuge/messpunkte-bauen.py, committen, dann erneut" >&2; exit 1; }
+    || { echo "FEHLER: python3 -I werkzeuge/messpunkte-bauen.py, dann kern-bauen.py, committen, dann dotfiles: setup-server.sh machart, dann erneut" >&2; exit 1; }
 # Die Buchstaben der Plakette (web/schrift.js) müssen zu den Wörtern in T und zur Schrift passen
 python3 -I werkzeuge/schrift-bauen.py --pruefen \
     || { echo "FEHLER: python3 -I werkzeuge/schrift-bauen.py, dann kern-bauen.py, committen, dann erneut" >&2; exit 1; }

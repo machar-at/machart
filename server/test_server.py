@@ -492,6 +492,37 @@ class Api(unittest.TestCase):
         self.assertEqual((status, a["levels"], a["own_view"], a["details"], a["lang"]),
                          (200, {"idea": 0, "research": 3, "content": 3, "polish": 3}, False, None, "de"))
 
+    def farben(self, c, p):
+        """Farben an den Punkten von web/messpunkte.json, wie sie eine unveränderte PNG-Datei hätte."""
+        M = server.schnittstelle.kern.DATEN["messpunkte"]
+        weiss = [255, 255, 255]
+        aus = [k[2:] for k in M["kontrolle"]]
+        for b, v in zip(M["bereiche"], c):
+            aus += [b["farbe"] if v >= ab else weiss for ab in (1, 2, 3)]
+        aus.append(M["meins"]["meins"] if p else M["meins"]["ungeprueft"])
+        return ",".join(bytes(f).hex() for f in aus)
+
+    def test_explain_pixel(self):
+        # Nur die Farben an den Messpunkten, nie das Bild (Vikunja 1396)
+        api = lambda q: server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode(q))
+        status, a = api({"pixels": self.farben((1, 2, 3, 0), 0), "lang": "de"})
+        self.assertEqual((status, a["form"], a["levels"], a["own_view"], a["details"], a["lang"]),
+                         (200, "pixels", {"idea": 1, "research": 2, "content": 3, "polish": 0}, False, None, "de"))
+        self.assertIn("badge image", a["note"])
+        status, a = api({"pixels": self.farben((3, 3, 0, 0), 1)})  # Inhalt und Schliff 0: Code steht fest
+        self.assertEqual((status, a.get("location")), (301, "/api/v1/v1-a3300-d0-m1?lang=en"))
+        falsch = self.farben((1, 2, 3, 0), 0).split(",")
+        falsch[0] = "808080"  # ein Kontrollpunkt grau: kein unverändertes Bild
+        for q, teil in [({"pixels": ",".join(falsch)}, "not an unchanged"), ({"pixels": "ffffff,000000"}, "not an unchanged"),
+                        ({"pixels": "xyz"}, "RRGGBB"), ({"pixels": ""}, "RRGGBB"),
+                        ({"pixels": self.farben((1, 2, 3, 0), 0), "statement": "x"}, "not both")]:
+            with self.subTest(q=q):
+                status, a = api(q)
+                self.assertEqual(status, 400)
+                self.assertIn(teil, a["error"])
+        r, _ = server.mcp.werkzeug("machart_explain", {"pixels": self.farben((0, 3, 3, 3), 0)})
+        self.assertEqual((r["structuredContent"]["form"], r["structuredContent"]["levels"]["polish"]), ("pixels", 3))
+
     def test_explain_nur_eine_angabe(self):
         # Kein Text des Werks: zu lang, unbekannt, ohne statement, fremde Parameter
         for query, teil in [({"statement": "x" * 401}, "longer than 400"),

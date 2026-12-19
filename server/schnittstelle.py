@@ -6,6 +6,7 @@ abgerufen). Schlüssel englisch wie web/schema/v1.json. Konzept:
 konzept-agenten.md. Fehlermeldungen sind englisch und sagen, was erlaubt
 ist: Agenten lernen aus ihnen.
 """
+import re
 import urllib.parse
 
 import kern
@@ -91,11 +92,32 @@ def lesen(text):
     return r
 
 
+def pixel(text):
+    """Farben einer PNG-Datei der Plakette an den Punkten aus web/messpunkte.json (RRGGBB, mit Komma)."""
+    if not isinstance(text, str) or len(text) > kern.LESEN_MAX or not re.fullmatch(r"[0-9a-fA-F]{6}(,[0-9a-fA-F]{6})*", text):
+        raise Ungueltig("'pixels' must be the colours RRGGBB, comma-separated, at the points of " + kern.SITE + "messpunkte.json")
+    r = kern.pixel_lesen([tuple(bytes.fromhex(t)) for t in text.split(",")])
+    if r is None:
+        raise Ungueltig("these colours are not an unchanged Machart badge PNG (808 x 124); nothing is guessed")
+    stufen, p = r["stufen"], r["meins"]
+    # Unterpunkte nur bei Inhalt und Schliff: sind beide 0, steht der Code fest (wie bei der Kurzform)
+    return {"form": "pixels", "angabe": None if stufen[2] or stufen[3] else kern.clean(stufen, 0, p),
+            "stufen": stufen, "meins": p, "lang": None}
+
+
+def angabe(q):
+    """Eine Angabe aus 'statement' oder aus den Farben in 'pixels', nie aus beiden (API und MCP)."""
+    if "pixels" in q and "statement" in q:
+        raise Ungueltig("give either 'statement' or 'pixels', not both")
+    return pixel(q["pixels"]) if "pixels" in q else lesen(q.get("statement"))
+
+
 def teilantwort(r, lang):
     """Antwort für eine Kurzform: Stufen und eigene Sicht stehen fest, die Unterpunkte nicht."""
     return {"form": r["form"], "levels": dict(zip(BEREICHE, r["stufen"])), "own_view": bool(r["meins"]),
             "details": None, "lang": lang,
-            "note": "A short form leaves out the details, so the full code is unknown; levels and own_view are certain."}
+            "note": ("The badge image" if r["form"] == "pixels" else "A short form")
+                    + " leaves out the details, so the full code is unknown; levels and own_view are certain."}
 
 
 def umleitung(code, lang):
@@ -127,11 +149,12 @@ def api(pfad, query):
             return umleitung(kern.encode(zustand(q)), sprache(q.get("lang")))
         if pfad == "/api/v1/explain":
             # Eine Angabe in irgendeiner Form: mit Code (auch aus dem Satz) 301 auf dessen kanonische
-            # URL, Sprache des Satzes, wenn keine gewünscht ist; die Kurzform hat keinen Code
-            fremd = sorted(set(q) - {"statement", "lang"})
+            # URL, Sprache des Satzes, wenn keine gewünscht ist; die Kurzform hat keinen Code.
+            # Oder die Farben einer PNG-Datei an den Messpunkten (pixels=), nie das Bild selbst.
+            fremd = sorted(set(q) - {"statement", "pixels", "lang"})
             if fremd:
-                raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: statement, lang")
-            r = lesen(q.get("statement"))
+                raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: statement or pixels, lang")
+            r = angabe(q)
             lang = sprache(q.get("lang") or r["lang"])
             if r["angabe"]:
                 return umleitung(kern.encode(r["angabe"]), lang)

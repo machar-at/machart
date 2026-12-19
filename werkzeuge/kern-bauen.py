@@ -68,7 +68,14 @@ def main():
 
         with open(os.path.join(REPO, "web", "schrift.js"), "rb") as f:
             schrift_sha = hashlib.sha256(f.read()).hexdigest()
-        daten = {"app_js_sha256": app_sha, "schrift_js_sha256": schrift_sha, "sprachen": {}}
+        with open(os.path.join(REPO, "web", "bild.js"), "rb") as f:
+            bild_sha = hashlib.sha256(f.read()).hexdigest()
+        # Messpunkte für api/v1/explain?pixels= (aus web/bild.js, gebaut von messpunkte-bauen.py)
+        messpunkte = pg.evaluate("() => MACHART_BILD.MESSPUNKTE")
+        if not messpunkte:
+            stopp("web/bild.js ohne Messpunkte -- erst python3 -I werkzeuge/messpunkte-bauen.py")
+        daten = {"app_js_sha256": app_sha, "schrift_js_sha256": schrift_sha, "bild_js_sha256": bild_sha,
+                 "messpunkte": messpunkte, "sprachen": {}}
         for lang, w in T.items():
             s0 = bad((0, 0, 0, 0), 0, 0, lang)
             g = felder_von(s0)

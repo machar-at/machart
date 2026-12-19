@@ -87,9 +87,12 @@ WERKZEUGE = [
                        "sentence or a short form (KI ■0 ▲3 ◆3 ●3 · ungeprüft). Send only the statement, at most "
                        f"{kern.LESEN_MAX} characters, never the work. Only for reading. To make a statement use "
                        "machart_statement; never build a code by hand.",
-        "inputSchema": {"type": "object", "additionalProperties": False, "required": ["statement"], "properties": {
+        "inputSchema": {"type": "object", "additionalProperties": False, "properties": {
             "statement": {"type": "string", "maxLength": kern.LESEN_MAX,
                           "description": "e.g. v1-a0333-d1-m0, a machar.at link, a sentence or a short form"},
+            "pixels": {"type": "string", "maxLength": kern.LESEN_MAX,
+                       "description": "Instead of statement, for a badge PNG without text: the colours RRGGBB, comma-separated, "
+                                      "at the points of " + kern.SITE + "messpunkte.json. Never send the image."},
             "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Default: the language of the sentence or short form, else en."}}},
         "outputSchema": {"type": "object", "properties": {
             **{k: {"type": "string"} for k in ("form", "code", "link", "lang", "sentence", "note")},
@@ -167,8 +170,8 @@ def werkzeug(name, args):
         if name == "machart_explain":
             if "code" in args and "statement" not in args:
                 raise schnittstelle.Ungueltig("'code' is now 'statement': a Machart code, link, sentence or short form")
-            _nur(args, ("statement", "lang"))
-            r = schnittstelle.lesen(args.get("statement"))
+            _nur(args, ("statement", "pixels", "lang"))
+            r = schnittstelle.angabe(args)
             lang = schnittstelle.sprache(args.get("lang") or r["lang"])
             if r["angabe"]:
                 return _erklaerung(schnittstelle.antwort(r["angabe"], lang), r["form"]), None

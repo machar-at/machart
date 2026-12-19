@@ -59,7 +59,7 @@ https://machar.at/zeige.html#v1-a0333-d1-m0</pre>
       <li>Code: steckt in Link, Meta-Tag, Trailer oder Kopf als <code>v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]</code> (Groß und klein egal); ein <code>?f=…</code> vor dem # gehört nicht dazu.</li>
       <li>Satz: Jede Angabe hat je Sprache genau einen Satz, er führt also zum ganzen Code zurück. Mit den Sätzen aller Angaben vergleichen oder <code>api/v1/explain</code> fragen; mehrere Leerzeichen (auch geschützte) zählen als eins.</li>
       <li>Kurzform: Die vier Formen geben die Stufen, das letzte Wort gibt m; die Unterpunkte sind unbekannt.</li>
-      <li>PNG-Datei aus dem Generator: Der Code steht im Textblock (tEXt) mit dem Schlüssel <code>Machart</code>. Ohne ihn gibt eine unveränderte PNG-Datei (808 × 124) Stufen und eigene Sicht über ihre Pixel preis; die Erklärungsseite liest PNG- und SVG-Dateien im Browser, hochgeladen wird nichts.</li>
+      <li>PNG-Datei aus dem Generator: Der Code steht im Textblock (tEXt) mit dem Schlüssel <code>Machart</code>. Ohne ihn gibt eine unveränderte PNG-Datei (808 × 124) Stufen und eigene Sicht über ihre Pixel preis; die Erklärungsseite liest PNG- und SVG-Dateien im Browser, hochgeladen wird nichts. Ohne Browser die Farben einer solchen PNG-Datei an den Punkten aus <code>https://machar.at/messpunkte.json</code> auslesen und nur diese schicken: <code>GET https://machar.at/api/v1/explain?pixels=RRGGBB,RRGGBB,…</code> (nie das Bild).</li>
       <li>Im Browser: <code>https://machar.at/zeige.html#lesen=&lt;Angabe, URL-kodiert&gt;</code> liest Satz oder Kurzform dort selbst (nichts geht an einen Server) und zeigt sie. Für Menschen gibt es auf dieser Seite das Lesezeichen „Machart finden“; es findet Angaben auf jeder Webseite.</li>
     </ul>
     <h2>Lieber ein Werkzeug?</h2>
@@ -107,7 +107,7 @@ https://machar.at/zeige.html#v1-a0333-d1-m0</pre>
       <li>Code: in a link, meta tag, trailer or header it matches <code>v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]</code> (case-insensitive); a <code>?f=…</code> before the # is not part of it.</li>
       <li>Sentence: every statement has exactly one sentence per language, so the sentence gives back the full code. Compare it with the sentences of all statements or ask <code>api/v1/explain</code>; runs of spaces (also no-break spaces) count as one.</li>
       <li>Short form: the four shapes give the levels, the last word gives m; the details are unknown.</li>
-      <li>PNG file from the generator: the code is in the text chunk (tEXt) with keyword <code>Machart</code>. Without it, an unchanged PNG file (808 × 124) still gives the levels and own view from its pixels; the explanation page reads PNG and SVG files in the browser, nothing is uploaded.</li>
+      <li>PNG file from the generator: the code is in the text chunk (tEXt) with keyword <code>Machart</code>. Without it, an unchanged PNG file (808 × 124) still gives the levels and own view from its pixels; the explanation page reads PNG and SVG files in the browser, nothing is uploaded. Without a browser, read the colours of such a PNG at the points of <code>https://machar.at/messpunkte.json</code> and send only them: <code>GET https://machar.at/api/v1/explain?pixels=RRGGBB,RRGGBB,…</code> (never the image).</li>
       <li>In a browser: <code>https://machar.at/zeige.html#lesen=&lt;statement, URL-encoded&gt;</code> reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.</li>
     </ul>
     <h2>Prefer a tool?</h2>
