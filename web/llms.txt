@@ -83,6 +83,84 @@ Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<r
 - PNG file from the generator: the code is in the text chunk (tEXt) with keyword `Machart`. Without it, an unchanged PNG file (808 × 124) still gives the levels and own view from its pixels; the explanation page reads PNG and SVG files in the browser, nothing is uploaded. Without a browser, read the colours of such a PNG at the points of `https://machar.at/messpunkte.json` and send only them: `GET https://machar.at/api/v1/explain?pixels=RRGGBB,RRGGBB,…` (never the image).
 - In a browser: `https://machar.at/zeige.html#lesen=<statement, URL-encoded>` reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.
 
+**Structured data**
+
+JSON-LD (schema.org, in `<script type="application/ld+json">`): the code with link and sentence as `identifier`, then in `additionalProperty` one PropertyValue per area (level 0–3), the details and own_view; propertyID `https://machar.at/ns/v1#<field>`. Replace `@type` with the type of your work (Article, BlogPosting, …) or merge both fields into the work's existing JSON-LD. schema.org defines additionalProperty only for products, places and a few more: validator.schema.org warns about it, search engines skip it; the identifier is valid everywhere. Example for v1-a0333-d1-m0 in English, exactly as api/v1 returns it:
+
+```json
+{
+  "@context": "https://schema.org",
+  "@type": "CreativeWork",
+  "identifier": {
+    "@type": "PropertyValue",
+    "propertyID": "https://machar.at/ns/v1#statement",
+    "name": "Machart statement",
+    "value": "v1-a0333-d1-m0",
+    "url": "https://machar.at/zeige.html#v1-a0333-d1-m0",
+    "description": "Research, Content (text), Polish: by AI; Idea: myself. Used unchecked."
+  },
+  "additionalProperty": [
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#idea",
+      "name": "Machart idea",
+      "value": 0,
+      "minValue": 0,
+      "maxValue": 3,
+      "description": "Idea: myself"
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#research",
+      "name": "Machart research",
+      "value": 3,
+      "minValue": 0,
+      "maxValue": 3,
+      "description": "Research: by AI"
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#content",
+      "name": "Machart content",
+      "value": 3,
+      "minValue": 0,
+      "maxValue": 3,
+      "description": "Content: by AI"
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#polish",
+      "name": "Machart polish",
+      "value": 3,
+      "minValue": 0,
+      "maxValue": 3,
+      "description": "Polish: by AI"
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#details",
+      "name": "Machart details",
+      "value": [
+        "text"
+      ]
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#own_view",
+      "name": "Machart own_view",
+      "value": false,
+      "description": "unchecked"
+    }
+  ]
+}
+```
+
+XML in the namespace `https://machar.at/ns/v1`, valid against `https://machar.at/schema/v1.xsd` (XSD 1.0; the two rules across fields, details only for areas above 0 and all zero means own_view true, are left to code). Details are empty elements in this order. Example, exactly as api/v1 returns it:
+
+```xml
+<machart xmlns="https://machar.at/ns/v1" code="v1-a0333-d1-m0"><idea>0</idea><research>3</research><content>3</content><polish>3</polish><details><text/></details><own_view>false</own_view><sentence lang="en">Research, Content (text), Polish: by AI; Idea: myself. Used unchecked.</sentence><link>https://machar.at/zeige.html#v1-a0333-d1-m0</link></machart>
+```
+
 **Storing statements in a database**
 
 Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: `https://machar.at/schema/v1-postgresql.sql` (PostgreSQL 18+; 12+ with STORED in variant 3), `https://machar.at/schema/v1-sqlite.sql`, `https://machar.at/schema/v1-mysql.sql` (MySQL 8.0.16+ and MariaDB). CC BY 4.0 like this specification. Each has three variants:
@@ -93,7 +171,7 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: `https://macha
 **If you prefer a tool**
 
 - MCP server: `https://machar.at/mcp` (Streamable HTTP, no sign-in). Tools `machart_statement` (create, same fields as the JSON schema) and `machart_explain` (explain a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.
-- JSON: `GET https://machar.at/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v1/<code>?lang=en`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, svg, markdown, html, meta tag and git trailer.
+- JSON: `GET https://machar.at/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v1/<code>?lang=en`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, JSON-LD, XML, svg, markdown, html, meta tag and git trailer.
 - Explain a statement you found: `GET https://machar.at/api/v1/explain?statement=<code, link, sentence or short form, URL-encoded>`. A code or sentence answers with a redirect (301) to its code (in the language of the sentence); a short form answers with its levels and own view, without details, because the short form leaves them out.
 - Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.
 
@@ -103,6 +181,7 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: `https://macha
 - Markdown, README, issue, pull request: `[Machart: <sentence>](https://machar.at/zeige.html#<code>)`
 - Git commit: trailer line `Machart: <code>` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header `Machart: <code>`.
+- Structured data in a web page (JSON-LD, schema.org) and XML: see "Structured data" above; api/v1 returns both ready-made (fields jsonld and xml).
 - Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator; it carries the code in a PNG text chunk (tEXt, keyword `Machart`); many platforms strip that on upload, so add the link next to it.
 - Bio, byline, subtitle, where the sentence is too long: `<short form> <link>` (what the generator copies as "short form").
 - Anything else: `Machart: <sentence> <link>` (what the generator copies as "sentence").
@@ -110,6 +189,7 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: `https://macha
 ## Docs
 
 - [Specification](https://machar.at/spec.html): the same rules for people, German and English, with a table of all words
+- [XML schema](https://machar.at/schema/v1.xsd): a statement as XML (namespace https://machar.at/ns/v1)
 - [JSON schema](https://machar.at/schema/v1.json): a statement as an object (idea, research, content, polish, details, own_view)
 - [MCP server](https://machar.at/mcp): tools machart_statement and machart_explain (Streamable HTTP, no sign-in)
 - [JSON API](https://machar.at/api/v1/v1-a0333-d1-m0?lang=en): GET, explain a code or build one from parameters

@@ -67,8 +67,8 @@ EINGABE = {
 AUSGABE = {
     "type": "object",
     "properties": {**{k: {"type": "string"} for k in
-                      ("code", "link", "lang", "sentence", "short", "svg", "markdown", "html", "meta", "git_trailer", "http_header", "note")},
-                   "statement": {"type": "object"}},
+                      ("code", "link", "lang", "sentence", "short", "xml", "svg", "markdown", "html", "meta", "git_trailer", "http_header", "note")},
+                   "statement": {"type": "object"}, "jsonld": {"type": "object"}},
 }
 WERKZEUGE = [
     {

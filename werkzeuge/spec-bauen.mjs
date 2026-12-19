@@ -118,6 +118,84 @@ ${beispiele}
 - PNG file from the generator: the code is in the text chunk (tEXt) with keyword \`Machart\`. Without it, an unchanged PNG file (808 × 124) still gives the levels and own view from its pixels; the explanation page reads PNG and SVG files in the browser, nothing is uploaded. Without a browser, read the colours of such a PNG at the points of \`${SITE}messpunkte.json\` and send only them: \`GET ${SITE}api/v1/explain?pixels=RRGGBB,RRGGBB,…\` (never the image).
 - In a browser: \`${SITE}zeige.html#lesen=<statement, URL-encoded>\` reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.
 
+**Structured data**
+
+JSON-LD (schema.org, in \`<script type="application/ld+json">\`): the code with link and sentence as \`identifier\`, then in \`additionalProperty\` one PropertyValue per area (level 0–3), the details and own_view; propertyID \`https://machar.at/ns/v1#<field>\`. Replace \`@type\` with the type of your work (Article, BlogPosting, …) or merge both fields into the work's existing JSON-LD. schema.org defines additionalProperty only for products, places and a few more: validator.schema.org warns about it, search engines skip it; the identifier is valid everywhere. Example for v1-a0333-d1-m0 in English, exactly as api/v1 returns it:
+
+\`\`\`json
+{
+  "@context": "https://schema.org",
+  "@type": "CreativeWork",
+  "identifier": {
+    "@type": "PropertyValue",
+    "propertyID": "https://machar.at/ns/v1#statement",
+    "name": "Machart statement",
+    "value": "v1-a0333-d1-m0",
+    "url": "https://machar.at/zeige.html#v1-a0333-d1-m0",
+    "description": "Research, Content (text), Polish: by AI; Idea: myself. Used unchecked."
+  },
+  "additionalProperty": [
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#idea",
+      "name": "Machart idea",
+      "value": 0,
+      "minValue": 0,
+      "maxValue": 3,
+      "description": "Idea: myself"
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#research",
+      "name": "Machart research",
+      "value": 3,
+      "minValue": 0,
+      "maxValue": 3,
+      "description": "Research: by AI"
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#content",
+      "name": "Machart content",
+      "value": 3,
+      "minValue": 0,
+      "maxValue": 3,
+      "description": "Content: by AI"
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#polish",
+      "name": "Machart polish",
+      "value": 3,
+      "minValue": 0,
+      "maxValue": 3,
+      "description": "Polish: by AI"
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#details",
+      "name": "Machart details",
+      "value": [
+        "text"
+      ]
+    },
+    {
+      "@type": "PropertyValue",
+      "propertyID": "https://machar.at/ns/v1#own_view",
+      "name": "Machart own_view",
+      "value": false,
+      "description": "unchecked"
+    }
+  ]
+}
+\`\`\`
+
+XML in the namespace \`https://machar.at/ns/v1\`, valid against \`${SITE}schema/v1.xsd\` (XSD 1.0; the two rules across fields, details only for areas above 0 and all zero means own_view true, are left to code). Details are empty elements in this order. Example, exactly as api/v1 returns it:
+
+\`\`\`xml
+<machart xmlns="https://machar.at/ns/v1" code="v1-a0333-d1-m0"><idea>0</idea><research>3</research><content>3</content><polish>3</polish><details><text/></details><own_view>false</own_view><sentence lang="en">Research, Content (text), Polish: by AI; Idea: myself. Used unchecked.</sentence><link>https://machar.at/zeige.html#v1-a0333-d1-m0</link></machart>
+\`\`\`
+
 **Storing statements in a database**
 
 Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: \`${SITE}schema/v1-postgresql.sql\` (PostgreSQL 18+; 12+ with STORED in variant 3), \`${SITE}schema/v1-sqlite.sql\`, \`${SITE}schema/v1-mysql.sql\` (MySQL 8.0.16+ and MariaDB). CC BY 4.0 like this specification. Each has three variants:
@@ -128,7 +206,7 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: \`${SITE}schem
 **If you prefer a tool**
 
 - MCP server: \`${SITE}mcp\` (Streamable HTTP, no sign-in). Tools \`machart_statement\` (create, same fields as the JSON schema) and \`machart_explain\` (explain a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.
-- JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, svg, markdown, html, meta tag and git trailer.
+- JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, JSON-LD, XML, svg, markdown, html, meta tag and git trailer.
 - Explain a statement you found: \`GET ${SITE}api/v1/explain?statement=<code, link, sentence or short form, URL-encoded>\`. A code or sentence answers with a redirect (301) to its code (in the language of the sentence); a short form answers with its levels and own view, without details, because the short form leaves them out.
 - Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.
 
@@ -138,6 +216,7 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: \`${SITE}schem
 - Markdown, README, issue, pull request: \`[Machart: <sentence>](${SITE}zeige.html#<code>)\`
 - Git commit: trailer line \`Machart: <code>\` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header \`Machart: <code>\`.
+- Structured data in a web page (JSON-LD, schema.org) and XML: see "Structured data" above; api/v1 returns both ready-made (fields jsonld and xml).
 - Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator; it carries the code in a PNG text chunk (tEXt, keyword \`Machart\`); many platforms strip that on upload, so add the link next to it.
 - Bio, byline, subtitle, where the sentence is too long: \`<short form> <link>\` (what the generator copies as "short form").
 - Anything else: \`Machart: <sentence> <link>\` (what the generator copies as "sentence").
@@ -145,6 +224,7 @@ Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: \`${SITE}schem
 ## Docs
 
 - [Specification](${SITE}spec.html): the same rules for people, German and English, with a table of all words
+- [XML schema](${SITE}schema/v1.xsd): a statement as XML (namespace https://machar.at/ns/v1)
 - [JSON schema](${SITE}schema/v1.json): a statement as an object (idea, research, content, polish, details, own_view)
 - [MCP server](${SITE}mcp): tools machart_statement and machart_explain (Streamable HTTP, no sign-in)
 - [JSON API](${SITE}api/v1/v1-a0333-d1-m0?lang=en): GET, explain a code or build one from parameters
@@ -240,6 +320,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v1-…</code>.</li>
+      <li>Strukturierte Daten: JSON-LD (schema.org) im Kopf der Seite und XML nach <a href="schema/v1.xsd">XML-Schema</a>; beides liefert api/v1 fertig (Felder jsonld und xml), Beispiele in <a href="llms.txt">llms.txt</a>. Im JSON-LD <code>@type</code> durch den Typ des Werks ersetzen (Article, …) oder die Felder ins vorhandene JSON-LD übernehmen. additionalProperty kennt schema.org nur für Produkte, Orte u. a.: Der Validator warnt, Suchmaschinen übergehen es; der identifier mit dem Code gilt überall.</li>
       <li>Bild, wo SVG nicht geht (Mail, Newsletter, Office, soziale Netzwerke): die PNG-Datei aus dem Generator. Sie trägt den Code in einem Textblock der Datei (tEXt, Schlüssel <code>Machart</code>); viele Plattformen entfernen ihn beim Hochladen, deshalb den Link daneben schreiben.</li>
       <li>Bio, Byline, Untertitel, wo der Satz zu lang ist: Kurzform und Link, etwa <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'de'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. Die Formen sind die der Plakette (■ Idee, ▲ Recherche, ◆ Inhalt, ● Schliff), dahinter die Stufe; Unterpunkte fallen weg. Die Kurzform ist eine lesbare Alternative zum Code und braucht Unicode; wo es das nicht gibt, den Code nehmen. Screenreader lesen die Formen wörtlich vor; wo das zählt, lieber den Satz.</li>
       <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
@@ -262,7 +343,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
       <li>MCP-Server: <code>${SITE}mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code> (erklärt eine gefundene Angabe: Code, Link, Satz oder Kurzform). In den MCP-Einstellungen des Agenten eintragen.</li>
-      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, Kurzform, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
+      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, Kurzform, JSON-LD, XML, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
       <li>Gefundene Angabe erklären: <code>GET ${SITE}api/v1/explain?statement=&lt;Code, Link, Satz oder Kurzform&gt;</code>. Code und Satz leiten per 301 auf den Code um (in der Sprache des Satzes); die Kurzform liefert Stufen und eigene Sicht, ohne Unterpunkte, weil die Kurzform sie weglässt.</li>
       <li>Beide rechnen nur. Text des Werks nehmen sie nie an: Zum Erklären nur die eine Angabe schicken (höchstens 400 Zeichen). Über das Werk speichern sie nichts; es gelten dieselben Regeln zur Ehrlichkeit.</li>
     </ul>
@@ -295,6 +376,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v1-…</code>.</li>
+      <li>Structured data: JSON-LD (schema.org) in the page head and XML per <a href="schema/v1.xsd">XML schema</a>; api/v1 returns both ready-made (fields jsonld and xml), examples in <a href="llms.txt">llms.txt</a>. In the JSON-LD replace <code>@type</code> with the type of your work (Article, …) or merge the fields into its existing JSON-LD. schema.org defines additionalProperty only for products, places and a few more: the validator warns, search engines skip it; the identifier with the code is valid everywhere.</li>
       <li>Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator. It carries the code in a text chunk of the file (tEXt, keyword <code>Machart</code>); many platforms strip it on upload, so add the link next to it.</li>
       <li>Bio, byline, subtitle, where the sentence is too long: short form and link, e.g. <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. The shapes are those of the badge (■ idea, ▲ research, ◆ content, ● polish), each followed by its level; details are left out. The short form is a readable alternative to the code and needs Unicode; where that is not available, use the code. Screen readers read the shapes aloud, so where that matters, prefer the sentence.</li>
       <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
@@ -317,7 +399,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
     <h2>Prefer a tool?</h2>
     <ul>
       <li>MCP server: <code>${SITE}mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code> (explains a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.</li>
-      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, short form, SVG, markdown, HTML, meta tag and git trailer.</li>
+      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, short form, JSON-LD, XML, SVG, markdown, HTML, meta tag and git trailer.</li>
       <li>Explain a statement you found: <code>GET ${SITE}api/v1/explain?statement=&lt;code, link, sentence or short form&gt;</code>. A code or sentence redirects (301) to its code (in the language of the sentence); a short form returns its levels and own view, without details, because the short form leaves them out.</li>
       <li>Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.</li>
     </ul>

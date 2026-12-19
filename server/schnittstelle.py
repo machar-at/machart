@@ -14,6 +14,7 @@ import kern
 BEREICHE = ("idea", "research", "content", "polish")
 DETAILS = ("text", "images", "code", "audio", "translation")  # Bits 1, 2, 4, 8, 16
 HILFE = kern.SITE + "llms.txt"
+XML_NS = "https://machar.at/ns/v1"
 KEIN_CODE = "not a Machart code; expected v1-a<4 digits 0-3>-d<hex>-m<0|1>"
 KEINE_ANGABE = "not a Machart statement; expected a code, link, sentence or short form (see llms.txt)"
 
@@ -60,20 +61,22 @@ def antwort(st, lang):
     """Alles, was man zum Einbinden braucht; nichts davon lädt etwas von machar.at nach."""
     code, link, satz = kern.encode(st), kern.link(st), kern.satz(st, lang)
     svg = kern.plakette(st, lang)
+    details = [d for j, d in enumerate(DETAILS) if st[1] >> j & 1]
     return {
         "code": code,
         "link": link,
         "lang": lang,
         "sentence": satz,
         "short": kern.kurz(st, lang),
-        "statement": {**dict(zip(BEREICHE, st[0])),
-                      "details": [d for j, d in enumerate(DETAILS) if st[1] >> j & 1], "own_view": bool(st[2])},
+        "statement": {**dict(zip(BEREICHE, st[0])), "details": details, "own_view": bool(st[2])},
         "svg": svg,
         "markdown": f"[Machart: {satz}]({link})",
         "html": f'<a href="{kern.esc(link)}">{svg}</a>',
         "meta": f'<meta name="machart" content="{code}">',
         "git_trailer": f"Machart: {code}",
         "http_header": f"Machart: {code}",
+        "jsonld": jsonld(st, lang, code, link, satz, details),
+        "xml": xml(st, lang, code, link, satz, details),
         "note": "Put the svg into the work itself (file or inline); do not load anything from machar.at.",
     }
 
@@ -118,6 +121,32 @@ def teilantwort(r, lang):
             "details": None, "lang": lang,
             "note": ("The badge image" if r["form"] == "pixels" else "A short form")
                     + " leaves out the details, so the full code is unknown; levels and own_view are certain."}
+
+
+def jsonld(st, lang, code, link, satz, details):
+    """schema.org (in <script type="application/ld+json"> oder vorhandenes JSON-LD), strukturiert: der Code
+    mit Link und Satz als identifier (gilt für jedes Thing), dann in additionalProperty je Bereich die Stufe
+    (0–3, Beschriftung in der Sprache), Unterpunkte und eigene Sicht; propertyID je Feld unter XML_NS.
+    additionalProperty kennt schema.org nur für Product, Place u. a.: der Validator warnt, Suchmaschinen
+    übergehen es (so steht es in der Spezifikation)."""
+    w = kern.DATEN["sprachen"][lang]["woerter"]
+    wert = lambda name, value, **mehr: {"@type": "PropertyValue", "propertyID": f"{XML_NS}#{name}", "name": "Machart " + name, "value": value, **mehr}
+    return {"@context": "https://schema.org", "@type": "CreativeWork",
+            "identifier": wert("statement", code, url=link, description=satz), "additionalProperty": [
+        *[wert(b, v, minValue=0, maxValue=3, description=w["cats"][i] + w["colon"] + w["lv"][v])
+          for i, (b, v) in enumerate(zip(BEREICHE, st[0]))],
+        wert("details", details),
+        wert("own_view", bool(st[2]), description=w["resp"][st[2]]),
+    ]}
+
+
+def xml(st, lang, code, link, satz, details):
+    """Gültig nach schema/v1.xsd (Namensraum XML_NS); Unterpunkte als leere Elemente in Bit-Reihenfolge."""
+    return (f'<machart xmlns="{XML_NS}" code="{code}">'
+            + "".join(f"<{b}>{v}</{b}>" for b, v in zip(BEREICHE, st[0]))
+            + "<details>" + "".join(f"<{d}/>" for d in details) + "</details>"
+            + f"<own_view>{'true' if st[2] else 'false'}</own_view>"
+            + f'<sentence lang="{lang}">{kern.esc(satz)}</sentence><link>{kern.esc(link)}</link></machart>')
 
 
 def umleitung(code, lang):

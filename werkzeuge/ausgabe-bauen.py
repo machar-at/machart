@@ -7,7 +7,7 @@
   Jahr aus, Browser fragen sie so lange nicht nach. Die Namen ohne Prüfsumme
   bleiben (no-cache) für alle, die sie direkt abrufen (machart-pruefen.py
   --live, Agenten, alte Links).
-- Jede Textdatei (.html .js .css .svg .txt .json .sql) liegt daneben
+- Jede Textdatei (.html .js .css .svg .txt .json .sql .xsd) liegt daneben
   gzip-komprimiert (.gz) für gzip_static: nginx komprimiert dann nicht bei
   jedem Abruf neu.
 - archiv/ (alte Entwürfe) und Punktdateien gehen nicht mit hinaus.
@@ -30,7 +30,7 @@ import sys
 
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
 WEG = {"archiv"}
-TEXT = {".html", ".js", ".css", ".svg", ".txt", ".json", ".sql"}
+TEXT = {".html", ".js", ".css", ".svg", ".txt", ".json", ".sql", ".xsd"}
 # Relative Verweise auf Dateien, die einen Namen mit Prüfsumme bekommen
 VERWEIS = re.compile(r'(\b(?:src|href)=")([^":?#]+\.(?:js|css|svg))(")')
 # Alle lokalen Verweise (ohne Schema, ohne reinen Anker), nur auf Vorhandensein geprüft

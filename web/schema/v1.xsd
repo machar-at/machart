@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Machart statement as XML (https://machar.at/spec.html). CC BY 4.0, credit "Machart (machar.at)".
+     XSD 1.0, so every XML library can use it. It checks the format of the code, the levels 0-3, the
+     details (each at most once, in this order) and own_view. Two rules of the specification span
+     several fields and need XSD 1.1, so check them in code:
+     - details text, images, code, audio only if content > 0; translation only if polish > 0;
+     - if all four levels are 0, own_view is true.
+     The code attribute and the fields must describe the same statement. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="https://machar.at/ns/v1"
+           xmlns="https://machar.at/ns/v1" elementFormDefault="qualified">
+  <!-- 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI -->
+  <xs:simpleType name="level">
+    <xs:restriction base="xs:unsignedByte"><xs:maxInclusive value="3"/></xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="empty"/>
+  <xs:element name="machart">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="idea" type="level"/>
+        <xs:element name="research" type="level"/>
+        <xs:element name="content" type="level"/>
+        <xs:element name="polish" type="level"/>
+        <!-- details of content (text, images, code, audio) and of polish (translation) -->
+        <xs:element name="details">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="text" type="empty" minOccurs="0"/>
+              <xs:element name="images" type="empty" minOccurs="0"/>
+              <xs:element name="code" type="empty" minOccurs="0"/>
+              <xs:element name="audio" type="empty" minOccurs="0"/>
+              <xs:element name="translation" type="empty" minOccurs="0"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <!-- true: speaks for me (m1); false: used unchecked (m0) -->
+        <xs:element name="own_view" type="xs:boolean"/>
+        <xs:element name="sentence" minOccurs="0">
+          <xs:complexType>
+            <xs:simpleContent>
+              <xs:extension base="xs:string"><xs:attribute name="lang" type="xs:language"/></xs:extension>
+            </xs:simpleContent>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="link" type="xs:anyURI" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="code" use="required">
+        <xs:simpleType>
+          <xs:restriction base="xs:string"><xs:pattern value="v1-a[0-3]{4}-d1?[0-9a-f]-m[01]"/></xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

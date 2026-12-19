@@ -690,6 +690,15 @@ class DreiWege(unittest.TestCase):
                 self.assertEqual((status, t.get("location")), (301, f"/api/v1/{code}?lang={lang}"), wo)
                 self.assertEqual((s["form"], s["code"]), ("short", code), wo)
 
+    def test_strukturierte_beispiele_aus_llms(self):
+        # JSON-LD und XML in llms.txt sind genau das, was api/v1 liefert (v1-a0333-d1-m0, en)
+        jl = re.search(r"```json\n(.*?)\n```", self.llms, re.S)
+        xml = re.search(r"```xml\n(.*?)\n```", self.llms, re.S)
+        status, a = schnittstelle.api("/api/v1/v1-a0333-d1-m0", "lang=en")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(jl.group(1)), a["jsonld"])
+        self.assertEqual(xml.group(1), a["xml"])
+
     def test_beispiele_aus_llms(self):
         beispiele = re.findall(r"^- [^\n]*: `(v1-[^`]+)`\n  (\S+)\n  de: (.*)\n  en: (.*)$", self.llms, re.M)
         self.assertEqual(len(beispiele), len(re.findall(r"^- [^\n]*: `v1-", self.llms, re.M)))  # keins still übersprungen
