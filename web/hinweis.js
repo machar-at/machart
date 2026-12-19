@@ -18,34 +18,7 @@ function qrSvg(text){
   return q.createSvgTag({cellSize:8, margin:32});
 }
 
-// PNG doppelt so groß wie das SVG (Plakette 808 × 124): reicht für hochauflösende Bildschirme.
-// Feste Größe, weil die Rückrichtung über die Pixel genau diese Datei erwartet (Vikunja 1396).
-function pngBlob(svg){
-  return new Promise((res, rej)=>{
-    const img = new Image();
-    img.onload = () => {
-      const c = document.createElement('canvas'), k = 2;
-      c.width = (img.naturalWidth || 200) * k; c.height = (img.naturalHeight || 200) * k;
-      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
-      c.toBlob(b => b ? res(b) : rej(new Error('PNG-Erzeugung fehlgeschlagen')), 'image/png');
-    };
-    img.onerror = () => rej(new Error('SVG ließ sich nicht als Bild laden'));
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  });
-}
-// Text in eine PNG-Datei schreiben (tEXt-Block vor dem Ende, Latin-1): so trägt die PNG-Datei den Code
-// selbst (Schlüssel „Machart“), auch ohne Link daneben. Viele Plattformen entfernen solche Blöcke beim
-// Hochladen; dann bleibt nur das Bild (Rückrichtung über die Pixel, Vikunja 1396).
-const CRC = Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
-const crc32 = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
-async function pngMitText(png, schluessel, text){
-  const alt = new Uint8Array(await png.arrayBuffer()), daten = new TextEncoder().encode(schluessel + '\0' + text);   // nur ASCII
-  const block = new Uint8Array(12 + daten.length), v = new DataView(block.buffer);
-  v.setUint32(0, daten.length); block.set([116, 69, 88, 116], 4); block.set(daten, 8);   // Länge, „tEXt“, Inhalt
-  v.setUint32(8 + daten.length, crc32(block.subarray(4, 8 + daten.length)));
-  const ende = alt.length - 12;   // IEND ist immer der letzte Block, 12 Bytes
-  return new Blob([alt.subarray(0, ende), block, alt.subarray(ende)], {type: 'image/png'});
-}
+const {pngBlob, pngMitText} = MACHART_BILD;   // web/bild.js
 // Datei herunterladen (SVG- und PNG-Datei)
 function speichern(blob, name, out = 'plakette'){
   const a = document.createElement('a');

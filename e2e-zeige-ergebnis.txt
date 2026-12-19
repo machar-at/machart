@@ -72,5 +72,12 @@ OK    Lesezeichen: ohne Angabe „Keine Machart-Angabe gefunden.“
 OK    #lesen=Satz: springt auf den Code, zeigt die Angabe
 OK    #lesen=Kurzform: Stufen und Hinweis „ohne Unterpunkte“, Plakette ohne Links
 OK    #lesen=Unsinn: keine gültige Angabe
+Plakette als Datei prüfen (zeige.html)
+OK    PNG mit tEXt: voller Code (mit Unterpunkten)
+OK    PNG ohne tEXt: Stufen und Sicht aus den Pixeln
+OK    SVG-Datei: voller Code aus dem Satz im <title>
+OK    Einbettcode als SVG: Code aus den Links
+OK    verkleinertes PNG: abgelehnt, Hinweis
+OK    fremdes SVG: abgelehnt, Hinweis
 statistik.html (lokal ohne Dienst, nur Skriptfehler)
 OK    keine Skriptfehler

@@ -1,6 +1,7 @@
 # E2E der Erklärungsseite (zeige.html), der Plakette und des Farbschema-Knopfs, unter der CSP von csp-eigen.
 # Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-zeige.py e2e-zeige-ergebnis.txt
 # Braucht python-playwright und /usr/bin/chromium.
+import base64
 import re
 import sys
 import urllib.parse
@@ -63,7 +64,7 @@ def lauf(p):
     pg.locator('label:has(#p0)').click()
     with pg.expect_download() as d:
         pg.locator('#cpSvg').click()
-    datei = d.value; inhalt = open(datei.path(), encoding='utf-8').read()
+    datei = d.value; inhalt = open(datei.path(), encoding='utf-8').read(); svg_name = datei.suggested_filename
     ok('SVG-Datei: Name mit Code', re.fullmatch(r'machart-v1-a[0-3]{4}-d[0-9a-f]{1,2}-m1\.svg', datei.suggested_filename) is not None, datei.suggested_filename)
     ok('SVG-Datei: gültiges SVG, 404 × 62, ohne Links', inhalt.startswith('<?xml') and 'width="404" height="62"' in inhalt and '<a ' not in inhalt, inhalt[:120])
     pg.evaluate("()=>{window.__kopie=null; navigator.clipboard.writeText=t=>{window.__kopie=t; return Promise.resolve();}}")
@@ -156,6 +157,40 @@ def lauf(p):
        and pg.locator('#badge a').count()==0 and not pg.errs, (m, pg.errs))
     pg=page('zeige.html#lesen=Hallo%20Welt')
     ok('#lesen=Unsinn: keine gültige Angabe', not pg.locator('#none').is_hidden() and pg.locator('#ok').is_hidden())
+    res.append('Plakette als Datei prüfen (zeige.html)')
+    png_code=code.group(1)
+    # PNG ohne tEXt-Block: Blöcke neu zusammensetzen
+    teile, i = [png[:8]], 8
+    while i < len(png):
+        n=int.from_bytes(png[i:i+4],'big')
+        if png[i+4:i+8]!=b'tEXt': teile.append(png[i:i+12+n])
+        i+=12+n
+    ohne_text=b''.join(teile)
+    def pruefe_datei(name, mime, daten):
+        pg=page('zeige.html')
+        pg.set_input_files('#bild', files=[{'name': name, 'mimeType': mime, 'buffer': daten}]); pg.wait_for_timeout(900)
+        return pg, pg.evaluate("()=>location.hash"), pg.locator('#bildNein').inner_text()
+    stufen=re.match(r'v1-a([0-3]{4})-d([0-9a-f]+)-m([01])', png_code)
+    pg,h,nein=pruefe_datei('a.png','image/png',png)
+    ok('PNG mit tEXt: voller Code (mit Unterpunkten)', h=='#'+png_code and not nein, (h, png_code))
+    pg,h,nein=pruefe_datei('b.png','image/png',ohne_text)
+    c2c3_null = stufen.group(1)[2:]=='00'
+    erwartet = ('#'+re.sub(r'-d[0-9a-f]+-', '-d0-', png_code)) if c2c3_null else None
+    ok('PNG ohne tEXt: Stufen und Sicht aus den Pixeln', (h==erwartet) if c2c3_null else (h.startswith('#lesen=') and marks(pg)[:4]==[f'lg-{j+1}:'+''.join('1' if k==int(stufen.group(1)[j]) else '0' for k in range(4)) for j in range(4)]
+       and not pg.locator('#teil').is_hidden()), (h, png_code))
+    pg,h,nein=pruefe_datei('c.svg','image/svg+xml',inhalt.encode())
+    ok('SVG-Datei: voller Code aus dem Satz im <title>', h=='#'+svg_name[len('machart-'):-len('.svg')], (h, svg_name))
+    pg=page('zeige.html#v1-a0123-d1-m0')
+    einbett=pg.evaluate("()=>KIH.badge(KIH.decode('#v1-a0123-d1-m0'),'de',{href:'https://machar.at/zeige.html#v1-a0123-d1-m0'})")
+    pg,h,nein=pruefe_datei('d.svg','image/svg+xml',einbett.encode())
+    ok('Einbettcode als SVG: Code aus den Links', h=='#v1-a0123-d1-m0', h)
+    klein=page('zeige.html').evaluate("""async (b64)=>{ const bl=new Blob([Uint8Array.from(atob(b64), z=>z.charCodeAt(0))], {type:'image/png'}), bm=await createImageBitmap(bl);
+        const c=document.createElement('canvas'); c.width=404; c.height=62; c.getContext('2d').drawImage(bm,0,0,404,62);
+        const u=c.toDataURL('image/png'); return u.slice(u.indexOf(',')+1); }""", base64.b64encode(ohne_text).decode())
+    pg,h,nein=pruefe_datei('e.png','image/png',base64.b64decode(klein))
+    ok('verkleinertes PNG: abgelehnt, Hinweis', h=='' and 'keine lesbare Machart-Angabe' in nein, (h, nein))
+    pg,h,nein=pruefe_datei('f.svg','image/svg+xml',b'<svg xmlns="http://www.w3.org/2000/svg"><title>Hallo</title></svg>')
+    ok('fremdes SVG: abgelehnt, Hinweis', h=='' and nein!='', (h, nein))
     res.append('statistik.html (lokal ohne Dienst, nur Skriptfehler)'); pg=page('statistik.html')
     ok('keine Skriptfehler', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
     b.close()

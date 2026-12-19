@@ -44,6 +44,44 @@ function draw(scroll){
   highlight(scroll);
 }
 
+// Plakette als Datei prüfen: nur im Browser, nichts wird hochgeladen (Vikunja 1396). PNG: erst der Code im
+// tEXt-Block „Machart“, sonst die Pixel einer unveränderten Datei (pixelLesen, ohne Unterpunkte). SVG: ein
+// Code darin (Einbettcode), sonst der Satz im <title> (mit Unterpunkten). Ergebnis als Adresse dieser Seite.
+const {pngText, bildDaten, pixelLesen} = MACHART_BILD;
+const CODE_IM = /v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]/i;
+async function bildLesen(datei){
+  if (datei.size > 2e6) return null;
+  const puffer = await datei.arrayBuffer(), bloecke = pngText(puffer);   // null: keine PNG-Datei
+  let r = null;
+  if (bloecke){
+    const st = bloecke.Machart && decode(bloecke.Machart);
+    if (st) return encode(st);
+    const px = pixelLesen(await bildDaten(datei));
+    r = px && lesen(KIH.short({c: px.stufen, k: 0, p: px.p}));   // wie eine Kurzform: Stufen und Sicht
+  } else {
+    const svg = new TextDecoder().decode(puffer);
+    r = CODE_IM.test(svg) ? lesen(svg) : null;
+    if (!r){
+      const t = new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('title');
+      r = t && lesen(t.textContent);
+    }
+  }
+  if (!r) return null;
+  return r.st ? encode(r.st) : 'lesen=' + encodeURIComponent(KIH.short({c: r.stufen, k: 0, p: r.p}));
+}
+$('bild').addEventListener('change', async e => {
+  const datei = e.target.files[0];
+  $('bildNein').textContent = '';
+  if (!datei) return;
+  let ziel = null;
+  try { ziel = await bildLesen(datei); } catch (x) { console.warn('Bild lesen:', x); }
+  e.target.value = '';
+  // gleich zeichnen (hashchange kommt erst später) und das Ergebnis ansagen: Fokus auf seine Überschrift
+  // ohne hashchange (sonst scrollte draw(true) danach noch zu einem alten ?f=-Feld); ?f gehört zur vorigen Angabe
+  if (ziel){ history.replaceState(null, '', location.pathname + '#' + ziel); draw(false); const h = $('ok').querySelector('h1'); h.scrollIntoView({block: 'start'}); h.focus(); }
+  else $('bildNein').textContent = L().imgNone;
+});
+
 // Lesezeichen „Machart finden“: läuft auf fremden Seiten. Sucht dort nur im Browser (Meta-Tag, Links auf
 // machar.at, Codes und Kurzformen im Text, Zeilen „Machart: …“) und zeigt einen Kasten mit Links auf diese
 // Seite; Satz und Kurzform gehen als #lesen=… mit, also nie an einen Server. Shadow-DOM und Stile über
