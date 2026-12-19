@@ -49,11 +49,13 @@
 .pend span{display:block;font-size:14px;color:var(--mute)}
 .as{margin-top:16px}
 .as>p{margin:0 0 8px;font-weight:600;font-size:15px}
-/* sechs Knöpfe: drei je Zeile, gleich breit (sonst steht einer allein in der zweiten) */
-.as .seg{display:grid;grid-template-columns:repeat(3,1fr)}
-.as .seg button{font-size:15px;margin:0 -1.5px -1.5px 0}
+/* drei Knöpfe je Zeile, gleich breit */
+.as .seg{display:grid;grid-template-columns:repeat(6,1fr)}
+.as .seg button{font-size:15px;margin:0 -1.5px -1.5px 0;grid-column:span 2}
 .as .seg button+button{border-left:1.5px solid var(--ink)}
-.as .seg button:last-child:nth-child(3n+1){grid-column:1/-1}   /* allein in der letzten Zeile: ganze Breite */
+/* letzte Zeile nicht halb leer: zwei Knöpfe teilen sie, einer allein nimmt die ganze Breite */
+.as .seg button:nth-child(3n+1):nth-last-child(2),.as .seg button:nth-child(3n+1):nth-last-child(2)+button{grid-column:span 3}
+.as .seg button:nth-child(3n+1):last-child{grid-column:1/-1}
 </style>
 <!-- ohne JavaScript: was nur mit JavaScript geht, ausblenden -->
 <noscript><style>.grid{display:none}</style></noscript>
@@ -82,7 +84,7 @@
       <p class="pend" id="pend" hidden><b data-t="pendH">Noch offen:</b> <a href="#fsCheck" id="pendQ" data-t="q3">Spricht das Werk für dich?</a><span data-t="pendT">Erst dann lässt sich die Angabe kopieren.</span></p>
       <div class="as" role="group" aria-labelledby="asH"><p id="asH" data-t="asH">Kopieren als</p>
         <div class="seg">
-          <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpShort"></button><button type="button" id="cpLink"></button><button type="button" id="cpEmbed"></button><button type="button" id="cpQr"></button><button type="button" id="cpSvg"></button>
+          <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpShort"></button><button type="button" id="cpLink"></button><button type="button" id="cpEmbed"></button><button type="button" id="cpQr"></button><button type="button" id="cpSvg"></button><button type="button" id="cpPng"></button>
         </div>
       </div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -3,6 +3,7 @@
 # Braucht python-playwright und /usr/bin/chromium.
 import re
 import sys
+import zlib
 from playwright.sync_api import sync_playwright
 BASE='http://127.0.0.1:8765/'; OUT=sys.argv[1]
 CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
@@ -69,6 +70,19 @@ def lauf(p):
     kopie=pg.evaluate("()=>window.__kopie") or ''
     ok('Kurzform: Formen mit Stufe, „meins“, Link', re.fullmatch(r'KI ■[0-3] ▲[0-3] ◆[0-3] ●[0-3] · meins https://machar\.at/zeige\.html#v1-a[0-3]{4}-d[0-9a-f]{1,2}-m1', kopie) is not None, kopie)
     ok('Kurzform: Knopf beschriftet', pg.locator('#cpShort').inner_text()=='Kurzform', pg.locator('#cpShort').inner_text())
+    with pg.expect_download() as d:
+        pg.locator('#cpPng').click()
+    datei=d.value; png=open(datei.path(),'rb').read()
+    # Blöcke der PNG-Datei lesen: Größe aus IHDR, Text aus tEXt, Prüfsumme je Block
+    bloecke, i = [], 8
+    while i < len(png):
+        n=int.from_bytes(png[i:i+4],'big'); art=png[i+4:i+8]; inh=png[i+8:i+8+n]; crc=int.from_bytes(png[i+8+n:i+12+n],'big')
+        bloecke.append((art, inh, crc==zlib.crc32(art+inh))); i+=12+n
+    code=re.search(r'machart-(v1-[^.]+)\.png', datei.suggested_filename)
+    ok('PNG-Datei: Name mit Code, 808 × 124', code is not None and png[:8]==b'\x89PNG\r\n\x1a\n' and bloecke[0][1][:8]==(808).to_bytes(4,'big')+(124).to_bytes(4,'big'), (datei.suggested_filename, len(png)))
+    text=[inh for art,inh,_ in bloecke if art==b'tEXt']
+    ok('PNG-Datei: Code im tEXt-Block „Machart“, Prüfsummen stimmen, IEND zuletzt', code is not None and text==[b'Machart\0'+code.group(1).encode()] and all(g for *_,g in bloecke) and bloecke[-1][0]==b'IEND', (text, [a for a,_,g in bloecke if not g]))
+    ok('PNG-Datei: Knopf beschriftet', pg.locator('#cpPng').inner_text()=='PNG-Datei', pg.locator('#cpPng').inner_text())
     ok('SVG-Datei: Knopf in allen Sprachen beschriftet', all(pg.evaluate(f"()=>{{document.querySelector('#langSel').value='{k}';document.querySelector('#langSel').dispatchEvent(new Event('change'));return document.querySelector('#cpSvg').textContent.length>0}}") for k in ['de','en','fr','it','es','pt','nl','pl']))
     res.append('Kopf: Farbschema')
     pg=page('index.html')

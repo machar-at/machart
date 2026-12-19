@@ -122,6 +122,7 @@ ${beispiele}
 - Markdown, README, issue, pull request: \`[Machart: <sentence>](${SITE}zeige.html#<code>)\`
 - Git commit: trailer line \`Machart: <code>\` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header \`Machart: <code>\`.
+- Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator; it carries the code in a PNG text chunk (tEXt, keyword \`Machart\`); many platforms strip that on upload, so add the link next to it.
 - Bio, byline, subtitle, where the sentence is too long: \`<short form> <link>\` (what the generator copies as "short form").
 - Anything else: \`Machart: <sentence> <link>\` (what the generator copies as "sentence").
 
@@ -135,7 +136,7 @@ ${beispiele}
 
 ## Optional
 
-- [Generator](${SITE}): for people; pick the levels, copy badge, sentence, short form, link, embed code, QR code or SVG file
+- [Generator](${SITE}): for people; pick the levels, copy badge, sentence, short form, link, embed code, QR code, SVG file or PNG file
 - [License](${SITE}rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; code GNU AGPL-3.0
 `;
 fs.writeFileSync(path.join(WEB, 'llms.txt'), llms);
@@ -223,6 +224,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v1-…</code>.</li>
+      <li>Bild, wo SVG nicht geht (Mail, Newsletter, Office, soziale Netzwerke): die PNG-Datei aus dem Generator. Sie trägt den Code in einem Textblock der Datei (tEXt, Schlüssel <code>Machart</code>); viele Plattformen entfernen ihn beim Hochladen, deshalb den Link daneben schreiben.</li>
       <li>Bio, Byline, Untertitel, wo der Satz zu lang ist: Kurzform und Link, etwa <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'de'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. Die Formen sind die der Plakette (■ Idee, ▲ Recherche, ◆ Inhalt, ● Schliff), dahinter die Stufe; Unterpunkte fallen weg. Die Kurzform ist eine lesbare Alternative zum Code und braucht Unicode; wo es das nicht gibt, den Code nehmen. Screenreader lesen die Formen wörtlich vor; wo das zählt, lieber den Satz.</li>
       <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
     </ul>
@@ -261,6 +263,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v1-…</code>.</li>
+      <li>Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator. It carries the code in a text chunk of the file (tEXt, keyword <code>Machart</code>); many platforms strip it on upload, so add the link next to it.</li>
       <li>Bio, byline, subtitle, where the sentence is too long: short form and link, e.g. <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. The shapes are those of the badge (■ idea, ▲ research, ◆ content, ● polish), each followed by its level; details are left out. The short form is a readable alternative to the code and needs Unicode; where that is not available, use the code. Screen readers read the shapes aloud, so where that matters, prefer the sentence.</li>
       <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
     </ul>

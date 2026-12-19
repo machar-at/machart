@@ -87,6 +87,7 @@ Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<r
 - Markdown, README, issue, pull request: `[Machart: <sentence>](https://machar.at/zeige.html#<code>)`
 - Git commit: trailer line `Machart: <code>` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header `Machart: <code>`.
+- Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator; it carries the code in a PNG text chunk (tEXt, keyword `Machart`); many platforms strip that on upload, so add the link next to it.
 - Bio, byline, subtitle, where the sentence is too long: `<short form> <link>` (what the generator copies as "short form").
 - Anything else: `Machart: <sentence> <link>` (what the generator copies as "sentence").
 
@@ -100,5 +101,5 @@ Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<r
 
 ## Optional
 
-- [Generator](https://machar.at/): for people; pick the levels, copy badge, sentence, short form, link, embed code, QR code or SVG file
+- [Generator](https://machar.at/): for people; pick the levels, copy badge, sentence, short form, link, embed code, QR code, SVG file or PNG file
 - [License](https://machar.at/rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; code GNU AGPL-3.0

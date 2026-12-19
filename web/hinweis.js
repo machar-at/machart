@@ -18,11 +18,13 @@ function qrSvg(text){
   return q.createSvgTag({cellSize:8, margin:32});
 }
 
+// PNG doppelt so groß wie das SVG (Plakette 808 × 124): reicht für hochauflösende Bildschirme.
+// Feste Größe, weil die Rückrichtung über die Pixel genau diese Datei erwartet (Vikunja 1396).
 function pngBlob(svg){
   return new Promise((res, rej)=>{
     const img = new Image();
     img.onload = () => {
-      const c = document.createElement('canvas'), k = 3;
+      const c = document.createElement('canvas'), k = 2;
       c.width = (img.naturalWidth || 200) * k; c.height = (img.naturalHeight || 200) * k;
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
       c.toBlob(b => b ? res(b) : rej(new Error('PNG-Erzeugung fehlgeschlagen')), 'image/png');
@@ -30,6 +32,26 @@ function pngBlob(svg){
     img.onerror = () => rej(new Error('SVG ließ sich nicht als Bild laden'));
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
+}
+// Text in eine PNG-Datei schreiben (tEXt-Block vor dem Ende, Latin-1): so trägt die PNG-Datei den Code
+// selbst (Schlüssel „Machart“), auch ohne Link daneben. Viele Plattformen entfernen solche Blöcke beim
+// Hochladen; dann bleibt nur das Bild (Rückrichtung über die Pixel, Vikunja 1396).
+const CRC = Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc32 = b => { let c = ~0; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0; };
+async function pngMitText(png, schluessel, text){
+  const alt = new Uint8Array(await png.arrayBuffer()), daten = new TextEncoder().encode(schluessel + '\0' + text);   // nur ASCII
+  const block = new Uint8Array(12 + daten.length), v = new DataView(block.buffer);
+  v.setUint32(0, daten.length); block.set([116, 69, 88, 116], 4); block.set(daten, 8);   // Länge, „tEXt“, Inhalt
+  v.setUint32(8 + daten.length, crc32(block.subarray(4, 8 + daten.length)));
+  const ende = alt.length - 12;   // IEND ist immer der letzte Block, 12 Bytes
+  return new Blob([alt.subarray(0, ende), block, alt.subarray(ende)], {type: 'image/png'});
+}
+// Datei herunterladen (SVG- und PNG-Datei)
+function speichern(blob, name, out = 'plakette'){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  toast(L().downloaded); count(out);
 }
 const dataUrl = b => new Promise((res, rej)=>{ const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => rej(f.error); f.readAsDataURL(b); });
 
@@ -75,12 +97,10 @@ async function copyImage(svg, out, withHtml){
     toast(L().copied); count(out);
   }catch(e){
     console.warn('Bild kopieren:', e);
-    try{
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(await png); a.download = 'machart-' + out + '.png'; a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-      toast(L().downloaded); count(out);
-    }catch(x){ console.warn('Bild speichern:', x); toast(L().fail); }
+    // die Plakette wie beim Knopf „PNG-Datei“: Code im Namen und im tEXt-Block
+    try{ speichern(out === 'plakette' ? await pngMitText(await png, 'Machart', encode(st)) : await png,
+                   'machart-' + (out === 'plakette' ? encode(st) : out) + '.png', out); }
+    catch(x){ console.warn('Bild speichern:', x); toast(L().fail); }
   }
 }
 // Zählen: nur beim Kopieren, Teilen oder Speichern, nur die Auswahl
@@ -134,7 +154,7 @@ $('badge').addEventListener('click', e=>{
 const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3')))); }catch(e){ return null; } })();
 // alles selbst: keine Frage, p1 gilt (clean()); sonst wird neu gewählt, sonst sperrte „Noch offen“ das Kopieren
 if (saved) st = Object.assign(saved, {p: allesSelbst(saved) ? 1 : null});
-const COPY = ['cpBadge','cpSentence','cpShort','cpLink','cpEmbed','cpQr','cpSvg'];   // Reihenfolge wie l.as
+const COPY = ['cpBadge','cpSentence','cpShort','cpLink','cpEmbed','cpQr','cpSvg','cpPng'];   // Reihenfolge wie l.as
 function draw(){
   const l = L();
   COPY.forEach((id,i)=>$(id).textContent = l.as[i]);
@@ -163,11 +183,15 @@ $('cpQr').addEventListener('click', ()=>copyImage(qrSvg(link()), 'qr'));
 // Ohne Links in den Feldern: in <img> wären sie ohnehin tot; den Link schreibt man daneben.
 $('cpSvg').addEventListener('click', ()=>{
   if (needChoice()) return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + badge(st) + '\n'], {type:'image/svg+xml'}));
-  a.download = 'machart-' + encode(st) + '.svg'; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast(L().downloaded); count('plakette');
+  const code = encode(st);
+  speichern(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + badge(st) + '\n'], {type:'image/svg+xml'}), 'machart-' + code + '.svg');
+});
+// PNG als Datei: für Orte ohne SVG (Mail, Newsletter, Office, soziale Netzwerke); 808 × 124, mit dem Code im tEXt-Block
+$('cpPng').addEventListener('click', async ()=>{
+  if (needChoice()) return;
+  const code = encode(st);
+  try { speichern(await pngMitText(await pngBlob(badge(st)), 'Machart', code), 'machart-' + code + '.png'); }
+  catch(e){ console.warn('PNG:', e); toast(L().pngMissing); }
 });
 $('pendQ').addEventListener('click', e=>{ e.preventDefault(); focusField($('p0')); });
 }
