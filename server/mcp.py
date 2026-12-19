@@ -61,11 +61,15 @@ ART = {
     },
     "images": {
         "en": "For an image: idea = motif and composition, research = references and style models, content = the image "
-              "itself, polish = retouching, colour and upscaling. Put the sentence into the caption or alt text, or use the "
-              "PNG file of the badge, which carries the code.",
+              "itself, polish = retouching, colour and upscaling. Generative fill, inpainting or outpainting count as content, "
+              "not polish; set the detail images. If the image has a different AI share than the text around it, give it its "
+              "own statement. Put the sentence into the caption or alt text, or write the statement into the image file "
+              "(machar.at generator: XMP with the IPTC digital source type).",
         "de": "Bei einem Bild: Idee = Motiv und Bildaufbau, Recherche = Vorlagen und Stilvorbilder, Inhalt = das Bild selbst, "
-              "Schliff = Retusche, Farbe und Hochskalieren. Setze den Satz in Bildunterschrift oder Alternativtext, oder nimm "
-              "die PNG-Datei der Plakette, die den Code trägt.",
+              "Schliff = Retusche, Farbe und Hochskalieren. Generatives Füllen, In- oder Outpainting zählen zum Inhalt, nicht "
+              "zum Schliff; setze den Unterpunkt Bilder. Hat das Bild einen anderen KI-Anteil als der Text dazu, bekommt es "
+              "eine eigene Angabe. Setze den Satz in Bildunterschrift oder Alternativtext, oder schreib die Angabe in die "
+              "Bilddatei (Generator auf machar.at: XMP mit dem IPTC-Quelltyp).",
     },
     "code": {
         "en": "For code: idea = what is built and its design, research = APIs, documentation and debugging, content = the "

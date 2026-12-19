@@ -77,6 +77,7 @@ Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<r
 
 **Reading a statement you found**
 
+- Image with the statement in its XMP: the code is in `machart:code` (namespace `https://machar.at/ns/v1#`).
 - JSON-LD and XML carry the code itself: JSON-LD in `identifier.value`, XML in the attribute `code`.
 - Code: in a link, meta tag, trailer or header it matches `v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]` (case-insensitive); a `?f=…` before the # in a link is not part of it.
 - Sentence: every statement has exactly one sentence per language (rule above), so the sentence gives back the full code. Compare it with the sentences of all statements, or ask `api/v1/explain`. Treat runs of spaces (also no-break spaces) as one space.
@@ -177,7 +178,7 @@ When you help create a work that will be published, suggest a Machart statement 
 
 Add the part for the kind of work:
 - Text (kind text): For a text: idea = topic and structure, research = facts and sources, content = the wording, polish = editing, style and translation. Put the sentence with the link at the end; on a web page also the meta tag.
-- Images (kind images): For an image: idea = motif and composition, research = references and style models, content = the image itself, polish = retouching, colour and upscaling. Put the sentence into the caption or alt text, or use the PNG file of the badge, which carries the code.
+- Images (kind images): For an image: idea = motif and composition, research = references and style models, content = the image itself, polish = retouching, colour and upscaling. Generative fill, inpainting or outpainting count as content, not polish; set the detail images. If the image has a different AI share than the text around it, give it its own statement. Put the sentence into the caption or alt text, or write the statement into the image file (machar.at generator: XMP with the IPTC digital source type).
 - Code (kind code): For code: idea = what is built and its design, research = APIs, documentation and debugging, content = the code itself, polish = refactoring, comments and review. In a Git repository add the trailer Machart: <code> to each commit. If you hand out a code file on its own, put the line Machart: <link> in a comment near the top; if you change a file that has such a line, judge the whole file again and update the line, or remove it if you cannot.
 - Audio (kind audio): For audio: idea = concept, research = sources and research for the script, content = recording, voice or music, polish = editing, mixing and mastering. Put the sentence with the link into the show notes or the description.
 
@@ -196,6 +197,7 @@ Add the part for the kind of work:
 - Code file handed out on its own (script, gist, template): a comment near the top with `Machart: <link>`, e.g. `# Machart: https://machar.at/zeige.html#v1-a2233-d4-m0`; it describes the whole file as it is now. In a Git repository use the trailer. Let your agent add the line and keep it up to date (see "Instruction for agents" above).
 - HTTP API that returns AI-made content: response header `Machart: <code>`.
 - Structured data in a web page (JSON-LD, schema.org) and XML: see "Structured data" above; api/v1 returns both ready-made (fields jsonld and xml).
+- The image itself (photo, illustration, JPEG or PNG): the generator writes the statement into the file without uploading it (XMP: `machart:code` and `machart:link` in the namespace `https://machar.at/ns/v1#`, the image data stays as it is). If AI worked on the pixels, it also sets the IPTC digital source type (`Iptc4xmpExt:DigitalSourceType`): content 3 → trainedAlgorithmicMedia, content 2 → compositeWithTrainedAlgorithmicMedia, otherwise polish 2–3 → algorithmicallyEnhanced. Content counts for the image if the detail ‘images’ is set or no detail of content is set; polish counts unless the detail ‘translation’ is set. Without AI on the pixels an existing source type stays.
 - Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator; it carries the code in a PNG text chunk (tEXt, keyword `Machart`); many platforms strip that on upload, so add the link next to it.
 - Bio, byline, subtitle, where the sentence is too long: `<short form> <link>` (what the generator copies as "short form").
 - Anything else: `Machart: <sentence> <link>` (what the generator copies as "sentence").

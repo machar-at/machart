@@ -79,5 +79,26 @@ OK    SVG-Datei: voller Code aus dem Satz im <title>
 OK    Einbettcode als SVG: Code aus den Links
 OK    verkleinertes PNG: abgelehnt, Hinweis
 OK    fremdes SVG: abgelehnt, Hinweis
+Angabe in ein eigenes Bild schreiben (XMP, IPTC)
+OK    jpg v1-a0333-d2-m0: IPTC trainedAlgorithmicMedia, Urheber bleibt, Code und Link im XMP
+OK    jpg v1-a1120-d0-m1: IPTC compositeWithTrainedAlgorithmicMedia, Urheber bleibt, Code und Link im XMP
+OK    jpg v1-a0003-d0-m1: IPTC algorithmicallyEnhanced, Urheber bleibt, Code und Link im XMP
+OK    jpg v1-a0030-d1-m0: IPTC digitalCapture, Urheber bleibt, Code und Link im XMP
+OK    jpg v1-a2100-d0-m1: IPTC digitalCapture, Urheber bleibt, Code und Link im XMP
+OK    jpg: exiv2 liest dasselbe XMP (machart:code)
+OK    png v1-a0333-d2-m0: IPTC trainedAlgorithmicMedia, Urheber bleibt, Code und Link im XMP
+OK    png v1-a1120-d0-m1: IPTC compositeWithTrainedAlgorithmicMedia, Urheber bleibt, Code und Link im XMP
+OK    png v1-a0003-d0-m1: IPTC algorithmicallyEnhanced, Urheber bleibt, Code und Link im XMP
+OK    png v1-a0030-d1-m0: IPTC digitalCapture, Urheber bleibt, Code und Link im XMP
+OK    png v1-a2100-d0-m1: IPTC digitalCapture, Urheber bleibt, Code und Link im XMP
+OK    png: exiv2 liest dasselbe XMP (machart:code)
+OK    JPEG: Bilddaten unverändert
+OK    PNG: Bilddaten unverändert
+OK    zweimal geschrieben: nur die neue Angabe
+OK    erst KI, dann ohne: kein KI-Quelltyp mehr
+OK    kaputtes XMP: kein stilles Überschreiben, Fehler art=xmp
+OK    Erklärungsseite liest die Angabe aus dem Bild
+OK    PNG mit 200-KB-Textblock: Angabe aus dem XMP gelesen
+OK    Generator: Feld lädt das Bild mit Angabe herunter (foto-machart.jpg)
 statistik.html (lokal ohne Dienst, nur Skriptfehler)
 OK    keine Skriptfehler

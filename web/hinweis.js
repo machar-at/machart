@@ -18,14 +18,14 @@ function qrSvg(text){
   return q.createSvgTag({cellSize:8, margin:32});
 }
 
-const {pngBlob, pngMitText} = MACHART_BILD;   // web/bild.js
+const {pngBlob, pngMitText, quellTyp, angabeInBild} = MACHART_BILD;   // web/bild.js
 // Datei herunterladen (SVG- und PNG-Datei)
-function speichern(blob, name, out = 'plakette'){
+function herunterladen(blob, name){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast(L().downloaded); count(out);
 }
+function speichern(blob, name, out = 'plakette'){ herunterladen(blob, name); toast(L().downloaded); count(out); }
 const dataUrl = b => new Promise((res, rej)=>{ const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => rej(f.error); f.readAsDataURL(b); });
 
 let tt;
@@ -166,5 +166,20 @@ $('cpPng').addEventListener('click', async ()=>{
   try { speichern(await pngMitText(await pngBlob(badge(st)), 'Machart', code), 'machart-' + code + '.png'); }
   catch(e){ console.warn('PNG:', e); toast(L().pngMissing); }
 });
+// Angabe in ein eigenes Bild schreiben: nur im Browser; dieselben Bilddaten, dazu XMP mit Code und, wenn KI an den
+// Pixeln war, dem IPTC-Quelltyp (bild.js). Name: wie das Original, mit „-machart“ davor.
+$('bildRein').addEventListener('change', async e => {
+  const datei = e.target.files[0];
+  e.target.value = '';
+  if (!datei || needChoice()) return;   // auch beim Ablegen per Ziehen, da gibt es keinen click
+  const typ = quellTyp(clean(st));
+  try {
+    const neu = await angabeInBild(await datei.arrayBuffer(), encode(st), link(), typ);
+    herunterladen(neu, datei.name.replace(/(\.[a-z0-9]+)?$/i, '-machart$1'));
+    toast(typ ? L().imgWritten : L().imgWrittenCode);
+  } catch (x) { console.warn('Bild schreiben:', x); toast(x.art === 'xmp' ? L().imgWriteXmp : L().imgWriteFail); }
+});
+// ohne Wahl bei „spricht für mich“ den Dateidialog gar nicht erst öffnen (sonst müsste man die Datei nochmal wählen)
+$('bildRein').addEventListener('click', e => { if (needChoice()) e.preventDefault(); });
 $('pendQ').addEventListener('click', e=>{ e.preventDefault(); focusField($('p0')); });
 }

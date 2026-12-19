@@ -30,21 +30,18 @@ async function pngMitText(png, schluessel, text){
   const ende = alt.length - 12;   // IEND ist immer der letzte Block, 12 Bytes
   return new Blob([alt.subarray(0, ende), block, alt.subarray(ende)], {type: 'image/png'});
 }
+const latin1 = b => new TextDecoder('latin1').decode(b);
 // tEXt-Blöcke einer PNG-Datei als {Schlüssel: Text}; null, wenn es keine PNG-Datei ist
 function pngText(puffer){
-  const b = new Uint8Array(puffer), v = new DataView(puffer), aus = {};
-  if (b.length < 8 || [137, 80, 78, 71, 13, 10, 26, 10].some((x, i) => b[i] !== x)) return null;
-  for (let i = 8; i + 12 <= b.length;){
-    const n = v.getUint32(i), art = String.fromCharCode(...b.subarray(i + 4, i + 8));
-    if (art === 'tEXt'){
-      const inhalt = b.subarray(i + 8, i + 8 + n), null0 = inhalt.indexOf(0);
-      if (null0 > 0) aus[String.fromCharCode(...inhalt.subarray(0, null0))] = String.fromCharCode(...inhalt.subarray(null0 + 1));
-    }
-    if (art === 'IEND') break;
-    i += 12 + n;
+  const bloecke = pngBloecke(new Uint8Array(puffer)), aus = {};
+  if (!bloecke) return null;
+  for (const k of bloecke) if (k.art === 'tEXt'){
+    const null0 = k.daten.indexOf(0);
+    if (null0 > 0) aus[latin1(k.daten.subarray(0, null0))] = latin1(k.daten.subarray(null0 + 1));   // große Blöcke (ComfyUI): ohne Spread
   }
   return aus;
 }
+const fehler = (text, art) => Object.assign(new Error(text), {art});   // art: 'xmp' oder 'format', für die Meldung
 // Pixel einer Bilddatei (unverändert, ohne Farbumrechnung)
 async function bildDaten(blob){
   const bm = await createImageBitmap(blob, {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
@@ -58,7 +55,7 @@ async function bildDaten(blob){
 // KI-Feld), je Bereich drei Punkte in einheitlichen Flächen (gefüllt ab Stufe 1, 2, 3) und einer für meins.
 // Nicht von Hand ändern; das Werkzeug prüft alle Angaben in allen Sprachen gegen pixelLesen().
 // MESSPUNKTE-ANFANG
-// aus: {"app.js":"f068a7a6cd28bd8f","schrift.js":"a3664e762705fa86","bild.js":"812c8459ddeeb691"}
+// aus: {"app.js":"1a5d03a945ce6008","schrift.js":"a3664e762705fa86","bild.js":"a39a0df18cdcf710"}
 const MESSPUNKTE = {"breite":808,"hoehe":124,"kontrolle":[[45,56,0,0,0],[54,59,0,0,0],[69,51,0,0,0],[73,45,0,0,0],[76,57,0,0,0],[80,51,0,0,0],[84,46,0,0,0],[93,46,0,0,0],[96,62,0,0,0],[102,61,0,0,0],[108,40,0,0,0],[110,62,0,0,0],[6,16,255,255,255],[127,9,255,255,255],[241,10,255,255,255],[352,76,255,255,255],[451,14,255,255,255],[554,17,255,255,255],[682,47,255,255,255],[801,107,255,255,255]],"bereiche":[{"unten":[203,59],"mitte":[203,48],"oben":[198,34],"farbe":[224,0,43]},{"unten":[334,57],"mitte":[332,48],"oben":[322,35],"farbe":[242,85,0]},{"unten":[454,63],"mitte":[467,48],"oben":[454,34],"farbe":[0,135,58]},{"unten":[586,63],"mitte":[599,48],"oben":[586,33],"farbe":[20,51,255]}],"meins":{"punkt":[730,28],"meins":[0,0,0],"ungeprueft":[255,255,255]}};
 // MESSPUNKTE-ENDE
 
@@ -83,5 +80,133 @@ function pixelLesen(img, M = MESSPUNKTE){
   return p === null ? null : {stufen, p};
 }
 
-window.MACHART_BILD = {pngBlob, pngMitText, pngText, bildDaten, pixelLesen, MESSPUNKTE};
+// --- Angabe in ein eigenes Bild schreiben (XMP, Vikunja 1380) -----------------------------------------------
+// In die Datei kommen die Angabe selbst (machart:code, machart:link) und, wenn KI an den Pixeln beteiligt war,
+// der IPTC-Quelltyp (Iptc4xmpExt:DigitalSourceType). Die Bilddaten bleiben Byte für Byte gleich: nur ein
+// Metadatenblock wird eingefügt oder ersetzt; vorhandenes XMP (Urheber, Kamera …) bleibt erhalten.
+const NS = {m: 'https://machar.at/ns/v1#', iptc: 'http://iptc.org/std/Iptc4xmpExt/2008-02-29/',
+            rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', x: 'adobe:ns:meta/'};
+const QUELLTYP = 'http://cv.iptc.org/newscodes/digitalsourcetype/';
+const EIGENE_TYPEN = ['trainedAlgorithmicMedia', 'compositeWithTrainedAlgorithmicMedia', 'algorithmicallyEnhanced'].map(t => QUELLTYP + t);
+// IPTC-Quelltyp aus der Angabe (Spezifikation „Images“): Inhalt zählt fürs Bild, wenn der Unterpunkt Bilder
+// gesetzt ist oder gar keiner bei Inhalt; Schliff 2–3 zählt fürs Bild, außer der Unterpunkt Übersetzung zeigt
+// auf Text. Ohne KI an den Pixeln: null, der vorhandene Wert (Kamera, Zeichnung) bleibt.
+function quellTyp(st){
+  const inhalt = st.c[2], schliff = st.c[3], bild = (st.k & 15) === 0 || (st.k & 2);
+  if (bild && inhalt === 3) return QUELLTYP + 'trainedAlgorithmicMedia';
+  if (bild && inhalt === 2) return QUELLTYP + 'compositeWithTrainedAlgorithmicMedia';
+  if (schliff >= 2 && !(st.k & 16)) return QUELLTYP + 'algorithmicallyEnhanced';
+  return null;
+}
+// XMP-Paket: vorhandenes ergänzen (alte Machart-Angaben und, falls wir einen setzen, den alten Quelltyp
+// entfernen) oder neu anlegen
+function xmpMitAngabe(alt, code, link, typ){
+  // nur die xpacket-Anweisungen weg, der Rest bleibt (auch ältere Wurzeln wie x:xapmeta); lässt sich vorhandenes
+  // XMP nicht lesen, lieber abbrechen als Urheber und Rechte still zu überschreiben
+  let doc = alt ? new DOMParser().parseFromString(alt.replace(/<\?xpacket[^>]*\?>/g, '').trim(), 'application/xml') : null;
+  if (doc && (doc.getElementsByTagName('parsererror').length || !doc.getElementsByTagNameNS(NS.rdf, 'RDF').length))
+    throw fehler('vorhandenes XMP nicht lesbar', 'xmp');
+  if (!doc) doc = new DOMParser().parseFromString(`<x:xmpmeta xmlns:x="${NS.x}"><rdf:RDF xmlns:rdf="${NS.rdf}"/></x:xmpmeta>`, 'application/xml');
+  const rdf = doc.getElementsByTagNameNS(NS.rdf, 'RDF')[0];
+  // Eigenschaft entfernen, als Element und als Attribut; passt: nur bestimmte Werte
+  const weg = (ns, name, passt = () => true) => {
+    for (const e of [...doc.getElementsByTagNameNS(ns, name)]) if (passt(e.textContent.trim())) e.remove();
+    for (const d of doc.getElementsByTagNameNS(NS.rdf, 'Description'))
+      if (d.hasAttributeNS(ns, name) && passt(d.getAttributeNS(ns, name))) d.removeAttributeNS(ns, name);
+  };
+  weg(NS.m, 'code'); weg(NS.m, 'link');
+  // neuer Quelltyp ersetzt jeden alten; ohne neuen fallen nur unsere eigenen KI-Werte weg, Kamera-Werte bleiben
+  weg(NS.iptc, 'DigitalSourceType', typ ? undefined : w => EIGENE_TYPEN.includes(w));
+  // leer gewordene Beschreibungen aufräumen (nur rdf:about und Namensräume übrig, keine Kinder)
+  for (const beschr of [...doc.getElementsByTagNameNS(NS.rdf, 'Description')])
+    if (!beschr.children.length && [...beschr.attributes].every(a => a.name === 'rdf:about' || a.name.startsWith('xmlns'))) beschr.remove();
+  const d = doc.createElementNS(NS.rdf, 'rdf:Description'), XMLNS = 'http://www.w3.org/2000/xmlns/';
+  d.setAttributeNS(NS.rdf, 'rdf:about', '');
+  d.setAttributeNS(XMLNS, 'xmlns:machart', NS.m);
+  if (typ) d.setAttributeNS(XMLNS, 'xmlns:Iptc4xmpExt', NS.iptc);
+  const feld = (ns, name, wert) => { const e = doc.createElementNS(ns, name); e.textContent = wert; d.append(e); };
+  feld(NS.m, 'machart:code', code); feld(NS.m, 'machart:link', link);
+  if (typ) feld(NS.iptc, 'Iptc4xmpExt:DigitalSourceType', typ);
+  rdf.append(d);
+  return '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>' + new XMLSerializer().serializeToString(doc) + '<?xpacket end="w"?>';
+}
+const XMP_JPEG = 'http://ns.adobe.com/xap/1.0/\0', XMP_PNG = 'XML:com.adobe.xmp';
+const utf8 = t => new TextEncoder().encode(t), text = b => new TextDecoder().decode(b), XMP_JPEG_KOPF = utf8(XMP_JPEG);
+// das XMP-Segment (APP1 mit Adobe-Kopf) einer JPEG-Datei, oder undefined
+const jpegXmpSegment = (b, seg) => seg.find(s => s.marker === 0xe1 && XMP_JPEG_KOPF.every((x, i) => b[s.start + 4 + i] === x));
+// JPEG: Segmente bis zum Bildbeginn (SOS); [{start, ende, marker}]
+function jpegSegmente(b){
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  const seg = [];
+  for (let i = 2; i + 4 <= b.length && b[i] === 0xff;){
+    const marker = b[i + 1], ende = i + 2 + (b[i + 2] << 8 | b[i + 3]);
+    seg.push({start: i, ende, marker});
+    if (marker === 0xda) break;   // ab hier Bilddaten
+    i = ende;
+  }
+  return seg;
+}
+// PNG: Blöcke; [{start, ende, art, daten}]
+function pngBloecke(b){
+  if (b.length < 8 || [137, 80, 78, 71, 13, 10, 26, 10].some((x, i) => b[i] !== x)) return null;
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), aus = [];
+  for (let i = 8; i + 12 <= b.length;){
+    const n = v.getUint32(i), art = String.fromCharCode(...b.subarray(i + 4, i + 8));
+    aus.push({start: i, ende: i + 12 + n, art, daten: b.subarray(i + 8, i + 8 + n)});
+    if (art === 'IEND') break;
+    i += 12 + n;
+  }
+  return aus;
+}
+async function inflate(b){ return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()); }
+// XMP aus einem iTXt-Block (Schlüssel XML:com.adobe.xmp), auch komprimiert
+async function pngXmp(daten){
+  const k = daten.indexOf(0);
+  if (k < 0 || latin1(daten.subarray(0, k)) !== XMP_PNG) return null;
+  const komprimiert = daten[k + 1], rest = daten.subarray(k + 3), l1 = rest.indexOf(0), l2 = rest.indexOf(0, l1 + 1);
+  const inhalt = rest.subarray(l2 + 1);
+  if (!komprimiert) return text(inhalt);
+  try { return text(await inflate(inhalt)); }
+  catch { throw fehler('XMP nicht entpackbar', 'xmp'); }
+}
+// XMP einer JPEG- oder PNG-Datei als Text, oder null
+async function xmpLesen(puffer){
+  const b = new Uint8Array(puffer), seg = jpegSegmente(b);
+  if (seg){
+    const s = jpegXmpSegment(b, seg);
+    return s ? text(b.subarray(s.start + 4 + XMP_JPEG_KOPF.length, s.ende)) : null;
+  }
+  for (const k of pngBloecke(b) || []) if (k.art === 'iTXt'){ const x = await pngXmp(k.daten); if (x !== null) return x; }
+  return null;
+}
+// Die Datei mit der Angabe darin; Fehler, wenn sie weder JPEG noch PNG ist oder das XMP nicht in einen Block passt
+async function angabeInBild(puffer, code, link, typ){
+  const b = new Uint8Array(puffer), xmp = utf8(xmpMitAngabe(await xmpLesen(puffer), code, link, typ));
+  const seg = jpegSegmente(b);
+  if (seg){
+    const laenge = 2 + XMP_JPEG_KOPF.length + xmp.length;
+    if (laenge > 0xffff) throw fehler('XMP zu groß für JPEG', 'xmp');
+    const neu = new Uint8Array([0xff, 0xe1, laenge >> 8, laenge & 255, ...XMP_JPEG_KOPF, ...xmp]);
+    const alt = jpegXmpSegment(b, seg);
+    // ersetzen, sonst nach APP0/APP1 (JFIF, Exif) am Anfang einfügen
+    const vor = alt ? alt.start : (seg.find(s => s.marker !== 0xe0 && s.marker !== 0xe1) || {start: 2}).start;
+    return new Blob([b.subarray(0, vor), neu, b.subarray(alt ? alt.ende : vor)], {type: 'image/jpeg'});
+  }
+  const bloecke = pngBloecke(b);
+  if (!bloecke) throw fehler('weder JPEG noch PNG', 'format');
+  const daten = new Uint8Array([...utf8(XMP_PNG), 0, 0, 0, 0, 0, ...xmp]);   // Schlüssel, unkomprimiert, ohne Sprache
+  const block = new Uint8Array(12 + daten.length), v = new DataView(block.buffer);
+  v.setUint32(0, daten.length); block.set([105, 84, 88, 116], 4); block.set(daten, 8);   // „iTXt“
+  v.setUint32(8 + daten.length, crc32(block.subarray(4, 8 + daten.length)));
+  const xmpBloecke = [];
+  for (const k of bloecke) if (k.art === 'iTXt' && await pngXmp(k.daten) !== null) xmpBloecke.push(k);
+  // neuer Block gleich hinter IHDR (immer der erste); alte XMP-Blöcke (alle dahinter) fallen weg
+  const nachIhdr = bloecke[0].ende, teile = [b.subarray(0, nachIhdr), block];
+  let pos = nachIhdr;
+  for (const k of xmpBloecke){ teile.push(b.subarray(pos, k.start)); pos = k.ende; }
+  teile.push(b.subarray(pos));
+  return new Blob(teile, {type: 'image/png'});
+}
+
+window.MACHART_BILD = {pngBlob, pngMitText, pngText, bildDaten, pixelLesen, MESSPUNKTE, quellTyp, xmpLesen, angabeInBild};
 })();

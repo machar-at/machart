@@ -2,8 +2,12 @@
 # Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-zeige.py e2e-zeige-ergebnis.txt
 # Braucht python-playwright und /usr/bin/chromium.
 import base64
+import json
+import os
 import re
+import subprocess
 import sys
+import tempfile
 import urllib.parse
 import zlib
 from playwright.sync_api import sync_playwright
@@ -191,6 +195,75 @@ def lauf(p):
     ok('verkleinertes PNG: abgelehnt, Hinweis', h=='' and 'keine lesbare Machart-Angabe' in nein, (h, nein))
     pg,h,nein=pruefe_datei('f.svg','image/svg+xml',b'<svg xmlns="http://www.w3.org/2000/svg"><title>Hallo</title></svg>')
     ok('fremdes SVG: abgelehnt, Hinweis', h=='' and nein!='', (h, nein))
+    res.append('Angabe in ein eigenes Bild schreiben (XMP, IPTC)')
+    pg=page('index.html')
+    roh=pg.evaluate("""async ()=>{ const c=document.createElement('canvas'); c.width=40; c.height=30; const x=c.getContext('2d');
+        x.fillStyle='#3a7'; x.fillRect(0,0,40,30); x.fillStyle='#fff'; x.fillRect(5,5,10,10);
+        const b64=async t=>{ const bl=await new Promise(r=>c.toBlob(r,t,0.9)); const u=new Uint8Array(await bl.arrayBuffer()); let s=''; for(const z of u) s+=String.fromCharCode(z); return btoa(s); };
+        return {jpg: await b64('image/jpeg'), png: await b64('image/png')}; }""")
+    tmp=tempfile.mkdtemp()
+    vorher={}
+    for art in ('jpg','png'):
+        pfad=os.path.join(tmp,'bild.'+art); open(pfad,'wb').write(base64.b64decode(roh[art]))
+        subprocess.run(['exiftool','-q','-overwrite_original','-XMP-dc:Creator=Test Person',
+                        '-XMP-iptcExt:DigitalSourceType=http://cv.iptc.org/newscodes/digitalsourcetype/digitalCapture',pfad],check=True)
+        vorher[art]=open(pfad,'rb').read()
+    def schreiben(art, st):
+        b=pg.evaluate("""async ([b64, st])=>{ const roh=Uint8Array.from(atob(b64), z=>z.charCodeAt(0)), B=MACHART_BILD, s=KIH.clean(st);
+            const bl=await B.angabeInBild(roh.buffer, KIH.encode(s), 'https://machar.at/zeige.html#'+KIH.encode(s), B.quellTyp(s));
+            const u=new Uint8Array(await bl.arrayBuffer()); let t=''; for(const z of u) t+=String.fromCharCode(z); return btoa(t); }""",
+            [base64.b64encode(vorher[art]).decode(), st])
+        pfad=os.path.join(tmp,f'neu.{art}'); open(pfad,'wb').write(base64.b64decode(b)); return pfad
+    def meta(pfad):
+        j=json.loads(subprocess.run(['exiftool','-j','-u','-XMP:all',pfad],capture_output=True,text=True).stdout)[0]
+        return j.get('DigitalSourceType'), j.get('Creator'), j.get('Code'), j.get('Link')
+    quelle='http://cv.iptc.org/newscodes/digitalsourcetype/'
+    faelle=[({'c':[0,3,3,3],'k':2,'p':0}, 'trainedAlgorithmicMedia'), ({'c':[1,1,2,0],'k':0,'p':1}, 'compositeWithTrainedAlgorithmicMedia'),
+            ({'c':[0,0,0,3],'k':0,'p':1}, 'algorithmicallyEnhanced'), ({'c':[0,0,3,0],'k':1,'p':0}, 'digitalCapture'), ({'c':[2,1,0,0],'k':0,'p':1}, 'digitalCapture')]
+    for art in ('jpg','png'):
+        for st, soll in faelle:
+            code=pg.evaluate("st=>KIH.encode(st)", st)
+            pfad=schreiben(art, st); typ, urheber, c, l = meta(pfad)
+            ok(f'{art} {code}: IPTC {soll}, Urheber bleibt, Code und Link im XMP', typ==quelle+soll and urheber=='Test Person' and c==code and l=='https://machar.at/zeige.html#'+code, (typ, urheber, c, l))
+        roh_x=subprocess.run(['exiv2','-pX',pfad],capture_output=True,text=True).stdout
+        ok(f'{art}: exiv2 liest dasselbe XMP (machart:code)', 'machart:code' in roh_x and 'Iptc4xmpExt:DigitalSourceType' in roh_x, roh_x[:200])
+    # Bilddaten Byte für Byte gleich: JPEG ab SOS, PNG die IDAT-Blöcke
+    def jpeg_daten(b): return b[b.index(b'\xff\xda'):]
+    def png_idat(b):
+        aus, i = b'', 8
+        while i < len(b):
+            n=int.from_bytes(b[i:i+4],'big')
+            if b[i+4:i+8]==b'IDAT': aus+=b[i+8:i+8+n]
+            i+=12+n
+        return aus
+    neu_jpg=open(schreiben('jpg', faelle[0][0]),'rb').read(); neu_png=open(schreiben('png', faelle[0][0]),'rb').read()
+    ok('JPEG: Bilddaten unverändert', jpeg_daten(neu_jpg)==jpeg_daten(vorher['jpg']))
+    ok('PNG: Bilddaten unverändert', png_idat(neu_png)==png_idat(vorher['png']) and neu_png[:33]==vorher['png'][:33])
+    code0=pg.evaluate("st=>KIH.encode(st)", faelle[0][0])
+    vorher['jpg']=open(schreiben('jpg', faelle[1][0]),'rb').read()   # schon eine Angabe drin
+    zweimal=schreiben('jpg', faelle[0][0]); typ,_,c,_=meta(zweimal)
+    ok('zweimal geschrieben: nur die neue Angabe', c==code0 and typ==quelle+'trainedAlgorithmicMedia'
+       and subprocess.run(['exiv2','-pX',zweimal],capture_output=True,text=True).stdout.count('<machart:code')==1)
+    # erst KI an den Pixeln, dann ohne: unser alter Quelltyp darf nicht stehen bleiben
+    vorher['jpg']=open(schreiben('jpg', {'c':[0,0,3,0],'k':0,'p':0}),'rb').read()
+    typ,_,c,_=meta(schreiben('jpg', {'c':[2,0,0,0],'k':0,'p':1}))
+    ok('erst KI, dann ohne: kein KI-Quelltyp mehr', typ is None and c==pg.evaluate("st=>KIH.encode(st)", {'c':[2,0,0,0],'k':0,'p':1}), (typ, c))
+    kaputt=bytes([0xff,0xd8])+b'\xff\xe1'+(2+29+12).to_bytes(2,'big')+b'http://ns.adobe.com/xap/1.0/\x00'+b'<rdf:RDF><x>'+vorher['jpg'][2:]
+    art=pg.evaluate("""async (b64)=>{ const roh=Uint8Array.from(atob(b64), z=>z.charCodeAt(0));
+        try { await MACHART_BILD.angabeInBild(roh.buffer, 'v1-a0333-d1-m0', 'x', null); return 'geschrieben'; } catch(e){ return e.art || String(e); } }""", base64.b64encode(kaputt).decode())
+    ok('kaputtes XMP: kein stilles Überschreiben, Fehler art=xmp', art=='xmp', art)
+    pg=page('zeige.html')
+    pg.set_input_files('#bild', files=[{'name':'foto.jpg','mimeType':'image/jpeg','buffer':neu_jpg}]); pg.wait_for_timeout(900)
+    ok('Erklärungsseite liest die Angabe aus dem Bild', pg.evaluate("()=>location.hash")=='#'+code0, pg.evaluate("()=>location.hash"))
+    # PNG mit riesigem tEXt-Block (wie ComfyUI-Workflows) und der Angabe im XMP: wird gelesen
+    gross=neu_png[:33]+(lambda d: len(d).to_bytes(4,'big')+b'tEXt'+d+zlib.crc32(b'tEXt'+d).to_bytes(4,'big'))(b'workflow\x00'+b'x'*200000)+neu_png[33:]
+    pg=page('zeige.html')
+    pg.set_input_files('#bild', files=[{'name':'comfy.png','mimeType':'image/png','buffer':gross}]); pg.wait_for_timeout(900)
+    ok('PNG mit 200-KB-Textblock: Angabe aus dem XMP gelesen', pg.evaluate("()=>location.hash")=='#'+code0, pg.evaluate("()=>location.hash"))
+    pg=page('index.html'); pg.locator('label:has(#p0)').click()
+    with pg.expect_download() as d:
+        pg.set_input_files('#bildRein', files=[{'name':'foto.jpg','mimeType':'image/jpeg','buffer':vorher['jpg']}])
+    ok('Generator: Feld lädt das Bild mit Angabe herunter (foto-machart.jpg)', d.value.suggested_filename=='foto-machart.jpg' and not pg.errs, (d.value.suggested_filename, pg.errs))
     res.append('statistik.html (lokal ohne Dienst, nur Skriptfehler)'); pg=page('statistik.html')
     ok('keine Skriptfehler', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
     b.close()
