@@ -8,7 +8,7 @@ BASE='http://127.0.0.1:8765/'; OUT=sys.argv[1]
 CSP="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
 res=[]
 def ok(name,cond,info=''): res.append(('OK  ' if cond else 'FEHL')+'  '+name+(' — '+str(info) if info and not cond else ''))
-with sync_playwright() as p:
+def lauf(p):
     b=p.chromium.launch(executable_path='/usr/bin/chromium')
     def page(url, w=1060, locale='de-DE'):
         ctx=b.new_context(locale=locale,viewport={'width':w,'height':900})
@@ -26,9 +26,9 @@ with sync_playwright() as p:
     ok('Hinweis Selbstauskunft da', 'Selbstauskunft' in pg.locator('.erkl').inner_text())
     sv=pg.locator('#badge > svg'); ok('Plakette 404 × 62', sv.get_attribute('width')=='404' and sv.get_attribute('height')=='62')
     # Text der Plakette ist Pfad (feste Schrift): erkennbar am transform="matrix(…)"
-    ok('Feld KI: Skala oben (4 Kästchen, 0 und 3 darin), KI darunter', pg.evaluate("()=>{const a=document.querySelector('#badge > svg a');const t=[...a.querySelectorAll('path[transform^=matrix]')];const r=[...a.querySelectorAll('rect')].slice(1);return r.length>=4 && t.length===3 && t[2].getBoundingClientRect().top>Math.max(...r.map(x=>x.getBoundingClientRect().bottom))}"))
+    ok('Feld KI: Skala oben (4 Kästchen, 0 und 3 darin), KI darunter', pg.evaluate("()=>{const a=document.querySelector('#badge > svg a');const t=[...a.querySelectorAll('[transform^=matrix]')];const r=[...a.querySelectorAll('rect')].slice(1);return r.length>=4 && t.length===3 && t[2].getBoundingClientRect().top>Math.max(...r.map(x=>x.getBoundingClientRect().bottom))}"))
     ok('Plakette: keine Schrift des Rechners (kein <text>)', pg.evaluate("()=>document.querySelectorAll('#badge svg text').length")==0)
-    gap=pg.evaluate("()=>{const s=document.querySelector('#badge > svg');const l=[...s.querySelectorAll('line')].pop();const t=[...s.querySelectorAll('a')][5].querySelector('path[transform^=matrix]');const k=s.getBoundingClientRect().width/+s.getAttribute('width');return (t.getBoundingClientRect().left-l.getBoundingClientRect().left)/k-(+l.getAttribute('stroke-width'))/2}")
+    gap=pg.evaluate("()=>{const s=document.querySelector('#badge > svg');const l=[...s.querySelectorAll('line')].pop();const t=[...s.querySelectorAll('a')][5].querySelector('[transform^=matrix]');const k=s.getBoundingClientRect().width/+s.getAttribute('width');return (t.getBoundingClientRect().left-l.getBoundingClientRect().left)/k-(+l.getAttribute('stroke-width'))/2}")
     ok('Abstand „meins“ zum Strich ≥ 5', gap>=5, gap)
     pg.locator('#badge > svg a').nth(4).click(); pg.wait_for_timeout(300)
     ok('Klick auf Feld Schliff hebt lg-4 hervor', pg.evaluate("()=>document.querySelector('#lg-4').classList.contains('hl') && location.search=='?f=4'"))
@@ -99,5 +99,12 @@ with sync_playwright() as p:
     res.append('statistik.html (lokal ohne Dienst, nur Skriptfehler)'); pg=page('statistik.html')
     ok('keine Skriptfehler', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
     b.close()
+# Auch bei einem Absturz eine Ergebnisdatei schreiben: sonst läse man die alte für die neue
+try:
+    with sync_playwright() as p:
+        lauf(p)
+except Exception as e:
+    res.append(f'FEHL  Abbruch: {type(e).__name__}: {(str(e).splitlines() or [''])[0]}')
 open(OUT,'w').write('E2E 2026-12-18, lokal unter der CSP von csp-eigen (script-src \'self\'), Chromium (Playwright)\n\n'+'\n'.join(res)+'\n')
 print('\n'.join(res))
+sys.exit(1 if any(r.startswith('FEHL') for r in res) else 0)  # Absturz oder Fehlschlag: nicht still 0
