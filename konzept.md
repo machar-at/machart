@@ -166,7 +166,7 @@ das Kontaktformular annimmt. In `web/app.js` oben `CFG` setzen.
 
 ## 7a. Seiten und Gestaltung (Stand Prototyp)
 
-- **Erklärungsseite** `zeige.html#v3-…`: Ziel von Link und QR-Code. Nur Plakette und
+- **Erklärungsseite** `zeige.html#v1-…`: Ziel von Link und QR-Code. Nur Plakette und
   eine Tabelle in der Sprache des Lesers, die Angabe und Legende vereint (je Bereich
   alle vier Stufen, die gewählte gerahmt, die übrigen blass; Unterpunkte am Zeilenkopf;
   letzte Zeile „spricht für mich?“); Klick auf ein Feld hebt die Zeile hervor. Die Angabe steht im Link hinter `#`, der Server erfährt nichts.

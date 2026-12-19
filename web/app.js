@@ -175,10 +175,10 @@ function sentence(s, code = lang){
   }
   return teile.join('; ') + '.' + own;
 }
-// Link: #v3-c<vier Ziffern>-k<hex>-p<0|1>; der Lesende sieht ihn in seiner Sprache
-const encode = s => { const t = clean(s); return `v3-c${t.c.join('')}-k${t.k.toString(16)}-p${t.p}`; };
+// Link: #v1-c<vier Ziffern>-k<hex>-p<0|1>; der Lesende sieht ihn in seiner Sprache
+const encode = s => { const t = clean(s); return `v1-c${t.c.join('')}-k${t.k.toString(16)}-p${t.p}`; };
 function decode(h){
-  const r = /^#?v3-c([0-3]{4})-k([0-9a-fA-F]{1,2})-p([01])(?:-f[0-5])?$/.exec(h || '');  // Hex auch groß: Agenten schreiben es mal so
+  const r = /^#?v1-c([0-3]{4})-k([0-9a-fA-F]{1,2})-p([01])(?:-f[0-5])?$/.exec(h || '');  // Hex auch groß: Agenten schreiben es mal so
   return r ? clean({c:[...r[1]].map(Number), k:parseInt(r[2],16)&31, p:+r[3]}) : null;
 }
 // Angehängtes Feld (-f0 … -f5) eines Plakettenlinks, sonst null

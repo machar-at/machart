@@ -7,7 +7,7 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 | Ordner/Datei | Inhalt |
 |---|---|
 | `web/` | die Seite (statisch, ohne Dritte; `app.js` mit Übersetzungen in acht Sprachen) |
-| `werkzeuge/spec-bauen.mjs` | baut `web/llms.txt`, `web/schema/v3.json`, `web/spec.html` (Spezifikation für Agenten, `konzept-agenten.md`) aus den Wörtern in `app.js`; nach jeder Änderung an `T` laufen lassen; setzt danach die festen Texte ein (`texte-einsetzen.mjs`) |
+| `werkzeuge/spec-bauen.mjs` | baut `web/llms.txt`, `web/schema/v1.json`, `web/spec.html` (Spezifikation für Agenten, `konzept-agenten.md`) aus den Wörtern in `app.js`; nach jeder Änderung an `T` laufen lassen; setzt danach die festen Texte ein (`texte-einsetzen.mjs`) |
 | `server/` | Zähler, Kontaktformular, JSON-API und MCP (`server.py`, `kern.py`, `schnittstelle.py`, `mcp.py`), `test_server.py` |
 | `werkzeuge/kern-bauen.py` | baut `server/machart_daten.json` aus `web/app.js` (nach jeder Änderung an `app.js`) |
 | `werkzeuge/texte-einsetzen.mjs` | schreibt die deutschen Texte, Kopf mit Menü und Seitentitel aus `app.js` fest in `web/*.html` (lesbar ohne JavaScript); nach jeder Änderung an `T` (spec-bauen.mjs ruft es selbst auf); `deploy.sh` prüft das; Lader gemeinsam mit spec-bauen in `app-laden.mjs` |

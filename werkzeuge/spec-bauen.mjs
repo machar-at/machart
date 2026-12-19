@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Baut die Spezifikation für Agenten aus den Übersetzungen in web/app.js:
 //   web/llms.txt        Klartext für KI-Agenten (llmstxt.org)
-//   web/schema/v3.json  JSON-Schema der Angabe
+//   web/schema/v1.json  JSON-Schema der Angabe
 //   web/spec.html       dieselbe Spezifikation für Menschen (de/en)
 // Aufruf: node werkzeuge/spec-bauen.mjs   (nach jeder Änderung an T in app.js)
 import fs from 'node:fs';
@@ -67,7 +67,7 @@ AI agents and automated tools may attach a Machart statement to anything they he
 
 **The code**
 
-\`v3-c<I><R><C><P>-k<hex>-p<0|1>\`
+\`v1-c<I><R><C><P>-k<hex>-p<0|1>\`
 
 - \`c\` + four digits, one per area, always in this order: 1st digit idea, 2nd research, 3rd content, 4th polish. Each 0–3:
   0 = myself (no AI), 1 = discussed with AI, 2 = together with AI, 3 = by AI.
@@ -77,7 +77,14 @@ AI agents and automated tools may attach a Machart statement to anything they he
 - \`p1\` = "speaks for me" (the person behind the work has made it their own and stands behind it), \`p0\` = "used unchecked".
 - **Rule for agents: use p1 only if a human has explicitly confirmed it. Otherwise always p0.** An agent must not speak for a person. If all four areas are 0, p is always 1 (nothing was taken from AI).
 
-Link: \`${SITE}zeige.html#<code>\` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language).
+Link: \`${SITE}zeige.html#<code>\` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language). A trailing \`-f0\` to \`-f5\` only records which field of the badge was clicked (the explanation page highlights the matching part) and is not part of the statement.
+
+**Stability**
+
+- A v1 code means the same forever. Words and translations may get better; what the digits, bits and p stand for never changes.
+- The whole statement lives in the code. Anyone can read it with this specification alone, without machar.at; what the code means is under CC BY 4.0.
+- If the meaning ever has to change, there will be a new prefix (v2-…). A v1 code is never reinterpreted, and machar.at keeps showing and explaining v1 codes (zeige.html, api/v1, schema/v1.json) for as long as it runs.
+- A code with an unknown prefix: do not guess what it means; show the code or link as it is.
 
 **How to choose the levels**
 
@@ -102,7 +109,7 @@ ${beispiele}
 **If you prefer a tool**
 
 - MCP server: \`${SITE}mcp\` (Streamable HTTP, no sign-in). Tools \`machart_statement\` (create, same fields as the JSON schema) and \`machart_explain\` (explain a code). Add it in your agent's MCP settings.
-- JSON: \`GET ${SITE}api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v3/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, svg, markdown, html, meta tag and git trailer.
+- JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, svg, markdown, html, meta tag and git trailer.
 - Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.
 
 **Where to put it**
@@ -116,10 +123,10 @@ ${beispiele}
 ## Docs
 
 - [Specification](${SITE}spec.html): the same rules for people, German and English, with a table of all words
-- [JSON schema](${SITE}schema/v3.json): a statement as an object (idea, research, content, polish, details, own_view)
+- [JSON schema](${SITE}schema/v1.json): a statement as an object (idea, research, content, polish, details, own_view)
 - [MCP server](${SITE}mcp): tools machart_statement and machart_explain (Streamable HTTP, no sign-in)
-- [JSON API](${SITE}api/v3/v3-c0333-k1-p0?lang=en): GET, explain a code or build one from parameters
-- [Explanation page](${SITE}zeige.html#v3-c0333-k1-p0): what readers see when they open a link
+- [JSON API](${SITE}api/v1/v1-c0333-k1-p0?lang=en): GET, explain a code or build one from parameters
+- [Explanation page](${SITE}zeige.html#v1-c0333-k1-p0): what readers see when they open a link
 
 ## Optional
 
@@ -128,13 +135,13 @@ ${beispiele}
 `;
 fs.writeFileSync(path.join(WEB, 'llms.txt'), llms);
 
-// --- schema/v3.json ---------------------------------------------------------------
+// --- schema/v1.json ---------------------------------------------------------------
 const stufe = {type: 'integer', minimum: 0, maximum: 3, description: '0 myself, 1 discussed with AI, 2 together with AI, 3 by AI'};
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
-  $id: SITE + 'schema/v3.json',
-  title: 'Machart statement v3',
-  description: 'How much AI was involved in a work. Encodes to the code v3-c<idea><research><content><polish>-k<sum of detail bits, lowercase hex 0 to 1f>-p<0|1>; link ' + SITE + 'zeige.html#<code>. Rules: ' + SITE + 'llms.txt',
+  $id: SITE + 'schema/v1.json',
+  title: 'Machart statement v1',
+  description: 'How much AI was involved in a work. Encodes to the code v1-c<idea><research><content><polish>-k<sum of detail bits, lowercase hex 0 to 1f>-p<0|1>; link ' + SITE + 'zeige.html#<code>. A v1 code means the same forever; a change of meaning gets a new prefix. Rules: ' + SITE + 'llms.txt',
   type: 'object',
   required: CAT_KEYS.concat('own_view'),
   additionalProperties: false,
@@ -151,7 +158,7 @@ const schema = {
   })),
 };
 fs.mkdirSync(path.join(WEB, 'schema'), {recursive: true});
-fs.writeFileSync(path.join(WEB, 'schema', 'v3.json'), JSON.stringify(schema, null, 2) + '\n');
+fs.writeFileSync(path.join(WEB, 'schema', 'v1.json'), JSON.stringify(schema, null, 2) + '\n');
 
 // --- spec.html ----------------------------------------------------------------------
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -165,7 +172,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machart · Für KI-Agenten und Schnittstellen</title>
-<meta name="claude:search" content="Spezifikation der Machart-Angabe für Agenten und Schnittstellen: Aufbau des Codes v3-c…-k…-p…, Stufen 0 bis 3 je Bereich, Unterpunkte als Bitmaske, Regel „spricht für mich“, Satzbausteine in acht Sprachen, Einbindung als Link, Meta-Tag, Git-Trailer und HTTP-Kopf. Deutsch und Englisch; maschinenlesbar auch als llms.txt und JSON-Schema.">
+<meta name="claude:search" content="Spezifikation der Machart-Angabe für Agenten und Schnittstellen: Aufbau des Codes v1-c…-k…-p…, Stufen 0 bis 3 je Bereich, Unterpunkte als Bitmaske, Regel „spricht für mich“, Satzbausteine in acht Sprachen, Einbindung als Link, Meta-Tag, Git-Trailer und HTTP-Kopf. Deutsch und Englisch; maschinenlesbar auch als llms.txt und JSON-Schema.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:description" content="Spezifikation der Machart-Angabe für KI-Agenten und Schnittstellen.">
 <meta property="og:image" content="https://machar.at/vorschau.png">
@@ -189,27 +196,35 @@ table.spec th,table.spec td{padding:5px 8px;border-bottom:1px solid var(--rule);
   <!-- erzeugt von werkzeuge/spec-bauen.mjs aus den Übersetzungen in app.js; nicht von Hand ändern -->
   <div data-lang="de" lang="de">
     <h1>Machart für Agenten und Schnittstellen</h1>
-    <p class="lead">Jeder KI-Agent und jedes Programm kann eine Machart-Angabe selbst bauen: Die ganze Angabe steht in einem kurzen Code im Link. Kein Konto, kein Schlüssel, kein Aufruf unseres Servers. Für Agenten gibt es dasselbe als <a href="llms.txt">llms.txt</a> und als <a href="schema/v3.json">JSON-Schema</a>.</p>
+    <p class="lead">Jeder KI-Agent und jedes Programm kann eine Machart-Angabe selbst bauen: Die ganze Angabe steht in einem kurzen Code im Link. Kein Konto, kein Schlüssel, kein Aufruf unseres Servers. Für Agenten gibt es dasselbe als <a href="llms.txt">llms.txt</a> und als <a href="schema/v1.json">JSON-Schema</a>.</p>
     <h2>Der Code</h2>
-    <pre>v3-c&lt;Idee&gt;&lt;Recherche&gt;&lt;Inhalt&gt;&lt;Schliff&gt;-k&lt;hex&gt;-p&lt;0|1&gt;
-${SITE}zeige.html#v3-c0333-k1-p0</pre>
+    <pre>v1-c&lt;Idee&gt;&lt;Recherche&gt;&lt;Inhalt&gt;&lt;Schliff&gt;-k&lt;hex&gt;-p&lt;0|1&gt;
+${SITE}zeige.html#v1-c0333-k1-p0</pre>
     <ul>
       <li><code>c</code> und vier Ziffern, je Bereich 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI.</li>
       <li><code>k</code> und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>k0</code> bis <code>k1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Unterpunkte eines Bereichs mit Stufe 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>k11</code>.</li>
       <li><code>p1</code> spricht für mich (ich stehe dahinter), <code>p0</code> ungeprüft übernommen. <b>Ein Agent setzt p1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b> Sind alle vier Bereiche 0, gilt immer p1.</li>
+      <li>Ein angehängtes <code>-f0</code> bis <code>-f5</code> sagt nur, welches Feld der Plakette angeklickt wurde (die Erklärungsseite hebt die passende Stelle hervor), und gehört nicht zur Angabe.</li>
+    </ul>
+    <h2>Stabilität</h2>
+    <ul>
+      <li>Ein v1-Code bedeutet für immer dasselbe. Wörter und Übersetzungen dürfen besser werden; was Ziffern, Bits und p bedeuten, ändert sich nie.</li>
+      <li>Die ganze Angabe steht im Code. Lesen kann ihn jeder mit dieser Spezifikation allein, auch ohne machar.at; was der Code bedeutet, steht unter CC BY 4.0.</li>
+      <li>Muss sich die Bedeutung jemals ändern, gibt es ein neues Präfix (v2-…). Ein v1-Code wird nie umgedeutet, und machar.at zeigt und erklärt v1-Codes (zeige.html, api/v1, schema/v1.json), solange es die Seite gibt.</li>
+      <li>Ein Code mit unbekanntem Präfix: nicht raten, was er bedeutet, sondern Code oder Link unverändert zeigen.</li>
     </ul>
     <h2>Wohin damit</h2>
     <ul>
-      <li>Webseite: sichtbarer Link, dazu <code>&lt;meta name="machart" content="v3-…"&gt;</code> im Kopf. Nichts von machar.at ins Werk laden, ein Link genügt; für die Plakette den Einbettcode oder die SVG-Datei aus dem Generator ins Werk legen (lädt nichts nach).</li>
-      <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v3-…)</code></li>
-      <li>Git-Commit: Zeile <code>Machart: v3-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
-      <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v3-…</code>.</li>
+      <li>Webseite: sichtbarer Link, dazu <code>&lt;meta name="machart" content="v1-…"&gt;</code> im Kopf. Nichts von machar.at ins Werk laden, ein Link genügt; für die Plakette den Einbettcode oder die SVG-Datei aus dem Generator ins Werk legen (lädt nichts nach).</li>
+      <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v1-…)</code></li>
+      <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
+      <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v1-…</code>.</li>
       <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
     </ul>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
       <li>MCP-Server: <code>${SITE}mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code>. In den MCP-Einstellungen des Agenten eintragen.</li>
-      <li>JSON: <code>GET ${SITE}api/v3?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v3/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
+      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
       <li>Beide rechnen nur. Sie nehmen keinen Freitext an und speichern nichts über das Werk; es gelten dieselben Regeln zur Ehrlichkeit.</li>
     </ul>
     <h2>Anweisung für Agenten zum Einfügen</h2>
@@ -219,27 +234,35 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
   </div>
   <div data-lang="en" lang="en">
     <h1>Machart for agents and APIs</h1>
-    <p class="lead">Any AI agent or program can build a Machart statement on its own: the whole statement is a short code inside the link. No account, no key, no call to our server. For agents the same is available as <a href="llms.txt">llms.txt</a> and as a <a href="schema/v3.json">JSON schema</a>.</p>
+    <p class="lead">Any AI agent or program can build a Machart statement on its own: the whole statement is a short code inside the link. No account, no key, no call to our server. For agents the same is available as <a href="llms.txt">llms.txt</a> and as a <a href="schema/v1.json">JSON schema</a>.</p>
     <h2>The code</h2>
-    <pre>v3-c&lt;idea&gt;&lt;research&gt;&lt;content&gt;&lt;polish&gt;-k&lt;hex&gt;-p&lt;0|1&gt;
-${SITE}zeige.html#v3-c0333-k1-p0</pre>
+    <pre>v1-c&lt;idea&gt;&lt;research&gt;&lt;content&gt;&lt;polish&gt;-k&lt;hex&gt;-p&lt;0|1&gt;
+${SITE}zeige.html#v1-c0333-k1-p0</pre>
     <ul>
       <li><code>c</code> and four digits, per area 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI.</li>
       <li><code>k</code> and the sum of the optional details as lowercase hex, <code>k0</code> to <code>k1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out details of an area at level 0. Example: text and translation = 1 + 16 = 17 = <code>k11</code>.</li>
       <li><code>p1</code> speaks for me (I stand behind it), <code>p0</code> used unchecked. <b>An agent uses p1 only if a human explicitly confirmed it.</b> If all four areas are 0, p is always 1.</li>
+      <li>A trailing <code>-f0</code> to <code>-f5</code> only records which field of the badge was clicked (the explanation page highlights the matching part) and is not part of the statement.</li>
+    </ul>
+    <h2>Stability</h2>
+    <ul>
+      <li>A v1 code means the same forever. Words and translations may get better; what the digits, bits and p stand for never changes.</li>
+      <li>The whole statement lives in the code. Anyone can read it with this specification alone, without machar.at; what the code means is under CC BY 4.0.</li>
+      <li>If the meaning ever has to change, there will be a new prefix (v2-…). A v1 code is never reinterpreted, and machar.at keeps showing and explaining v1 codes (zeige.html, api/v1, schema/v1.json) for as long as it runs.</li>
+      <li>A code with an unknown prefix: do not guess what it means; show the code or link as it is.</li>
     </ul>
     <h2>Where to put it</h2>
     <ul>
-      <li>Web page: a visible link, plus <code>&lt;meta name="machart" content="v3-…"&gt;</code> in the head. Load nothing from machar.at in the work, a link is enough; for the badge put the embed code or the SVG file from the generator into the work (loads nothing).</li>
-      <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v3-…)</code></li>
-      <li>Git commit: a line <code>Machart: v3-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
-      <li>HTTP API that returns AI-made content: header <code>Machart: v3-…</code>.</li>
+      <li>Web page: a visible link, plus <code>&lt;meta name="machart" content="v1-…"&gt;</code> in the head. Load nothing from machar.at in the work, a link is enough; for the badge put the embed code or the SVG file from the generator into the work (loads nothing).</li>
+      <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v1-…)</code></li>
+      <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
+      <li>HTTP API that returns AI-made content: header <code>Machart: v1-…</code>.</li>
       <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
     </ul>
     <h2>Prefer a tool?</h2>
     <ul>
       <li>MCP server: <code>${SITE}mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code>. Add it in your agent's MCP settings.</li>
-      <li>JSON: <code>GET ${SITE}api/v3?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v3/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, SVG, markdown, HTML, meta tag and git trailer.</li>
+      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, SVG, markdown, HTML, meta tag and git trailer.</li>
       <li>Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.</li>
     </ul>
     <h2>Instruction for agents, ready to paste</h2>
@@ -257,6 +280,6 @@ ${SITE}zeige.html#v3-c0333-k1-p0</pre>
 </html>
 `;
 fs.writeFileSync(path.join(WEB, 'spec.html'), html);
-console.log(`gebaut: web/llms.txt, web/schema/v3.json, web/spec.html (Satzregel an ${geprueft} Angaben geprueft)`);
+console.log(`gebaut: web/llms.txt, web/schema/v1.json, web/spec.html (Satzregel an ${geprueft} Angaben geprueft)`);
 // Die Vorlage hat einen leeren Kopf und leere data-t: gleich die festen deutschen Texte einsetzen (ohne JavaScript lesbar)
 einsetzen();

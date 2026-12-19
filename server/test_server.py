@@ -264,13 +264,13 @@ class Http(unittest.TestCase):
         self.assertEqual(self.zahlen()[0]["n"], vorher + 7)
 
     def test_head(self):
-        req = urllib.request.Request(self.url + "/api/v3/v3-c0333-k1-p0?lang=en", method="HEAD")
+        req = urllib.request.Request(self.url + "/api/v1/v1-c0333-k1-p0?lang=en", method="HEAD")
         with urllib.request.urlopen(req) as r:
             self.assertEqual((r.status, r.read()), (200, b""))
 
     def test_api_ohne_cache_control(self):
         # Cache-Control setzt nginx (map je Status); schickte der Dienst eigenen, befolgte proxy_cache ihn
-        with urllib.request.urlopen(self.url + "/api/v3/v3-c0333-k1-p0?lang=en") as r:
+        with urllib.request.urlopen(self.url + "/api/v1/v1-c0333-k1-p0?lang=en") as r:
             self.assertIsNone(r.headers.get("Cache-Control"))
 
     def test_zahlen_nur_bei_aenderung(self):
@@ -392,7 +392,7 @@ class Werkzeuge(unittest.TestCase):
 
 
 class Api(unittest.TestCase):
-    """GET /api/v3 (schnittstelle.py) über HTTP, gegen kern.py."""
+    """GET /api/v1 (schnittstelle.py) über HTTP, gegen kern.py."""
 
     @classmethod
     def setUpClass(cls):
@@ -414,11 +414,11 @@ class Api(unittest.TestCase):
             return e.code, json.loads(e.read() or b"null"), e.headers
 
     def test_aus_feldern(self):
-        # folgt der 301 auf /api/v3/<code>?lang=de
-        code, a, kopf = self.get("/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de")
+        # folgt der 301 auf /api/v1/<code>?lang=de
+        code, a, kopf = self.get("/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de")
         self.assertEqual(code, 200)
-        self.assertEqual(a["code"], "v3-c0333-k1-p0")
-        self.assertEqual(a["link"], "https://machar.at/zeige.html#v3-c0333-k1-p0")
+        self.assertEqual(a["code"], "v1-c0333-k1-p0")
+        self.assertEqual(a["link"], "https://machar.at/zeige.html#v1-c0333-k1-p0")
         self.assertEqual(a["sentence"], "Recherche, Inhalt (Text), Schliff: von KI; Idee: selbst. Ungeprüft übernommen.")
         self.assertEqual(a["svg"], server.schnittstelle.kern.plakette(((0, 3, 3, 3), 1, 0), "de"))
         self.assertEqual(a["statement"], {"idea": 0, "research": 3, "content": 3, "polish": 3, "details": ["text"], "own_view": False})
@@ -426,14 +426,14 @@ class Api(unittest.TestCase):
         self.assertIn("charset=utf-8", kopf["Content-Type"])
 
     def test_aus_code_grosszuegig(self):
-        code, a, _ = self.get("/api/v3/V3-c0303-kFF-p1-f2?lang=en")  # groß, -f, überzählige Bits (folgt der 301)
-        self.assertEqual((code, a["code"]), (200, "v3-c0303-k10-p1"))
+        code, a, _ = self.get("/api/v1/V1-c0303-kFF-p1-f2?lang=en")  # groß, -f, überzählige Bits (folgt der 301)
+        self.assertEqual((code, a["code"]), (200, "v1-c0303-k10-p1"))
 
     def test_alles_selbst_immer_p1(self):
         # Ohne KI gibt es nichts ungeprüft zu übernehmen: c0000 gilt immer als „spricht für mich“
-        self.assertEqual(server.schnittstelle.kern.decode("v3-c0000-k0-p0")[2], 1)
-        code, a, _ = self.get("/api/v3?idea=0&research=0&content=0&polish=0&own_view=false&lang=de")
-        self.assertEqual((code, a["code"], a["sentence"]), (200, "v3-c0000-k0-p1", "Ohne KI erstellt. Spricht für mich."))
+        self.assertEqual(server.schnittstelle.kern.decode("v1-c0000-k0-p0")[2], 1)
+        code, a, _ = self.get("/api/v1?idea=0&research=0&content=0&polish=0&own_view=false&lang=de")
+        self.assertEqual((code, a["code"], a["sentence"]), (200, "v1-c0000-k0-p1", "Ohne KI erstellt. Spricht für mich."))
 
     def test_nicht_kanonisch_301(self):
         # Jede Angabe nur unter einer URL: sonst rechnete und speicherte nginx jede Schreibweise einzeln
@@ -441,41 +441,41 @@ class Api(unittest.TestCase):
             def redirect_request(self, *a, **k):
                 return None
         oeffner = urllib.request.build_opener(Halt)
-        for pfad, ziel in [("/api/v3/V3-C0303-K10-P1?lang=en", "/api/v3/v3-c0303-k10-p1?lang=en"),
-                           ("/api/v3/v3-c0303-k10-p1-f2?lang=de", "/api/v3/v3-c0303-k10-p1?lang=de"),
-                           ("/api/v3/%20v3-c0303-k10-p1?lang=de", "/api/v3/v3-c0303-k10-p1?lang=de"),
-                           ("/api/v3/v3%2Dc0303-k10-p1?lang=de", "/api/v3/v3-c0303-k10-p1?lang=de"),
-                           ("/api/v3/v3-c0333-k01-p1?lang=de", "/api/v3/v3-c0333-k1-p1?lang=de"),
-                           ("/api/v3/v3-c0303-k10-p1", "/api/v3/v3-c0303-k10-p1?lang=en"),
-                           ("/api/v3/v3-c0303-k10-p1?lang=", "/api/v3/v3-c0303-k10-p1?lang=en"),
-                           ("/api/v3/v3-c0303-k10-p1?lang=en&", "/api/v3/v3-c0303-k10-p1?lang=en"),
-                           ("/api/v3/v3-c0303-k10-p1?lang=e%6E", "/api/v3/v3-c0303-k10-p1?lang=en"),
+        for pfad, ziel in [("/api/v1/V1-C0303-K10-P1?lang=en", "/api/v1/v1-c0303-k10-p1?lang=en"),
+                           ("/api/v1/v1-c0303-k10-p1-f2?lang=de", "/api/v1/v1-c0303-k10-p1?lang=de"),
+                           ("/api/v1/%20v1-c0303-k10-p1?lang=de", "/api/v1/v1-c0303-k10-p1?lang=de"),
+                           ("/api/v1/v1%2Dc0303-k10-p1?lang=de", "/api/v1/v1-c0303-k10-p1?lang=de"),
+                           ("/api/v1/v1-c0333-k01-p1?lang=de", "/api/v1/v1-c0333-k1-p1?lang=de"),
+                           ("/api/v1/v1-c0303-k10-p1", "/api/v1/v1-c0303-k10-p1?lang=en"),
+                           ("/api/v1/v1-c0303-k10-p1?lang=", "/api/v1/v1-c0303-k10-p1?lang=en"),
+                           ("/api/v1/v1-c0303-k10-p1?lang=en&", "/api/v1/v1-c0303-k10-p1?lang=en"),
+                           ("/api/v1/v1-c0303-k10-p1?lang=e%6E", "/api/v1/v1-c0303-k10-p1?lang=en"),
                            # Angabe aus Feldern: jede Reihenfolge und Schreibweise auf dieselbe URL
-                           ("/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de",
-                            "/api/v3/v3-c0333-k1-p0?lang=de"),
-                           ("/api/v3?own_view=FALSE&polish=3&content=3&research=3&idea=0&details=,text,&lang=de",
-                            "/api/v3/v3-c0333-k1-p0?lang=de"),
-                           ("/api/v3?idea=0&research=0&content=0&polish=0&own_view=1", "/api/v3/v3-c0000-k0-p1?lang=en")]:
+                           ("/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de",
+                            "/api/v1/v1-c0333-k1-p0?lang=de"),
+                           ("/api/v1?own_view=FALSE&polish=3&content=3&research=3&idea=0&details=,text,&lang=de",
+                            "/api/v1/v1-c0333-k1-p0?lang=de"),
+                           ("/api/v1?idea=0&research=0&content=0&polish=0&own_view=1", "/api/v1/v1-c0000-k0-p1?lang=en")]:
             with self.subTest(pfad=pfad), self.assertRaises(urllib.error.HTTPError) as e:
                 oeffner.open(self.url + pfad)
             self.assertEqual((e.exception.code, e.exception.headers["Location"]), (301, ziel))
             self.assertEqual(json.loads(e.exception.read())["location"], ziel)
-        code, a, _ = self.get("/api/v3/v3-c0303-k10-p1?lang=en")
+        code, a, _ = self.get("/api/v1/v1-c0303-k10-p1?lang=en")
         self.assertEqual(code, 200)  # kanonisch: kein Umweg
         self.assertEqual(a["sentence"], "Research, Polish (translation): by AI; Idea, Content: myself. Speaks for me.")
 
     def test_ungueltig_erklaert(self):
-        for pfad, teil in [("/api/v3?idea=4&research=0&content=0&polish=0&own_view=false", "'idea'"),
-                           ("/api/v3?idea=0&research=0&content=0&polish=0", "own_view"),
-                           ("/api/v3?idea=0&research=0&content=0&polish=0&own_view=false&lang=xx", "'lang'"),
-                           ("/api/v3?idea=0&research=0&content=0&polish=0&own_view=false&details=video", "'details'"),
-                           ("/api/v3?idea=0&idea=1&research=0&content=0&polish=0&own_view=false", "twice"),
-                           ("/api/v3?idea=0&research=0&content=0&polish=0&own_view=false&titel=x", "unknown parameter"),
-                           ("/api/v3?idea=%C2%B2&research=0&content=0&polish=0&own_view=false", "'idea'"),
-                           ("/api/v3?idea=" + "1" * 5000 + "&research=0&content=0&polish=0&own_view=false", "'idea'"),
-                           ("/api/v3?idea=0&research=0&content=3&polish=0&own_view=false&details=text,text", "twice"),
-                           ("/api/v3/kaputt", "not a Machart code"),
-                           ("/api/v3/v3-c0000-k0-p0?idea=1", "unknown parameter")]:
+        for pfad, teil in [("/api/v1?idea=4&research=0&content=0&polish=0&own_view=false", "'idea'"),
+                           ("/api/v1?idea=0&research=0&content=0&polish=0", "own_view"),
+                           ("/api/v1?idea=0&research=0&content=0&polish=0&own_view=false&lang=xx", "'lang'"),
+                           ("/api/v1?idea=0&research=0&content=0&polish=0&own_view=false&details=video", "'details'"),
+                           ("/api/v1?idea=0&idea=1&research=0&content=0&polish=0&own_view=false", "twice"),
+                           ("/api/v1?idea=0&research=0&content=0&polish=0&own_view=false&titel=x", "unknown parameter"),
+                           ("/api/v1?idea=%C2%B2&research=0&content=0&polish=0&own_view=false", "'idea'"),
+                           ("/api/v1?idea=" + "1" * 5000 + "&research=0&content=0&polish=0&own_view=false", "'idea'"),
+                           ("/api/v1?idea=0&research=0&content=3&polish=0&own_view=false&details=text,text", "twice"),
+                           ("/api/v1/kaputt", "not a Machart code"),
+                           ("/api/v1/v1-c0000-k0-p0?idea=1", "unknown parameter")]:
             with self.subTest(pfad=pfad):
                 code, a, _ = self.get(pfad)
                 self.assertEqual(code, 400)
@@ -484,18 +484,18 @@ class Api(unittest.TestCase):
 
     def test_zaehlt_nie(self):
         vorher = server.H.db.execute("SELECT COUNT(*) FROM z").fetchone()[0]
-        self.get("/api/v3/v3-c0333-k1-p0")
-        self.get("/api/v3?idea=9")
+        self.get("/api/v1/v1-c0333-k1-p0")
+        self.get("/api/v1?idea=9")
         self.assertEqual(server.H.db.execute("SELECT COUNT(*) FROM z").fetchone()[0], vorher)
 
     def test_options_und_head(self):
-        req = urllib.request.Request(self.url + "/api/v3", method="OPTIONS")
+        req = urllib.request.Request(self.url + "/api/v1", method="OPTIONS")
         with urllib.request.urlopen(req) as r:
             self.assertEqual(r.status, 204)
             self.assertEqual(r.headers["Access-Control-Allow-Methods"], "GET, OPTIONS")
         with urllib.request.urlopen(urllib.request.Request(self.url + "/mcp", method="OPTIONS")) as r:
             self.assertEqual(r.headers["Access-Control-Allow-Methods"], "POST, OPTIONS")
-        with urllib.request.urlopen(urllib.request.Request(self.url + "/api/v3/v3-c0000-k0-p1?lang=en", method="HEAD")) as r:
+        with urllib.request.urlopen(urllib.request.Request(self.url + "/api/v1/v1-c0000-k0-p1?lang=en", method="HEAD")) as r:
             self.assertEqual((r.status, r.read()), (200, b""))
 
 
@@ -553,7 +553,7 @@ class Mcp(unittest.TestCase):
                                                   "own_view": False, "lang": "de"})
         self.assertIn("Markdown: [Machart:", a["result"]["content"][0]["text"])  # Text reicht auch ohne structuredContent
         r = a["result"]
-        self.assertEqual((code, r["structuredContent"]["code"]), (200, "v3-c0333-k1-p0"))
+        self.assertEqual((code, r["structuredContent"]["code"]), (200, "v1-c0333-k1-p0"))
         self.assertFalse(r.get("isError"))
         self.assertEqual(r["content"][1]["resource"]["mimeType"], "image/svg+xml")
         self.assertEqual((n("out", "mcp"), n("kombi", "0333-0")), (vorher + 1, kombi))  # eigener Balken, nicht in kombi
@@ -575,7 +575,7 @@ class Mcp(unittest.TestCase):
                 self.assertIn(teil, a["result"]["content"][0]["text"])
 
     def test_erklaeren(self):
-        code, a = self.ruf("machart_explain", {"code": "v3-c0003-k10-p1", "lang": "en"})
+        code, a = self.ruf("machart_explain", {"code": "v1-c0003-k10-p1", "lang": "en"})
         self.assertNotIn("svg", a["result"]["structuredContent"])  # nur lesen, keine fertige Plakette
         self.assertEqual(a["result"]["structuredContent"]["sentence"],
                          "Polish (translation): by AI; Idea, Research, Content: myself. Speaks for me.")
@@ -612,9 +612,9 @@ class Mcp(unittest.TestCase):
         self.assertEqual(n(), vorher)  # aus einem Browser: rechnet, zählt nicht
 
     def test_ressource_lesen(self):
-        code, a = self.rpc({"jsonrpc": "2.0", "id": 8, "method": "resources/read", "params": {"uri": "machart://badge/de/v3-c0030-k1-p0.svg"}})
+        code, a = self.rpc({"jsonrpc": "2.0", "id": 8, "method": "resources/read", "params": {"uri": "machart://badge/de/v1-c0030-k1-p0.svg"}})
         self.assertEqual(a["result"]["contents"][0]["text"], server.schnittstelle.kern.plakette(((0, 0, 3, 0), 1, 0), "de"))
-        code, a = self.rpc({"jsonrpc": "2.0", "id": 8, "method": "resources/read", "params": {"uri": "machart://badge/xx/v3-c0030-k1-p0.svg"}})
+        code, a = self.rpc({"jsonrpc": "2.0", "id": 8, "method": "resources/read", "params": {"uri": "machart://badge/xx/v1-c0030-k1-p0.svg"}})
         self.assertEqual(a["error"]["code"], -32002)
 
 

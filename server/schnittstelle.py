@@ -1,8 +1,8 @@
-"""Schnittstellen für Programme und Agenten: JSON-API (GET /api/v3) und MCP (POST /mcp).
+"""Schnittstellen für Programme und Agenten: JSON-API (GET /api/v1) und MCP (POST /mcp).
 
 Reine Funktionen ohne HTTP und ohne Datenbank; server.py verdrahtet sie. Die
 API rechnet nur und zählt nie (GET wird von Crawlern und Link-Vorschauen
-abgerufen). Schlüssel englisch wie web/schema/v3.json. Konzept:
+abgerufen). Schlüssel englisch wie web/schema/v1.json. Konzept:
 konzept-agenten.md. Fehlermeldungen sind englisch und sagen, was erlaubt
 ist: Agenten lernen aus ihnen.
 """
@@ -13,7 +13,7 @@ import kern
 BEREICHE = ("idea", "research", "content", "polish")
 DETAILS = ("text", "images", "code", "audio", "translation")  # Bits 1, 2, 4, 8, 16
 HILFE = kern.SITE + "llms.txt"
-KEIN_CODE = "not a Machart code; expected v3-c<4 digits 0-3>-k<hex>-p<0|1>"
+KEIN_CODE = "not a Machart code; expected v1-c<4 digits 0-3>-k<hex>-p<0|1>"
 
 
 class Ungueltig(ValueError):
@@ -76,18 +76,18 @@ def antwort(st, lang):
 
 
 def umleitung(code, lang):
-    return 301, {"location": f"/api/v3/{code}?lang={lang}", "help": HILFE}
+    return 301, {"location": f"/api/v1/{code}?lang={lang}", "help": HILFE}
 
 
 def api(pfad, query):
-    """(Status, Objekt) für GET /api/v3?… und GET /api/v3/<code>.
+    """(Status, Objekt) für GET /api/v1?… und GET /api/v1/<code>.
 
-    Bei /api/v3/<code> großzügig (Großbuchstaben, -f, überzählige Bits, Leerraum,
+    Bei /api/v1/<code> großzügig (Großbuchstaben, -f, überzählige Bits, Leerraum,
     %-Kodierung, Sprache weggelassen), aber gerechnet wird nur die kanonische URL
-    /api/v3/<code>?lang=xx (Sprache immer ausgeschrieben, wie in llms.txt): alles
+    /api/v1/<code>?lang=xx (Sprache immer ausgeschrieben, wie in llms.txt): alles
     andere bekommt 301 dorthin (Objekt mit "location"). nginx hält die URL roh als
     Schlüssel; so liegt jede Angabe je Sprache nur einmal im Zwischenspeicher.
-    /api/v3?… (Angabe aus Feldern) wird nur geprüft und leitet immer per 301 auf
+    /api/v1?… (Angabe aus Feldern) wird nur geprüft und leitet immer per 301 auf
     dieselbe kanonische URL: Reihenfolge und Schreibweise der Felder kosten so nur
     eine kleine Umleitung, gerechnet und gespeichert wird die Antwort einmal."""
     try:
@@ -96,17 +96,17 @@ def api(pfad, query):
         if doppelt:
             raise Ungueltig(f"parameter given twice: {', '.join(doppelt)}")
         q = {k: v[0] for k, v in q.items()}
-        if pfad == "/api/v3":
+        if pfad == "/api/v1":
             erlaubt = set(BEREICHE) | {"details", "own_view", "lang"}
             fremd = sorted(set(q) - erlaubt)
             if fremd:
                 raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: {', '.join(sorted(erlaubt))}")
             return umleitung(kern.encode(zustand(q)), sprache(q.get("lang")))
-        if pfad.startswith("/api/v3/"):
+        if pfad.startswith("/api/v1/"):
             fremd = sorted(set(q) - {"lang"})
             if fremd:
                 raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: lang")
-            roh = pfad[len("/api/v3/"):]
+            roh = pfad[len("/api/v1/"):]
             st = kern.decode(urllib.parse.unquote(roh))
             if st is None:
                 raise Ungueltig(KEIN_CODE)

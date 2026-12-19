@@ -598,7 +598,7 @@ class H(BaseHTTPRequestHandler):
             melde_stand(self.db, nid, push(*c))
 
     def do_OPTIONS(self):  # CORS-Vorabfrage für API und MCP; Allow-Origin setzt nginx
-        if not self.path.startswith(("/api/v3", "/mcp")):
+        if not self.path.startswith(("/api/v1", "/mcp")):
             return self.send(404)
         methoden = "POST, OPTIONS" if self.path.startswith("/mcp") else "GET, OPTIONS"
         self.send(204, koepfe=(("Access-Control-Allow-Methods", methoden),
@@ -614,7 +614,7 @@ class H(BaseHTTPRequestHandler):
         teile = urllib.parse.urlsplit(self.path)
         if teile.path == "/mcp":  # kein Server-Stream (Streamable HTTP ohne SSE)
             return self.send(405, koepfe=MCP_ALLOW)
-        if teile.path == "/api/v3" or teile.path.startswith("/api/v3/"):
+        if teile.path == "/api/v1" or teile.path.startswith("/api/v1/"):
             try:
                 if schnittstelle is None:
                     code, obj = 503, {"error": "API temporarily unavailable"}

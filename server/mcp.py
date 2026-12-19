@@ -81,10 +81,10 @@ WERKZEUGE = [
     {
         "name": "machart_explain",
         "title": "Explain a Machart code",
-        "description": "Read an existing Machart code like v3-c0333-k1-p0 (sentence, link, levels). Only for "
+        "description": "Read an existing Machart code like v1-c0333-k1-p0 (sentence, link, levels). Only for "
                        "reading. To make a statement use machart_statement; never build a code by hand.",
         "inputSchema": {"type": "object", "additionalProperties": False, "required": ["code"], "properties": {
-            "code": {"type": "string", "description": "e.g. v3-c0333-k1-p0"},
+            "code": {"type": "string", "description": "e.g. v1-c0333-k1-p0"},
             "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Default en."}}},
         "outputSchema": {"type": "object", "properties": {k: {"type": "string"} for k in ("code", "link", "lang", "sentence")}},
         "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False},
@@ -189,7 +189,7 @@ def bearbeite(roh):
     if methode == "resources/list":  # die Plaketten gibt es nur als Anhang eines Werkzeugaufrufs
         return 200, _ok(rid, {"resources": []}), None
     if methode == "resources/read":
-        m = re.fullmatch(r"machart://badge/([a-z]{2})/(v3-[^/]+)\.svg", params.get("uri") if isinstance(params.get("uri"), str) else "")
+        m = re.fullmatch(r"machart://badge/([a-z]{2})/(v1-[^/]+)\.svg", params.get("uri") if isinstance(params.get("uri"), str) else "")
         st = kern.decode(m.group(2)) if m and m.group(1) in kern.SPRACHEN else None
         if st is None:
             return 200, _fehler(rid, -32002, "resource not found"), None

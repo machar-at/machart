@@ -4,7 +4,7 @@
 Groß der Slogan „know your human“, darunter „wie viel 🧑 / wie viel 🤖? (hoffentlich)
 ehrliche selbstauskünfte.“, rechts daneben klein das rote Logo (logo(0) aus app.js) und
 machar.at. Bewusst ohne Plakette: geteilt werden vor allem Links auf eine Angabe
-(zeige.html#v3-…), und den Teil hinter # sieht kein Server; eine Beispiel-Plakette in
+(zeige.html#v1-…), und den Teil hinter # sieht kein Server; eine Beispiel-Plakette in
 der Vorschau zeigte dann eine andere Angabe als die geteilte.
 
 Gezeichnet in Chromium mit der Schrift der Seite (style.css). Emojis aus Noto Color

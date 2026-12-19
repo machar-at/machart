@@ -1,5 +1,5 @@
 // Alte Links (Angabe auf der Hauptseite) auf die Erklärungsseite umlenken
-if (/^#v3-/.test(location.hash)) location.replace('zeige.html' + location.hash);
+if (/^#v1-/.test(location.hash)) location.replace('zeige.html' + location.hash);
 
 // Hauptseite: Auswahl je Bereich, Satz, Plakette, QR, Kopieren, Zählen
 {

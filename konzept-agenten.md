@@ -10,11 +10,11 @@ etwas über das Werk oder die Person erfahren.
 Eine Angabe passt in einen kurzen Code, und die Erklärseite liest ihn aus dem
 Teil hinter `#` (den der Browser nie an den Server schickt):
 
-    https://machar.at/zeige.html#v3-c0333-k1-p1
+    https://machar.at/zeige.html#v1-c0333-k1-p1
 
 | Teil | Bedeutung |
 |---|---|
-| `v3` | Version des Schemas |
+| `v1` | Version des Schemas |
 | `c` + 4 Ziffern | Stufe je Bereich in der Reihenfolge Idee, Recherche, Inhalt, Schliff: `0` selbst, `1` mit KI besprochen, `2` gemeinsam mit KI, `3` von KI |
 | `k` + Hex | Unterpunkte als Bits: 1 Text, 2 Bilder, 4 Code, 8 Ton (gehören zu Inhalt), 16 Übersetzung (gehört zu Schliff); nur gültig, wenn der Bereich nicht 0 ist |
 | `p` + 0/1 | Spricht für mich: `1` „spricht für mich“ (ich stehe dahinter), `0` „ungeprüft übernommen“ (seit 2026-12-18; Feld heißt `own_view`) |
@@ -58,7 +58,7 @@ abholen.
 - `https://machar.at/spec.html` (HTML) und `https://machar.at/llms.txt` (Klartext
   nach llmstxt.org): Schema wie oben, Satzbausteine in allen acht Sprachen,
   Beispiele, Regel zu `p`. Für Agenten, die Webseiten lesen können.
-- `https://machar.at/schema/v3.json`: JSON-Schema der Angabe
+- `https://machar.at/schema/v1.json`: JSON-Schema der Angabe
   (`{idea, research, content, polish, details[], own_view}`) mit der
   Abbildung auf den Code.
 - **Anweisungsblock zum Einfügen** (für jedes Chat-Werkzeug, Systemprompt,
@@ -67,7 +67,7 @@ abholen.
   > Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am
   > Ende eine Machart-Angabe vor. Schätze je Bereich (Idee, Recherche, Inhalt,
   > Schliff) die Stufe 0–3 ein und baue den Link
-  > `https://machar.at/zeige.html#v3-c<I><R><N><S>-k<Hex>-p0` nach
+  > `https://machar.at/zeige.html#v1-c<I><R><N><S>-k<Hex>-p0` nach
   > https://machar.at/llms.txt. Setze p1 nur, wenn ich bestätige, dass das
   > Werk für mich spricht. Gib Link und Satz aus.
 
@@ -101,9 +101,9 @@ Wort-Aliase (acht Sprachen mal Synonyme wären Pflege und Mehrdeutigkeit); eine
 
 ### Stufe 2: JSON zum Abholen (zuerst)
 
-    GET https://machar.at/api/v3?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de
-                                                                (301 auf /api/v3/<code>?lang=de, seit 2026-12-18)
-    GET https://machar.at/api/v3/v3-c0333-k1-p0?lang=en      (einen Code erklären)
+    GET https://machar.at/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de
+                                                                (301 auf /api/v1/<code>?lang=de, seit 2026-12-18)
+    GET https://machar.at/api/v1/v1-c0333-k1-p0?lang=en      (einen Code erklären)
 
 Antwort mit `code` (kanonisch), `link`, `sentence`, `markdown`, `html`, `meta`
 und **`svg` als Text**: Der empfohlene Weg ist, die Plakette als Datei im Werk
@@ -166,7 +166,7 @@ POST mit JSON-Antwort, ohne Anmeldung). Einbinden heißt: URL eintragen.
 Nur falls je eine Plattform kein eingebettetes SVG und keine Datei erlaubt.
 Dann gilt:
 
-    https://machar.at/p/de/v3-c0333-k1-p0.svg
+    https://machar.at/p/de/v1-c0333-k1-p0.svg
 
 **Datenschutz-Risiko, deshalb zuletzt:** Eine eingebundene Bild-URL wird bei
 jedem Seitenaufruf abgerufen: Leser-IP, die Angabe, die Herkunftsseite. Das
@@ -186,7 +186,7 @@ erfährt er nicht“), und wer die Grafik einbindet, gibt Leser-IPs an uns weite
   301 auf die kanonische bzw. 404, ohne den Dienst zu wecken.
 - nginx-Cache mit Schlüssel aus Sprache und Code (ohne Query), `max_size`;
   `Cache-Control: public, max-age=86400, stale-while-revalidate=604800`, nicht
-  `immutable` (`v3` versioniert das Schema, nicht das Aussehen).
+  `immutable` (`v1` versioniert das Schema, nicht das Aussehen).
 - Eigene zustandslose Unit (`DynamicUser`, `PrivateNetwork`, kein
   `StateDirectory`): Bilder zählen nie und brauchen nichts vom Kontaktdienst.
 - Bremse nur auf Cache-Fehltreffer oder sehr großzügig: GitHub camo ruft aus
@@ -204,11 +204,11 @@ Bibliotheken, Redaktionssysteme):
 
 | Wo | Form |
 |---|---|
-| HTML-Seite | `<meta name="machart" content="v3-c0333-k1-p0">` und `<link rel="machart" href="https://machar.at/zeige.html#v3-…">` |
-| Git-Commit | Trailer `Machart: v3-c0333-k1-p0` (wie `Co-authored-by`) |
+| HTML-Seite | `<meta name="machart" content="v1-c0333-k1-p0">` und `<link rel="machart" href="https://machar.at/zeige.html#v1-…">` |
+| Git-Commit | Trailer `Machart: v1-c0333-k1-p0` (wie `Co-authored-by`) |
 | Markdown/README | Bild-Link aus Stufe 1 |
 | Dateien (Bilder, PDF) | XMP-Feld bzw. PDF-Metadaten `machart` (später; C2PA beobachten) |
-| HTTP-Antwort | Kopf `Machart: v3-…` (für APIs, die KI-Text ausliefern) |
+| HTTP-Antwort | Kopf `Machart: v1-…` (für APIs, die KI-Text ausliefern) |
 
 Das kostet uns nichts außer Dokumentation auf der Spezifikationsseite.
 
@@ -217,9 +217,9 @@ Das kostet uns nichts außer Dokumentation auf der Spezifikationsseite.
 Entschieden: Schnittstellen zählen wie ein Kopieren, Bilder nie. Nach dem
 Review genauer:
 
-- **Nur MCP `tools/call` zählt** (als `out` = `mcp`). GET auf `/api/v3` zählt
+- **Nur MCP `tools/call` zählt** (als `out` = `mcp`). GET auf `/api/v1` zählt
   nie (siehe Stufe 2); falls die API zählen soll, dann nur ein ausdrückliches
-  `POST /api/v3`.
+  `POST /api/v1`.
 - Agenten rufen das Werkzeug oft mehrmals je Werk auf (Entwurf, Korrektur),
   und ohne Origin-Prüfung kann jeder per curl zählen lassen. Die Statistik
   weist Schnittstellen deshalb getrennt aus („über Schnittstellen erstellt,
@@ -251,7 +251,7 @@ Review genauer:
 
 ## Entschieden (2026-12-18)
 
-- **Umfang jetzt:** Stufe 0 und 4. Gebaut: `web/llms.txt`, `web/schema/v3.json`,
+- **Umfang jetzt:** Stufe 0 und 4. Gebaut: `web/llms.txt`, `web/schema/v1.json`,
   `web/spec.html`, alle drei aus `werkzeuge/spec-bauen.mjs` (liest die Wörter
   aus `app.js` und prüft gegen dessen `sentence()`/`encode()`). Verlinkt im
   Fuß des Generators.
