@@ -57,6 +57,7 @@ https://machar.at/zeige.html#v1-a0333-d1-m0</pre>
     </ul>
     <h2>Gefundene Angabe lesen</h2>
     <ul>
+      <li>JSON-LD und XML tragen den Code selbst: JSON-LD in <code>identifier.value</code>, XML im Attribut <code>code</code>.</li>
       <li>Code: steckt in Link, Meta-Tag, Trailer oder Kopf als <code>v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]</code> (Groß und klein egal); ein <code>?f=…</code> vor dem # gehört nicht dazu.</li>
       <li>Satz: Jede Angabe hat je Sprache genau einen Satz, er führt also zum ganzen Code zurück. Mit den Sätzen aller Angaben vergleichen oder <code>api/v1/explain</code> fragen; mehrere Leerzeichen (auch geschützte) zählen als eins.</li>
       <li>Kurzform: Die vier Formen geben die Stufen, das letzte Wort gibt m; die Unterpunkte sind unbekannt.</li>
@@ -113,6 +114,7 @@ https://machar.at/zeige.html#v1-a0333-d1-m0</pre>
     </ul>
     <h2>Reading a statement you found</h2>
     <ul>
+      <li>JSON-LD and XML carry the code itself: JSON-LD in <code>identifier.value</code>, XML in the attribute <code>code</code>.</li>
       <li>Code: in a link, meta tag, trailer or header it matches <code>v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]</code> (case-insensitive); a <code>?f=…</code> before the # is not part of it.</li>
       <li>Sentence: every statement has exactly one sentence per language, so the sentence gives back the full code. Compare it with the sentences of all statements or ask <code>api/v1/explain</code>; runs of spaces (also no-break spaces) count as one.</li>
       <li>Short form: the four shapes give the levels, the last word gives m; the details are unknown.</li>

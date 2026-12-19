@@ -77,6 +77,7 @@ Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<r
 
 **Reading a statement you found**
 
+- JSON-LD and XML carry the code itself: JSON-LD in `identifier.value`, XML in the attribute `code`.
 - Code: in a link, meta tag, trailer or header it matches `v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]` (case-insensitive); a `?f=…` before the # in a link is not part of it.
 - Sentence: every statement has exactly one sentence per language (rule above), so the sentence gives back the full code. Compare it with the sentences of all statements, or ask `api/v1/explain`. Treat runs of spaces (also no-break spaces) as one space.
 - Short form: the four shapes give the levels, the last word gives m; the details are unknown.
