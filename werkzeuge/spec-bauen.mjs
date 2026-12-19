@@ -280,6 +280,7 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
   ${tabelle}
 </div></main>
 
+<script src="schrift.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

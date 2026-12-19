@@ -5,8 +5,8 @@
    Deutsch und Englisch.
 2. Was axe nicht sieht: eigener Titel und eine h1 je Seite, lang folgt der Sprachwahl,
    kein waagerechtes Scrollen bei 320 px (= 400 % Zoom), jeder Tab-Stopp der
-   Startseite hat einen sichtbaren Fokus, Namen der Plaketten-Links enthalten den
-   sichtbaren Text (aus dem Barrierefreiheitsbaum von Chromium).
+   Startseite hat einen sichtbaren Fokus, Namen der Plaketten-Links beginnen mit dem
+   sichtbaren Wort des Felds (aus dem Barrierefreiheitsbaum von Chromium).
 
 Bekannter Fehlalarm: axe zählt den SVG-<title> (Tooltip beim Überfahren) der
 Plaketten-Links als sichtbaren Text und meldet label-content-name-mismatch. Der
@@ -122,10 +122,12 @@ def eigene(b, basis):
     pruefe(pg.evaluate("document.querySelector('[data-lang=en]').lang") == "en", "Englischer Block bei Französisch mit lang=en")
     pg.goto(basis + SEITEN[1])
     pg.wait_for_timeout(400)
-    baum = pg.locator("#badge").aria_snapshot()
-    links = re.findall(r'link "([^"]*)"\'?:\n(?:\s+- /url: [^\n]*\n)?(?:\s+- img\n)?\s+- text: ([^\n]*)', baum)
-    pruefe(len(links) == 6 and all(t.strip().lower() in n.lower() for n, t in links),
-           f"Plaketten-Links: Name enthält den sichtbaren Text ({len(links)} Links)")
+    # Die Wörter der Plakette sind Pfade (feste Schrift, werkzeuge/schrift-bauen.py), also kein Text im
+    # Baum: der Name jedes Links muss mit dem Wort beginnen, das man auf dem Feld sieht (WCAG 2.5.3)
+    namen = re.findall(r'link "([^"]*)"', pg.locator("#badge").aria_snapshot())
+    sichtbar = pg.evaluate("() => { const l = KIH.T[document.documentElement.lang], s = KIH.decode(location.hash); return [l.ki, ...l.cats, l.resp[s.p]]; }")
+    pruefe(len(namen) == 6 and all(n.lower().startswith(w.lower()) for n, w in zip(namen, sichtbar)),
+           f"Plaketten-Links: Name beginnt mit dem sichtbaren Wort ({len(namen)} Links)")
     pg.close()
 
 

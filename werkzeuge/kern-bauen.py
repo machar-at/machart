@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Baut server/machart_daten.json aus web/app.js und prüft server/kern.py dagegen.
 
-app.js läuft dafür in Chromium (Playwright): Nur dort misst badge() die
-Beschriftungen wirklich und entscheidet, welche gestaucht werden. Aus echten
+app.js läuft dafür in Chromium (Playwright), mit web/schrift.js (die Buchstaben
+der Plakette als Pfade, werkzeuge/schrift-bauen.py): badge() gibt es nur im
+Browser-Code, Python soll es nicht nachbauen. Aus echten
 Plaketten werden die Bausteine geschnitten (Rahmen, Kürzelfeld, je Bereich und
 Stufe ein Feld, je eigener Sicht ein Feld, Trennstriche); kern.plakette() setzt
 sie nur zusammen. Danach vergleicht das Skript für ALLE kanonischen Angaben
@@ -79,7 +80,9 @@ def main():
         def bad(c, k, p, lang):
             return pg.evaluate("([s, l]) => KIH.badge(s, l)", [{"c": list(c), "k": k, "p": p}, lang])
 
-        daten = {"app_js_sha256": app_sha, "sprachen": {}}
+        with open(os.path.join(REPO, "web", "schrift.js"), "rb") as f:
+            schrift_sha = hashlib.sha256(f.read()).hexdigest()
+        daten = {"app_js_sha256": app_sha, "schrift_js_sha256": schrift_sha, "sprachen": {}}
         for lang, w in T.items():
             s0 = bad((0, 0, 0, 0), 0, 0, lang)
             g = felder_von(s0)

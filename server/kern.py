@@ -100,6 +100,11 @@ def plakette(st, lang):
 
 
 def app_js_passt(app_js_pfad):
-    """True, wenn die Bausteine zum aktuellen app.js gehören (sonst kern-bauen.py laufen lassen)."""
-    with open(app_js_pfad, "rb") as f:
-        return hashlib.sha256(f.read()).hexdigest() == DATEN["app_js_sha256"]
+    """True, wenn die Bausteine zum aktuellen app.js und zu schrift.js daneben gehören
+    (die Plakette hängt an beiden; sonst kern-bauen.py laufen lassen)."""
+    def pruefsumme(pfad):
+        with open(pfad, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    schrift = os.path.join(os.path.dirname(app_js_pfad), "schrift.js")
+    return (pruefsumme(app_js_pfad) == DATEN["app_js_sha256"]
+            and os.path.exists(schrift) and pruefsumme(schrift) == DATEN.get("schrift_js_sha256"))

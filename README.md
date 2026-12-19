@@ -9,6 +9,7 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 | `web/` | die Seite (statisch, ohne Dritte; `app.js` mit Übersetzungen in acht Sprachen) |
 | `werkzeuge/spec-bauen.mjs` | baut `web/llms.txt`, `web/schema/v1.json`, `web/spec.html` (Spezifikation für Agenten, `konzept-agenten.md`) aus den Wörtern in `app.js`; nach jeder Änderung an `T` laufen lassen; setzt danach die festen Texte ein (`texte-einsetzen.mjs`) |
 | `server/` | Zähler, Kontaktformular, JSON-API und MCP (`server.py`, `kern.py`, `schnittstelle.py`, `mcp.py`), `test_server.py` |
+| `werkzeuge/schrift-bauen.py` | baut `web/schrift.js`: die Buchstaben der Plakette als Pfade aus Atkinson Hyperlegible Next (`werkzeuge/schrift/`, OFL), nur die Zeichen, die die Plakette braucht, mit Kerning; nach jeder Änderung an den Wörtern der Plakette in `T` (`ki`, `cats`, `resp`), danach `kern-bauen.py` |
 | `werkzeuge/kern-bauen.py` | baut `server/machart_daten.json` aus `web/app.js` (nach jeder Änderung an `app.js`) |
 | `werkzeuge/texte-einsetzen.mjs` | schreibt die deutschen Texte, Kopf mit Menü und Seitentitel aus `app.js` fest in `web/*.html` (lesbar ohne JavaScript); nach jeder Änderung an `T` (spec-bauen.mjs ruft es selbst auf); `deploy.sh` prüft das; Lader gemeinsam mit spec-bauen in `app-laden.mjs` |
 | `werkzeuge/ausgabe-bauen.py` | baut die Ausgabe für `deploy.sh`: Namen mit Prüfsumme, `.gz`, ohne `archiv/`; `test_ausgabe_bauen.py` |
@@ -29,5 +30,7 @@ Tests: `python3 server/test_server.py`, `python3 werkzeuge/test_ausgabe_bauen.py
   Seite): [CC BY 4.0](LICENSE-CC-BY-4.0). Frei nutzbar und nachbaubar mit
   Namensnennung: „Machart (machar.at)“.
 - **Fremde Teile** behalten ihre Lizenz: QR-Bibliothek von Kazuhiko Arase (MIT,
-  `web/vendor/LICENSE`), Symbole von Lucide (ISC, `web/vendor/LICENSE-lucide`).
+  `web/vendor/LICENSE`), Symbole von Lucide (ISC, `web/vendor/LICENSE-lucide`),
+  Buchstaben der Plakette aus Atkinson Hyperlegible Next (SIL OFL 1.1,
+  `web/vendor/LICENSE-atkinson-hyperlegible-next`).
 - Der Name „Machart“ ist nicht mitlizenziert.

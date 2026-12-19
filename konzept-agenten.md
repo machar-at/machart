@@ -83,9 +83,10 @@ auseinander, sobald sich Design oder Wörter ändern. Deshalb:
 - `werkzeuge/spec-bauen.mjs` erzeugt zusätzlich **Bausteine**: je Sprache die
   SVG-Schnipsel der sechs Felder (Kürzel; Bereich × Stufe; spricht für mich) und
   die Satzwörter, als eingecheckte Datei `server/machart_daten.json`.
-- Textbreiten kennt nur der Browser. Es gibt aber nur 56 Beschriftungen
-  (7 je Sprache); ihre Breite misst der Bau einmal gegen eine Referenzschrift
-  und speichert, ob ein Wort gestaucht werden muss (`textLength` nur dann).
+- Seit Vikunja 1397 setzt die Plakette keine Schrift des Rechners mehr: Die
+  Buchstaben sind Pfade aus Atkinson Hyperlegible Next (`web/schrift.js`, gebaut
+  von `werkzeuge/schrift-bauen.py`). Breiten stehen damit fest, und die
+  Plakette sieht überall gleich aus.
 - `server/kern.py`: `decode`, `encode`, `kanonisch`, `satz`, `plakette` aus
   den Bausteinen (etwa 30 Zeilen). Test: für alle 10 975 kanonischen Angaben je
   Sprache (87 800) Byte für Byte gleich `badge()`/`sentence()`.
