@@ -77,7 +77,7 @@ AI agents and automated tools may attach a Machart statement to anything they he
 - \`p1\` = "speaks for me" (the person behind the work has made it their own and stands behind it), \`p0\` = "used unchecked".
 - **Rule for agents: use p1 only if a human has explicitly confirmed it. Otherwise always p0.** An agent must not speak for a person. If all four areas are 0, p is always 1 (nothing was taken from AI).
 
-Link: \`${SITE}zeige.html#<code>\` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language). A trailing \`-f0\` to \`-f5\` only records which field of the badge was clicked (the explanation page highlights the matching part) and is not part of the statement.
+Link: \`${SITE}zeige.html#<code>\` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language).
 
 **Stability**
 
@@ -204,7 +204,6 @@ ${SITE}zeige.html#v1-c0333-k1-p0</pre>
       <li><code>c</code> und vier Ziffern, je Bereich 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI.</li>
       <li><code>k</code> und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>k0</code> bis <code>k1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Unterpunkte eines Bereichs mit Stufe 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>k11</code>.</li>
       <li><code>p1</code> spricht für mich (ich stehe dahinter), <code>p0</code> ungeprüft übernommen. <b>Ein Agent setzt p1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b> Sind alle vier Bereiche 0, gilt immer p1.</li>
-      <li>Ein angehängtes <code>-f0</code> bis <code>-f5</code> sagt nur, welches Feld der Plakette angeklickt wurde (die Erklärungsseite hebt die passende Stelle hervor), und gehört nicht zur Angabe.</li>
     </ul>
     <h2>Stabilität</h2>
     <ul>
@@ -242,7 +241,6 @@ ${SITE}zeige.html#v1-c0333-k1-p0</pre>
       <li><code>c</code> and four digits, per area 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI.</li>
       <li><code>k</code> and the sum of the optional details as lowercase hex, <code>k0</code> to <code>k1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out details of an area at level 0. Example: text and translation = 1 + 16 = 17 = <code>k11</code>.</li>
       <li><code>p1</code> speaks for me (I stand behind it), <code>p0</code> used unchecked. <b>An agent uses p1 only if a human explicitly confirmed it.</b> If all four areas are 0, p is always 1.</li>
-      <li>A trailing <code>-f0</code> to <code>-f5</code> only records which field of the badge was clicked (the explanation page highlights the matching part) and is not part of the statement.</li>
     </ul>
     <h2>Stability</h2>
     <ul>

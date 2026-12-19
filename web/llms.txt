@@ -16,7 +16,7 @@ AI agents and automated tools may attach a Machart statement to anything they he
 - `p1` = "speaks for me" (the person behind the work has made it their own and stands behind it), `p0` = "used unchecked".
 - **Rule for agents: use p1 only if a human has explicitly confirmed it. Otherwise always p0.** An agent must not speak for a person. If all four areas are 0, p is always 1 (nothing was taken from AI).
 
-Link: `https://machar.at/zeige.html#<code>` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language). A trailing `-f0` to `-f5` only records which field of the badge was clicked (the explanation page highlights the matching part) and is not part of the statement.
+Link: `https://machar.at/zeige.html#<code>` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language).
 
 **Stability**
 

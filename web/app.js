@@ -178,11 +178,13 @@ function sentence(s, code = lang){
 // Link: #v1-c<vier Ziffern>-k<hex>-p<0|1>; der Lesende sieht ihn in seiner Sprache
 const encode = s => { const t = clean(s); return `v1-c${t.c.join('')}-k${t.k.toString(16)}-p${t.p}`; };
 function decode(h){
-  const r = /^#?v1-c([0-3]{4})-k([0-9a-fA-F]{1,2})-p([01])(?:-f[0-5])?$/.exec(h || '');  // Hex auch groß: Agenten schreiben es mal so
+  const r = /^#?v1-c([0-3]{4})-k([0-9a-fA-F]{1,2})-p([01])$/.exec(h || '');  // Hex auch groß: Agenten schreiben es mal so
   return r ? clean({c:[...r[1]].map(Number), k:parseInt(r[2],16)&31, p:+r[3]}) : null;
 }
-// Angehängtes Feld (-f0 … -f5) eines Plakettenlinks, sonst null
-const fieldOf = h => { const r = /-f([0-5])$/.exec(h || ''); return r ? +r[1] : null; };
+// Feld eines Plakettenlinks (?f=0 … ?f=5 vor dem #, gehört nicht zum Code), sonst null
+const fieldOf = h => { const r = /[?&]f=([0-5])(?=[&#]|$)/.exec(h || ''); return r ? +r[1] : null; };
+// Link auf Feld i: ?f=i vor das # setzen
+const fieldLink = (href, i) => href.replace('#', `?f=${i}#`);
 
 // Formen je Bereich, Grundfarben je Stufe (weiß = selbst … kräftig = von KI)
 const PAL = [
@@ -263,7 +265,7 @@ function badge(s, code = lang, opt = {}){
     st.p === null ? l.respH : l.resp[st.p] + l.colon + (st.p ? l.ok : l.notOk)];
   const field = (i, body) => {
     const inner = `<title>${esc(say[i])}</title><rect class="hit" x="${x0(i) + 1}" y="3" width="${CW[i] - 2}" height="${h - 6}" rx="4" fill="#000" fill-opacity="0"/>` + body;
-    return opt.href ? `<a href="${esc(opt.href + '-f' + i)}" aria-label="${esc(say[i])}">${inner}</a>` : `<g>${inner}</g>`;
+    return opt.href ? `<a href="${esc(fieldLink(opt.href, i))}" aria-label="${esc(say[i])}">${inner}</a>` : `<g>${inner}</g>`;
   };
   // Feld „KI“ wie die anderen: oben das Symbol (die Skala, vier Kästchen von leer = 0 bis
   // voll = 3, die Enden im Kästchen selbst), unten die Beschriftung, fett wie „meins“

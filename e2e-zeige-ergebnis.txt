@@ -13,7 +13,7 @@ OK    Klick auf Feld Schliff hebt lg-4 hervor
 OK    Sprache en: Kopf und Zeilen übersetzt
 OK    Sprache en: Hervorhebung bleibt
 OK    Markierung c1203 p0
-OK    Feld aus Link (-f2) hervorgehoben
+OK    Feld aus Link (?f=2) hervorgehoben
 OK    Unterpunkt Übersetzung unter Schliff
 OK    Screenreader: gewählte Zelle sagt die Stufe
 OK    Screenreader: Sicht-Zeile nur am Zeilenkopf

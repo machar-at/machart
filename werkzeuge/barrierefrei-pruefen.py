@@ -34,7 +34,7 @@ import threading
 from playwright.sync_api import sync_playwright
 
 WURZEL = pathlib.Path(__file__).resolve().parent.parent
-SEITEN = ["index.html", "zeige.html#v1-c1203-k1-p1", "zeige.html#v1-c1203-k1-p1-f2", "zeige.html#kaputt",
+SEITEN = ["index.html", "zeige.html#v1-c1203-k1-p1", "zeige.html?f=2#v1-c1203-k1-p1", "zeige.html#kaputt",
           "statistik.html", "kontakt.html", "rechtliches.html", "spec.html", "gibt/es/nicht/404.html"]
 # Beispielzahlen für die Statistik: die gebaute Ausgabe hat keine (die schreibt der Timer auf dem Server),
 # ohne sie blieben Balken, Liste und Wochen leer und ungeprüft
@@ -74,7 +74,7 @@ def axe(b, basis, axe_js):
                 for v in funde:
                     ziele = v["ziele"]
                     if v["id"] == "label-content-name-mismatch":  # Fehlalarm, siehe oben
-                        ziele = [z for z in ziele if not re.search(r'a\[href\$="#.*-f\d"\]', z)]
+                        ziele = [z for z in ziele if not re.search(r'a\[href="\?f=\d#', z)]
                     pruefe(not ziele, f"axe {schema}/{loc[:2]} {s.split('#')[0]}: {v['id']} ({v['help']}) {ziele[:3]}")
                 pg.close()
             ctx.close()

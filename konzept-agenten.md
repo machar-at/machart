@@ -18,7 +18,6 @@ Teil hinter `#` (den der Browser nie an den Server schickt):
 | `c` + 4 Ziffern | Stufe je Bereich in der Reihenfolge Idee, Recherche, Inhalt, Schliff: `0` selbst, `1` mit KI besprochen, `2` gemeinsam mit KI, `3` von KI |
 | `k` + Hex | Unterpunkte als Bits: 1 Text, 2 Bilder, 4 Code, 8 Ton (gehören zu Inhalt), 16 Übersetzung (gehört zu Schliff); nur gültig, wenn der Bereich nicht 0 ist |
 | `p` + 0/1 | Spricht für mich: `1` „spricht für mich“ (ich stehe dahinter), `0` „ungeprüft übernommen“ (seit 2026-12-18; Feld heißt `own_view`) |
-| `-f0`…`-f5` (optional) | hebt ein Feld der Erklärseite hervor |
 
 Daraus folgt der wichtigste Satz dieses Konzepts: **Die leichteste Einbindung
 braucht gar keinen Dienst.** Ein Agent, der das Schema kennt, baut den Link
@@ -113,7 +112,7 @@ unser Server nie etwas über Leser, und das Werk funktioniert offline.
 - Nur Rechnung, kein DB-Zugriff. **GET zählt nie** (Crawler, Link-Vorschauen
   und Agenten rufen die Beispiel-URLs aus der Doku ab).
 - Pfad mit `urlsplit` zerlegen; doppelte oder unbekannte Parameter: 400 mit
-  Erklärung. Großzügig beim Code (Großbuchstaben, `-f`, überzählige Bits),
+  Erklärung. Großzügig beim Code (Großbuchstaben, überzählige Bits),
   Antwort immer kanonisch.
 - CORS `*` (auch auf Fehlerantworten), `OPTIONS`. `Cache-Control` per map:
   200 `public, max-age=86400`, 400 zehn Minuten, sonst `no-store`; nginx hält

@@ -426,7 +426,7 @@ class Api(unittest.TestCase):
         self.assertIn("charset=utf-8", kopf["Content-Type"])
 
     def test_aus_code_grosszuegig(self):
-        code, a, _ = self.get("/api/v1/V1-c0303-kFF-p1-f2?lang=en")  # groß, -f, überzählige Bits (folgt der 301)
+        code, a, _ = self.get("/api/v1/V1-c0303-kFF-p1?lang=en")  # groß, überzählige Bits (folgt der 301)
         self.assertEqual((code, a["code"]), (200, "v1-c0303-k10-p1"))
 
     def test_alles_selbst_immer_p1(self):
@@ -442,7 +442,6 @@ class Api(unittest.TestCase):
                 return None
         oeffner = urllib.request.build_opener(Halt)
         for pfad, ziel in [("/api/v1/V1-C0303-K10-P1?lang=en", "/api/v1/v1-c0303-k10-p1?lang=en"),
-                           ("/api/v1/v1-c0303-k10-p1-f2?lang=de", "/api/v1/v1-c0303-k10-p1?lang=de"),
                            ("/api/v1/%20v1-c0303-k10-p1?lang=de", "/api/v1/v1-c0303-k10-p1?lang=de"),
                            ("/api/v1/v1%2Dc0303-k10-p1?lang=de", "/api/v1/v1-c0303-k10-p1?lang=de"),
                            ("/api/v1/v1-c0333-k01-p1?lang=de", "/api/v1/v1-c0333-k1-p1?lang=de"),
@@ -465,7 +464,8 @@ class Api(unittest.TestCase):
         self.assertEqual(a["sentence"], "Research, Polish (translation): by AI; Idea, Content: myself. Speaks for me.")
 
     def test_ungueltig_erklaert(self):
-        for pfad, teil in [("/api/v1?idea=4&research=0&content=0&polish=0&own_view=false", "'idea'"),
+        for pfad, teil in [("/api/v1/v1-c0303-k10-p1-f2?lang=de", "not a Machart code"),  # Feld gehört nicht zum Code
+                           ("/api/v1?idea=4&research=0&content=0&polish=0&own_view=false", "'idea'"),
                            ("/api/v1?idea=0&research=0&content=0&polish=0", "own_view"),
                            ("/api/v1?idea=0&research=0&content=0&polish=0&own_view=false&lang=xx", "'lang'"),
                            ("/api/v1?idea=0&research=0&content=0&polish=0&own_view=false&details=video", "'details'"),

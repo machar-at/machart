@@ -82,7 +82,7 @@ def umleitung(code, lang):
 def api(pfad, query):
     """(Status, Objekt) für GET /api/v1?… und GET /api/v1/<code>.
 
-    Bei /api/v1/<code> großzügig (Großbuchstaben, -f, überzählige Bits, Leerraum,
+    Bei /api/v1/<code> großzügig (Großbuchstaben, überzählige Bits, Leerraum,
     %-Kodierung, Sprache weggelassen), aber gerechnet wird nur die kanonische URL
     /api/v1/<code>?lang=xx (Sprache immer ausgeschrieben, wie in llms.txt): alles
     andere bekommt 301 dorthin (Objekt mit "location"). nginx hält die URL roh als

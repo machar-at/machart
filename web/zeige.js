@@ -2,7 +2,7 @@
 const {$, esc, L, subsOf, decode, encode, fieldOf, shapeIcon, respIcon, badge, onLang} = KIH;
 
 // Angabe und Legende in einem: je Bereich alle vier Stufen, die gewählte markiert, die übrigen blass.
-// Zeilen-IDs lg-1 … lg-5 passen zu den Feldern der Plakette (-f1 … -f5), lg-0 ist der Erklärsatz.
+// Zeilen-IDs lg-1 … lg-5 passen zu den Feldern der Plakette (?f=1 … ?f=5), lg-0 ist der Erklärsatz.
 // Nur die gewählte Zelle trägt Text für Screenreader (alles Sichtbare ist aria-hidden); die gewählte Stufe steht zusätzlich klein am
 // Zeilenkopf (schmale Schirme zeigen in den Spaltenköpfen nur die Ziffern).
 function table(st){
@@ -20,7 +20,7 @@ function table(st){
 }
 function highlight(scroll){
   document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));
-  const f = fieldOf(location.hash), e = f !== null && $('lg-' + f);
+  const f = fieldOf(location.search), e = f !== null && $('lg-' + f);
   if (e){ e.classList.add('hl'); if (scroll) e.scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
 }
 function draw(scroll){

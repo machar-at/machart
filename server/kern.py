@@ -17,7 +17,7 @@ SITE = "https://machar.at/"
 # MACHART_DATEN nur für kern-bauen.py (prüft eine Probedatei, bevor sie die echte ersetzt)
 DATEN_PFAD = os.environ.get("MACHART_DATEN") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "machart_daten.json")
 SUB_CAT = (2, 2, 2, 2, 3)  # wie in app.js: Unterpunkte 0–3 gehören zu Inhalt, 4 zu Schliff
-CODE = re.compile(r"^#?v1-c([0-3]{4})-k([0-9a-fA-F]{1,2})-p([01])(?:-f[0-5])?$")
+CODE = re.compile(r"^#?v1-c([0-3]{4})-k([0-9a-fA-F]{1,2})-p([01])$")
 
 with open(DATEN_PFAD, encoding="utf-8") as f:
     DATEN = json.load(f)
@@ -38,7 +38,7 @@ def clean(c, k, p):
 
 
 def decode(code):
-    """Angabe aus dem Code (großzügig: Großbuchstaben, Leerraum, -f, überzählige Bits) oder None."""
+    """Angabe aus dem Code (großzügig: Großbuchstaben, Leerraum, überzählige Bits) oder None."""
     m = CODE.match((code or "").strip().lower())
     if not m:
         return None
