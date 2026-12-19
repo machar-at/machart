@@ -98,7 +98,7 @@ Judge each area on its own: working closely on the content does not make the ide
 
 **The sentence**
 
-Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: group the areas by level, highest level first (3, 2, 1, then 0), each group as the areas joined by ", " (each area followed by " (<details>)" if it has any) plus "<separator><level>"; join the groups with "; "; end with "." and a space and the p sentence. If all four areas have the same level: "<all> <level>" plus " (<all details>)" if any, then "." and the p sentence; if that level is 0, use the "all zero" sentence instead.
+Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: group the areas by level, highest level first (3, 2, 1, then 0), each group as the areas joined by ", " (each area followed by " (<details>)" if it has any, several details joined by ", " in the order listed above) plus "<separator><level>"; join the groups with "; "; end with "." and a space and the p sentence. If all four areas have the same level: "<all> <level>" plus " (<all details>)" if any, then "." and the p sentence; if that level is 0, use the "all zero" sentence instead.
 
 ${vokabeln}
 

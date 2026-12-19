@@ -1,7 +1,9 @@
 """Tests für server.py: python3 server/test_server.py"""
 import datetime
+import itertools
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -9,6 +11,7 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import ThreadingHTTPServer
 
@@ -16,6 +19,7 @@ import importlib.util
 _spec = importlib.util.spec_from_file_location("server", os.path.join(os.path.dirname(os.path.abspath(__file__)), "server.py"))
 server = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(server)
+schnittstelle, mcp, kern = server.schnittstelle, server.mcp, server.schnittstelle.kern
 
 # Originale sichern, bevor Http sie durch Attrappen ersetzt (Klassen laufen alphabetisch)
 ECHT_VERIFY, ECHT_PUSH = server.verify_turnstile, server.push
@@ -497,6 +501,108 @@ class Api(unittest.TestCase):
             self.assertEqual(r.headers["Access-Control-Allow-Methods"], "POST, OPTIONS")
         with urllib.request.urlopen(urllib.request.Request(self.url + "/api/v1/v1-c0000-k0-p1?lang=en", method="HEAD")) as r:
             self.assertEqual((r.status, r.read()), (200, b""))
+
+
+class DreiWege(unittest.TestCase):
+    """llms.txt, JSON-API und MCP liefern bei gleichen Eingaben dasselbe.
+
+    Was ein Agent nach llms.txt selbst baut (Code, Link, Satz, Markdown, Meta-Tag,
+    Trailer), steht als Regel und Wörter in web/llms.txt; der Test liest sie dort
+    und vergleicht für jede Eingabe mit API und MCP. So fällt auf, wenn Anleitung
+    und Schnittstellen auseinanderlaufen."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "llms.txt"), encoding="utf-8") as f:
+            cls.llms = f.read()
+        # Wörter je Sprache aus der Liste „- de: areas "…", …; p0 "…"“
+        zk = r'"(?:[^"\\]|\\.)*"'
+        cls.woerter = {lang: {k: [json.loads(x) for x in re.findall(zk, v)]
+                              for k, v in re.findall(rf"(areas|levels 0–3|details|separator|all zero|all|p1|p0) ((?:{zk}(?:, )?)+)", zeile)}
+                       for lang, zeile in re.findall(r"^- ([a-z]{2}): (areas .*)$", cls.llms, re.M)}
+        # Unterpunkte: „1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish“
+        m = re.search(r": ((?:\d+ \w+(?:, )?)+) refine content; (\d+) (\w+) refines polish", cls.llms)
+        inhalt = re.findall(r"(\d+) (\w+)", m.group(1))
+        cls.bits = [(int(b), 2) for b, _ in inhalt] + [(int(m.group(2)), 3)]  # (Bit, Bereich)
+        cls.bitnamen = [n for _, n in inhalt] + [m.group(3)]
+        cls.vorlagen = {
+            "link": re.search(r"^Link: `([^`]*<code>)`", cls.llms, re.M).group(1),
+            "meta": re.search(r'`(<meta name="machart" content="<code>">)`', cls.llms).group(1),
+            "markdown": re.search(r"^- Markdown[^`]*`([^`]*)`", cls.llms, re.M).group(1),
+            "git_trailer": re.search(r"^- Git commit: trailer line `([^`]*)`", cls.llms, re.M).group(1),
+            "http_header": re.search(r"response header `([^`]*)`", cls.llms).group(1),
+        }
+
+    def test_llms_gelesen(self):
+        # Fängt ab, dass der Test still weniger prüft, weil llms.txt anders formuliert ist
+        self.assertEqual(sorted(self.woerter), sorted(kern.SPRACHEN))
+        for lang, w in self.woerter.items():
+            self.assertEqual([len(w[k]) for k in ("areas", "levels 0–3", "details", "separator", "all", "all zero", "p1", "p0")],
+                             [4, 4, 5, 1, 1, 1, 1, 1], lang)
+        self.assertEqual(self.bits, [(1, 2), (2, 2), (4, 2), (8, 2), (16, 3)])
+        self.assertEqual(self.bitnamen, list(schnittstelle.DETAILS))
+
+    def nach_llms(self, c, details, own_view, lang):
+        """Code und Satz, wie ein Agent sie nach llms.txt baut."""
+        w = self.woerter[lang]
+        sub = [j for j in details if c[self.bits[j][1]]]  # Unterpunkte eines Bereichs mit Stufe 0 weglassen
+        k = sum(self.bits[j][0] for j in sub)
+        p = 1 if not any(c) else int(own_view)
+        code = f"v1-c{''.join(map(str, c))}-k{k:x}-p{p}"
+        von = lambda i: [w["details"][j] for j in sub if self.bits[j][1] == i]
+        klammer = lambda d: f" ({', '.join(d)})" if d else ""
+        eigen = " " + (w["p1"] if p else w["p0"])[0]
+        if not any(c):
+            return code, w["all zero"][0] + eigen
+        if len(set(c)) == 1:
+            return code, f"{w['all'][0]} {w['levels 0–3'][c[0]]}{klammer([w['details'][j] for j in sub])}." + eigen
+        gruppen = []
+        for v in (3, 2, 1, 0):
+            if v in c:
+                bereiche = ", ".join(w["areas"][i] + klammer(von(i)) for i in range(4) if c[i] == v)
+                gruppen.append(bereiche + w["separator"][0] + w["levels 0–3"][v])
+        return code, "; ".join(gruppen) + "." + eigen
+
+    def test_jede_angabe(self):
+        namen = schnittstelle.DETAILS
+        for c, maske, own_view in itertools.product(itertools.product(range(4), repeat=4), range(32), (False, True)):
+            # Jede Eingabe einmal, die Sprache reihum über alle drei Teile: so sieht jede Sprache jede
+            # Stufenkombination und jede Kombination aus Unterpunkten und own_view (alle Sprachen gegen
+            # den Browser prüft schon kern-bauen.py, hier geht es um die drei Wege)
+            lang = kern.SPRACHEN[(sum(v << 2 * i for i, v in enumerate(c)) + 2 * maske + own_view) % len(kern.SPRACHEN)]
+            details = [j for j in range(5) if maske >> j & 1]
+            detailnamen = [namen[j] for j in details]
+            wo = (c, detailnamen, own_view, lang)
+            code, satz = self.nach_llms(c, details, own_view, lang)
+            soll = {"code": code, "sentence": satz,
+                    **{k: v.replace("<code>", code).replace("<sentence>", satz) for k, v in self.vorlagen.items()}}
+            felder = dict(zip(schnittstelle.BEREICHE, map(str, c)), details=",".join(detailnamen),
+                          own_view=str(own_view).lower(), lang=lang)
+            status, um = schnittstelle.api("/api/v1", urllib.parse.urlencode(felder))
+            self.assertEqual((status, um["location"]), (301, f"/api/v1/{code}?lang={lang}"), wo)
+            status, a = schnittstelle.api(f"/api/v1/{code}", f"lang={lang}")
+            self.assertEqual(status, 200, wo)
+            self.assertEqual({k: a[k] for k in soll}, soll, wo)
+            args = dict(zip(schnittstelle.BEREICHE, c), details=detailnamen, own_view=own_view, lang=lang, count=False)
+            erg, gezaehlt = mcp.werkzeug("machart_statement", args)
+            self.assertIsNone(gezaehlt)
+            self.assertEqual(erg["structuredContent"], {k: v for k, v in a.items() if k != "html"}, wo)
+            for k in ("sentence", "link", "markdown", "meta", "git_trailer"):
+                self.assertIn(a[k], erg["content"][0]["text"], (wo, k))
+            self.assertEqual(erg["content"][1]["resource"]["text"], a["svg"], wo)
+            erk, _ = mcp.werkzeug("machart_explain", {"code": code, "lang": lang})
+            self.assertEqual(erk["structuredContent"], {k: a[k] for k in ("code", "link", "lang", "sentence")}, wo)
+
+    def test_beispiele_aus_llms(self):
+        beispiele = re.findall(r"^- [^\n]*: `(v1-[^`]+)`\n  (\S+)\n  de: (.*)\n  en: (.*)$", self.llms, re.M)
+        self.assertEqual(len(beispiele), len(re.findall(r"^- [^\n]*: `v1-", self.llms, re.M)))  # keins still übersprungen
+        self.assertGreaterEqual(len(beispiele), 5)
+        for code, link, de, en in beispiele:
+            for lang, satz in (("de", de), ("en", en)):
+                status, a = schnittstelle.api(f"/api/v1/{code}", f"lang={lang}")
+                self.assertEqual((status, a["code"], a["link"], a["sentence"]), (200, code, link, satz))
+                erk, _ = mcp.werkzeug("machart_explain", {"code": code, "lang": lang})
+                self.assertEqual(erk["structuredContent"]["sentence"], satz)
 
 
 class Mcp(unittest.TestCase):
