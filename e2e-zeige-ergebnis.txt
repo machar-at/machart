@@ -32,6 +32,8 @@ index.html: SVG-Datei
 OK    SVG-Datei ohne Wahl „spricht für mich“: fragt erst nach (kein Download)
 OK    SVG-Datei: Name mit Code
 OK    SVG-Datei: gültiges SVG, 404 × 62, ohne Links
+OK    Kurzform: Formen mit Stufe, „meins“, Link
+OK    Kurzform: Knopf beschriftet
 OK    SVG-Datei: Knopf in allen Sprachen beschriftet
 Kopf: Farbschema
 OK    Start: automatisch, hell auf hellem Gerät

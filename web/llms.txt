@@ -39,14 +39,18 @@ Judge each area on its own: working closely on the content does not make the ide
 
 Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: group the areas by level, highest level first (3, 2, 1, then 0), each group as the areas joined by ", " (each area followed by " (<details>)" if it has any, several details joined by ", " in the order listed above) plus "<separator><level>"; join the groups with "; "; end with "." and a space and the p sentence. If all four areas have the same level: "<all> <level>" plus " (<all details>)" if any, then "." and the p sentence; if that level is 0, use the "all zero" sentence instead.
 
-- de: areas "Idee", "Recherche", "Inhalt", "Schliff"; levels 0–3 "selbst", "mit KI besprochen", "gemeinsam mit KI", "von KI"; details "Text", "Bilder", "Code", "Ton", "Übersetzung"; separator ": "; all "Alles"; all zero "Ohne KI erstellt."; p1 "Spricht für mich."; p0 "Ungeprüft übernommen."
-- en: areas "Idea", "Research", "Content", "Polish"; levels 0–3 "myself", "discussed with AI", "together with AI", "by AI"; details "text", "images", "code", "audio", "translation"; separator ": "; all "Everything"; all zero "Made without AI."; p1 "Speaks for me."; p0 "Used unchecked."
-- fr: areas "Idée", "Recherche", "Contenu", "Finition"; levels 0–3 "moi-même", "discuté avec l’IA", "en collaboration avec l’IA", "par l’IA"; details "texte", "images", "code", "son", "traduction"; separator " : "; all "Tout"; all zero "Réalisé sans IA."; p1 "Parle pour moi."; p0 "Repris sans vérification."
-- it: areas "Idea", "Ricerca", "Contenuto", "Rifinitura"; levels 0–3 "da me", "discusso con l’IA", "insieme all’IA", "dall’IA"; details "testo", "immagini", "codice", "audio", "traduzione"; separator ": "; all "Tutto"; all zero "Realizzato senza IA."; p1 "Parla per me."; p0 "Ripreso senza verifica."
-- es: areas "Idea", "Indagación", "Contenido", "Pulido"; levels 0–3 "por mí", "comentado con IA", "junto con IA", "por IA"; details "texto", "imágenes", "código", "audio", "traducción"; separator ": "; all "Todo"; all zero "Hecho sin IA."; p1 "Habla por mí."; p0 "Usado sin revisar."
-- pt: areas "Ideia", "Pesquisa", "Conteúdo", "Acabamento"; levels 0–3 "por mim", "discutido com IA", "em conjunto com IA", "pela IA"; details "texto", "imagens", "código", "áudio", "tradução"; separator ": "; all "Tudo"; all zero "Feito sem IA."; p1 "Fala por mim."; p0 "Usado sem revisão."
-- nl: areas "Idee", "Onderzoek", "Inhoud", "Afwerking"; levels 0–3 "zelf", "met AI besproken", "samen met AI", "door AI"; details "tekst", "afbeeldingen", "code", "audio", "vertaling"; separator ": "; all "Alles"; all zero "Gemaakt zonder AI."; p1 "Spreekt voor mij."; p0 "Ongetoetst overgenomen."
-- pl: areas "Pomysł", "Źródła", "Treść", "Szlif"; levels 0–3 "samodzielnie", "omówione z AI", "razem z AI", "przez AI"; details "tekst", "obrazy", "kod", "dźwięk", "tłumaczenie"; separator ": "; all "Wszystko"; all zero "Stworzone bez AI."; p1 "Mówi za mnie."; p0 "Przejęte bez kontroli."
+- de: areas "Idee", "Recherche", "Inhalt", "Schliff"; levels 0–3 "selbst", "mit KI besprochen", "gemeinsam mit KI", "von KI"; details "Text", "Bilder", "Code", "Ton", "Übersetzung"; separator ": "; all "Alles"; all zero "Ohne KI erstellt."; p1 "Spricht für mich."; p0 "Ungeprüft übernommen."; label "KI"; short p1 "meins"; short p0 "ungeprüft"
+- en: areas "Idea", "Research", "Content", "Polish"; levels 0–3 "myself", "discussed with AI", "together with AI", "by AI"; details "text", "images", "code", "audio", "translation"; separator ": "; all "Everything"; all zero "Made without AI."; p1 "Speaks for me."; p0 "Used unchecked."; label "AI"; short p1 "mine"; short p0 "unchecked"
+- fr: areas "Idée", "Recherche", "Contenu", "Finition"; levels 0–3 "moi-même", "discuté avec l’IA", "en collaboration avec l’IA", "par l’IA"; details "texte", "images", "code", "son", "traduction"; separator " : "; all "Tout"; all zero "Réalisé sans IA."; p1 "Parle pour moi."; p0 "Repris sans vérification."; label "IA"; short p1 "le mien"; short p0 "non vérifié"
+- it: areas "Idea", "Ricerca", "Contenuto", "Rifinitura"; levels 0–3 "da me", "discusso con l’IA", "insieme all’IA", "dall’IA"; details "testo", "immagini", "codice", "audio", "traduzione"; separator ": "; all "Tutto"; all zero "Realizzato senza IA."; p1 "Parla per me."; p0 "Ripreso senza verifica."; label "IA"; short p1 "mio"; short p0 "non verificato"
+- es: areas "Idea", "Indagación", "Contenido", "Pulido"; levels 0–3 "por mí", "comentado con IA", "junto con IA", "por IA"; details "texto", "imágenes", "código", "audio", "traducción"; separator ": "; all "Todo"; all zero "Hecho sin IA."; p1 "Habla por mí."; p0 "Usado sin revisar."; label "IA"; short p1 "mío"; short p0 "sin revisar"
+- pt: areas "Ideia", "Pesquisa", "Conteúdo", "Acabamento"; levels 0–3 "por mim", "discutido com IA", "em conjunto com IA", "pela IA"; details "texto", "imagens", "código", "áudio", "tradução"; separator ": "; all "Tudo"; all zero "Feito sem IA."; p1 "Fala por mim."; p0 "Usado sem revisão."; label "IA"; short p1 "meu"; short p0 "não revisto"
+- nl: areas "Idee", "Onderzoek", "Inhoud", "Afwerking"; levels 0–3 "zelf", "met AI besproken", "samen met AI", "door AI"; details "tekst", "afbeeldingen", "code", "audio", "vertaling"; separator ": "; all "Alles"; all zero "Gemaakt zonder AI."; p1 "Spreekt voor mij."; p0 "Ongetoetst overgenomen."; label "AI"; short p1 "van mij"; short p0 "ongetoetst"
+- pl: areas "Pomysł", "Źródła", "Treść", "Szlif"; levels 0–3 "samodzielnie", "omówione z AI", "razem z AI", "przez AI"; details "tekst", "obrazy", "kod", "dźwięk", "tłumaczenie"; separator ": "; all "Wszystko"; all zero "Stworzone bez AI."; p1 "Mówi za mnie."; p0 "Przejęte bez kontroli."; label "AI"; short p1 "moje"; short p0 "bez kontroli"
+
+**The short form**
+
+Where the sentence is too long (bio, byline, subtitle): `<label> ■<idea> ▲<research> ◆<content> ●<polish> · <short p1 or short p0>`, words from the list above, e.g. `AI ■0 ▲3 ◆3 ●3 · unchecked`. The shapes are those of the badge, always in this order, each directly followed by its level: ■ (U+25A0) idea, ▲ (U+25B2) research, ◆ (U+25C6) content, ● (U+25CF) polish, then " · " (U+00B7). No details. Add the link where it fits. It is a human-readable alternative to the code and needs Unicode: where Unicode is not available, use the code. Screen readers read the shapes aloud ("black square"), so where that matters, prefer the sentence.
 
 **Examples**
 
@@ -74,7 +78,7 @@ Plain-text form, e.g. for footers, commit messages or alt text. Build it like th
 **If you prefer a tool**
 
 - MCP server: `https://machar.at/mcp` (Streamable HTTP, no sign-in). Tools `machart_statement` (create, same fields as the JSON schema) and `machart_explain` (explain a code). Add it in your agent's MCP settings.
-- JSON: `GET https://machar.at/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v1/<code>?lang=en`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, svg, markdown, html, meta tag and git trailer.
+- JSON: `GET https://machar.at/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en` or `GET https://machar.at/api/v1/<code>?lang=en`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, svg, markdown, html, meta tag and git trailer.
 - Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.
 
 **Where to put it**
@@ -83,6 +87,7 @@ Plain-text form, e.g. for footers, commit messages or alt text. Build it like th
 - Markdown, README, issue, pull request: `[Machart: <sentence>](https://machar.at/zeige.html#<code>)`
 - Git commit: trailer line `Machart: <code>` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header `Machart: <code>`.
+- Bio, byline, subtitle, where the sentence is too long: `<short form> <link>` (what the generator copies as "short form").
 - Anything else: `Machart: <sentence> <link>` (what the generator copies as "sentence").
 
 ## Docs
@@ -95,5 +100,5 @@ Plain-text form, e.g. for footers, commit messages or alt text. Build it like th
 
 ## Optional
 
-- [Generator](https://machar.at/): for people; pick the levels, copy badge, sentence, link, embed code, QR code or SVG file
+- [Generator](https://machar.at/): for people; pick the levels, copy badge, sentence, short form, link, embed code, QR code or SVG file
 - [License](https://machar.at/rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; code GNU AGPL-3.0

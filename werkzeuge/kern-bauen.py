@@ -87,7 +87,7 @@ def main():
             desc_ende = s0.index("</desc>") + len("</desc>")
             f0 = g[0].group(0)
             teil = {
-                "woerter": {k: w[k] for k in ("cats", "lv", "subs", "colon", "none", "all", "ok", "notOk")},
+                "woerter": {k: w[k] for k in ("cats", "lv", "subs", "colon", "none", "all", "ok", "notOk", "ki", "resp")},
                 "kopf": vor,
                 "rahmen": s0[desc_ende:g[0].start()],
                 "f0": f0[f0.index("</title>") + len("</title>"):-len("</g>")],
@@ -121,14 +121,16 @@ def main():
                     .map(b => b.toString(16).padStart(2, '0')).join('');
                 const out = [];
                 for (const [c, k, p] of liste) { const s = {c, k, p};
-                    out.push([await hex(KIH.badge(s, l)), await hex(KIH.sentence(s, l)), KIH.encode(s)]); }
+                    out.push([await hex(KIH.badge(s, l)), await hex(KIH.sentence(s, l)), KIH.encode(s), KIH.short(s, l)]); }
                 return out; }""", [[[list(c), k, p] for c, k, p in liste], lang])
-            for (c, k, p), (b_hex, s_hex, code) in zip(liste, browser):
+            for (c, k, p), (b_hex, s_hex, code, kurz) in zip(liste, browser):
                 st = (c, k, p)
                 if kern.encode(st) != code or kern.decode(code) != st:
                     stopp(f"Code weicht ab: {code} / {kern.encode(st)} ({lang})")
                 if hashlib.sha256(kern.satz(st, lang).encode()).hexdigest() != s_hex:
                     stopp(f"Satz weicht ab: {code} {lang}: {kern.satz(st, lang)!r}")
+                if kern.kurz(st, lang) != kurz:
+                    stopp(f"Kurzform weicht ab: {code} {lang}: {kern.kurz(st, lang)!r} / {kurz!r}")
                 if hashlib.sha256(kern.plakette(st, lang).encode()).hexdigest() != b_hex:
                     stopp(f"Plakette weicht ab: {code} {lang}")
                 geprueft += 1
@@ -136,7 +138,7 @@ def main():
     srv.shutdown()
     os.replace(probe, ZIEL)
     print(f"gebaut: server/machart_daten.json ({len(daten['sprachen'])} Sprachen); "
-          f"Plakette, Satz und Code an {geprueft} Angaben gegen den Browser geprüft")
+          f"Plakette, Satz, Kurzform und Code an {geprueft} Angaben gegen den Browser geprüft")
 
 
 if __name__ == "__main__":

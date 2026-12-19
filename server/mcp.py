@@ -65,7 +65,7 @@ EINGABE = {
 AUSGABE = {
     "type": "object",
     "properties": {**{k: {"type": "string"} for k in
-                      ("code", "link", "lang", "sentence", "svg", "markdown", "html", "meta", "git_trailer", "http_header", "note")},
+                      ("code", "link", "lang", "sentence", "short", "svg", "markdown", "html", "meta", "git_trailer", "http_header", "note")},
                    "statement": {"type": "object"}},
 }
 WERKZEUGE = [
@@ -114,6 +114,7 @@ def _ergebnis(a):
     ressource = _ressource(a)
     text = (f"Machart: {a['sentence']}\n{a['link']}\n\n"
             f"Show the person your levels with one short reason per area before you finish.\n"
+            f"Short form (where the sentence is too long; needs Unicode): {a['short']}\n"
             f"Markdown: {a['markdown']}\nHTML head: {a['meta']}\nGit trailer: {a['git_trailer']}\n"
             f"Badge: attached SVG resource {ressource['uri']} (also structuredContent.svg); put it into the work "
             f"itself, nothing needs to be loaded from machar.at.")

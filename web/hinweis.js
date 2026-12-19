@@ -3,7 +3,7 @@ if (/^#v1-/.test(location.hash)) location.replace('zeige.html' + location.hash);
 
 // Hauptseite: Auswahl je Bereich, Satz, Plakette, QR, Kopieren, Zählen
 {
-const {CFG, showUrl, $, esc, store, L, lang, onLang, SUB_CAT, clean, sentence, encode, decode, fieldOf, shapeIcon, badge} = KIH;
+const {CFG, showUrl, $, esc, store, L, lang, onLang, SUB_CAT, clean, sentence, short, encode, decode, fieldOf, shapeIcon, badge} = KIH;
 
 // Beispiel: Idee besprochen, Schliff von KI, darunter Übersetzung. „Spricht für mich“ bewusst ohne Voreinstellung.
 let st = {c:[1,0,0,3], k:(1<<4), p:null};
@@ -134,7 +134,7 @@ $('badge').addEventListener('click', e=>{
 const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3')))); }catch(e){ return null; } })();
 // alles selbst: keine Frage, p1 gilt (clean()); sonst wird neu gewählt, sonst sperrte „Noch offen“ das Kopieren
 if (saved) st = Object.assign(saved, {p: allesSelbst(saved) ? 1 : null});
-const COPY = ['cpBadge','cpSentence','cpLink','cpEmbed','cpQr','cpSvg'];   // Reihenfolge wie l.as
+const COPY = ['cpBadge','cpSentence','cpShort','cpLink','cpEmbed','cpQr','cpSvg'];   // Reihenfolge wie l.as
 function draw(){
   const l = L();
   COPY.forEach((id,i)=>$(id).textContent = l.as[i]);
@@ -144,6 +144,8 @@ draw(); onLang(draw);
 $('f').addEventListener('input', read);
 // Satz mit Rahmen: allein (Fußnote, Abspann) wüsste sonst niemand, was er ist und wo er erklärt wird
 $('cpSentence').addEventListener('click', ()=>copyText('Machart: ' + sentence(st) + ' ' + link(), 'satz'));
+// Kurzform mit Link: der Link sagt, was die Zeichen bedeuten
+$('cpShort').addEventListener('click', ()=>copyText(short(st) + ' ' + link(), 'kurz'));
 // Link: am Handy das Teilen-Menü des Geräts (darin auch „Kopieren“), sonst kopieren
 $('cpLink').addEventListener('click', async ()=>{
   if (needChoice()) return;

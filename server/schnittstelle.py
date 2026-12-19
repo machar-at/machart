@@ -63,6 +63,7 @@ def antwort(st, lang):
         "link": link,
         "lang": lang,
         "sentence": satz,
+        "short": kern.kurz(st, lang),
         "statement": {**dict(zip(BEREICHE, st[0])),
                       "details": [d for j, d in enumerate(DETAILS) if st[1] >> j & 1], "own_view": bool(st[2])},
         "svg": svg,

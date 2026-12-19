@@ -62,6 +62,11 @@ with sync_playwright() as p:
     datei = d.value; inhalt = open(datei.path(), encoding='utf-8').read()
     ok('SVG-Datei: Name mit Code', re.fullmatch(r'machart-v1-c[0-3]{4}-k[0-9a-f]{1,2}-p1\.svg', datei.suggested_filename) is not None, datei.suggested_filename)
     ok('SVG-Datei: gültiges SVG, 404 × 62, ohne Links', inhalt.startswith('<?xml') and 'width="404" height="62"' in inhalt and '<a ' not in inhalt, inhalt[:120])
+    pg.evaluate("()=>{window.__kopie=null; navigator.clipboard.writeText=t=>{window.__kopie=t; return Promise.resolve();}}")
+    pg.locator('#cpShort').click(); pg.wait_for_timeout(200)
+    kopie=pg.evaluate("()=>window.__kopie") or ''
+    ok('Kurzform: Formen mit Stufe, „meins“, Link', re.fullmatch(r'KI ■[0-3] ▲[0-3] ◆[0-3] ●[0-3] · meins https://machar\.at/zeige\.html#v1-c[0-3]{4}-k[0-9a-f]{1,2}-p1', kopie) is not None, kopie)
+    ok('Kurzform: Knopf beschriftet', pg.locator('#cpShort').inner_text()=='Kurzform', pg.locator('#cpShort').inner_text())
     ok('SVG-Datei: Knopf in allen Sprachen beschriftet', all(pg.evaluate(f"()=>{{document.querySelector('#langSel').value='{k}';document.querySelector('#langSel').dispatchEvent(new Event('change'));return document.querySelector('#cpSvg').textContent.length>0}}") for k in ['de','en','fr','it','es','pt','nl','pl']))
     res.append('Kopf: Farbschema')
     pg=page('index.html')

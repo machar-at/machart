@@ -518,7 +518,7 @@ class DreiWege(unittest.TestCase):
         # Wörter je Sprache aus der Liste „- de: areas "…", …; p0 "…"“
         zk = r'"(?:[^"\\]|\\.)*"'
         cls.woerter = {lang: {k: [json.loads(x) for x in re.findall(zk, v)]
-                              for k, v in re.findall(rf"(areas|levels 0–3|details|separator|all zero|all|p1|p0) ((?:{zk}(?:, )?)+)", zeile)}
+                              for k, v in re.findall(rf"(areas|levels 0–3|details|separator|all zero|all|short p1|short p0|p1|p0|label) ((?:{zk}(?:, )?)+)", zeile)}
                        for lang, zeile in re.findall(r"^- ([a-z]{2}): (areas .*)$", cls.llms, re.M)}
         # Unterpunkte: „1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish“
         m = re.search(r": ((?:\d+ \w+(?:, )?)+) refine content; (\d+) (\w+) refines polish", cls.llms)
@@ -532,15 +532,27 @@ class DreiWege(unittest.TestCase):
             "git_trailer": re.search(r"^- Git commit: trailer line `([^`]*)`", cls.llms, re.M).group(1),
             "http_header": re.search(r"response header `([^`]*)`", cls.llms).group(1),
         }
+        cls.kurzvorlage = re.search(r"^Where the sentence is too long[^`]*`([^`]*)`", cls.llms, re.M).group(1)
 
     def test_llms_gelesen(self):
         # Fängt ab, dass der Test still weniger prüft, weil llms.txt anders formuliert ist
         self.assertEqual(sorted(self.woerter), sorted(kern.SPRACHEN))
         for lang, w in self.woerter.items():
-            self.assertEqual([len(w[k]) for k in ("areas", "levels 0–3", "details", "separator", "all", "all zero", "p1", "p0")],
-                             [4, 4, 5, 1, 1, 1, 1, 1], lang)
+            self.assertEqual([len(w[k]) for k in ("areas", "levels 0–3", "details", "separator", "all", "all zero", "p1", "p0",
+                                                  "label", "short p1", "short p0")],
+                             [4, 4, 5, 1, 1, 1, 1, 1, 1, 1, 1], lang)
+        # Kurzform: Aufbau und Formen in der Reihenfolge der Bereiche
+        self.assertEqual(self.kurzvorlage, "<label> ■<idea> ▲<research> ◆<content> ●<polish> · <short p1 or short p0>")
         self.assertEqual(self.bits, [(1, 2), (2, 2), (4, 2), (8, 2), (16, 3)])
         self.assertEqual(self.bitnamen, list(schnittstelle.DETAILS))
+
+    def kurz_nach_llms(self, c, p, lang):
+        """Kurzform nach der Vorlage in llms.txt."""
+        w = self.woerter[lang]
+        t = self.kurzvorlage.replace("<label>", w["label"][0]).replace("<short p1 or short p0>", w["short p1" if p else "short p0"][0])
+        for bereich, v in zip(("idea", "research", "content", "polish"), c):
+            t = t.replace(f"<{bereich}>", str(v))
+        return t
 
     def nach_llms(self, c, details, own_view, lang):
         """Code und Satz, wie ein Agent sie nach llms.txt baut."""
@@ -574,7 +586,7 @@ class DreiWege(unittest.TestCase):
             detailnamen = [namen[j] for j in details]
             wo = (c, detailnamen, own_view, lang)
             code, satz = self.nach_llms(c, details, own_view, lang)
-            soll = {"code": code, "sentence": satz,
+            soll = {"code": code, "sentence": satz, "short": self.kurz_nach_llms(c, int(code[-1]), lang),
                     **{k: v.replace("<code>", code).replace("<sentence>", satz) for k, v in self.vorlagen.items()}}
             felder = dict(zip(schnittstelle.BEREICHE, map(str, c)), details=",".join(detailnamen),
                           own_view=str(own_view).lower(), lang=lang)
@@ -587,7 +599,7 @@ class DreiWege(unittest.TestCase):
             erg, gezaehlt = mcp.werkzeug("machart_statement", args)
             self.assertIsNone(gezaehlt)
             self.assertEqual(erg["structuredContent"], {k: v for k, v in a.items() if k != "html"}, wo)
-            for k in ("sentence", "link", "markdown", "meta", "git_trailer"):
+            for k in ("sentence", "short", "link", "markdown", "meta", "git_trailer"):
                 self.assertIn(a[k], erg["content"][0]["text"], (wo, k))
             self.assertEqual(erg["content"][1]["resource"]["text"], a["svg"], wo)
             erk, _ = mcp.werkzeug("machart_explain", {"code": code, "lang": lang})

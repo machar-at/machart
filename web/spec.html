@@ -50,12 +50,13 @@ https://machar.at/zeige.html#v1-c0333-k1-p0</pre>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](https://machar.at/zeige.html#v1-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v1-…</code>.</li>
+      <li>Bio, Byline, Untertitel, wo der Satz zu lang ist: Kurzform und Link, etwa <code>KI ■0 ▲3 ◆3 ●3 · ungeprüft https://machar.at/zeige.html#v1-c0333-k1-p0</code>. Die Formen sind die der Plakette (■ Idee, ▲ Recherche, ◆ Inhalt, ● Schliff), dahinter die Stufe; Unterpunkte fallen weg. Die Kurzform ist eine lesbare Alternative zum Code und braucht Unicode; wo es das nicht gibt, den Code nehmen. Screenreader lesen die Formen wörtlich vor; wo das zählt, lieber den Satz.</li>
       <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
     </ul>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
       <li>MCP-Server: <code>https://machar.at/mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code>. In den MCP-Einstellungen des Agenten eintragen.</li>
-      <li>JSON: <code>GET https://machar.at/api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET https://machar.at/api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
+      <li>JSON: <code>GET https://machar.at/api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET https://machar.at/api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, Kurzform, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
       <li>Beide rechnen nur. Sie nehmen keinen Freitext an und speichern nichts über das Werk; es gelten dieselben Regeln zur Ehrlichkeit.</li>
     </ul>
     <h2>Anweisung für Agenten zum Einfügen</h2>
@@ -87,12 +88,13 @@ https://machar.at/zeige.html#v1-c0333-k1-p0</pre>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](https://machar.at/zeige.html#v1-…)</code></li>
       <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v1-…</code>.</li>
+      <li>Bio, byline, subtitle, where the sentence is too long: short form and link, e.g. <code>AI ■0 ▲3 ◆3 ●3 · unchecked https://machar.at/zeige.html#v1-c0333-k1-p0</code>. The shapes are those of the badge (■ idea, ▲ research, ◆ content, ● polish), each followed by its level; details are left out. The short form is a readable alternative to the code and needs Unicode; where that is not available, use the code. Screen readers read the shapes aloud, so where that matters, prefer the sentence.</li>
       <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
     </ul>
     <h2>Prefer a tool?</h2>
     <ul>
       <li>MCP server: <code>https://machar.at/mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code>. Add it in your agent's MCP settings.</li>
-      <li>JSON: <code>GET https://machar.at/api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET https://machar.at/api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, SVG, markdown, HTML, meta tag and git trailer.</li>
+      <li>JSON: <code>GET https://machar.at/api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET https://machar.at/api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, short form, SVG, markdown, HTML, meta tag and git trailer.</li>
       <li>Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.</li>
     </ul>
     <h2>Instruction for agents, ready to paste</h2>

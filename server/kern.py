@@ -77,6 +77,16 @@ def satz(st, lang):
     return "; ".join(teile) + "." + own
 
 
+KURZ = "■▲◆●"  # wie SHORT in app.js: Quadrat Idee, Dreieck Recherche, Raute Inhalt, Kreis Schliff
+
+
+def kurz(st, lang):
+    """Wie short() in app.js: „KI ■0 ▲3 ◆3 ●3 · ungeprüft“."""
+    w = DATEN["sprachen"][lang]["woerter"]
+    c, _, p = st
+    return w["ki"] + " " + " ".join(f + str(v) for f, v in zip(KURZ, c)) + " · " + w["resp"][p]
+
+
 def plakette(st, lang):
     """Die Plakette als SVG-Text, wie badge(st, lang) ohne Links."""
     b = DATEN["sprachen"][lang]

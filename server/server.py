@@ -57,7 +57,7 @@ except Exception as e:  # noqa: BLE001
     schnittstelle = mcp = None
     print(f"<3>FEHLER API aus: schnittstelle/kern nicht ladbar ({e!r}) -- setup-server.sh machart", file=sys.stderr, flush=True)
 
-OUTS = {"satz", "link", "plakette", "qr"}  # mcp zählt server.mcp() selbst, nur als eigener Balken
+OUTS = {"satz", "kurz", "link", "plakette", "qr"}  # mcp zählt server.mcp() selbst, nur als eigener Balken
 LANGS = {"de", "en", "fr", "it", "es", "pt", "nl", "pl"}
 KEEP_DAYS = 90
 MAX_PER_DAY = 50

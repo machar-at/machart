@@ -16,7 +16,7 @@ const CAT_KEYS = ['idea', 'research', 'content', 'polish'];
 // app.js ohne Browser laufen lassen (app-laden.mjs) und Wörter, Unterpunkte, encode() und sentence()
 // direkt von dort nehmen: die Spezifikation kann so nicht von der Seite abweichen.
 const K = appLaden();
-if (!K.SUB_CAT || !K.encode || !K.sentence || !K.clean) stopp('window.KIH ohne T/SUB_CAT/encode/sentence/clean');
+if (!K.SUB_CAT || !K.encode || !K.sentence || !K.clean || !K.short) stopp('window.KIH ohne T/SUB_CAT/encode/sentence/clean/short');
 const {T, SUB_CAT} = K, LANGS = Object.keys(T);
 if (SUB_CAT.join() !== '2,2,2,2,3') stopp(`SUB_CAT ist ${SUB_CAT} -- Bits und Texte in diesem Skript (SUB_KEYS, llms.txt) anpassen`);
 const code = s => K.encode(s);
@@ -56,7 +56,7 @@ const BEISPIELE = [
 const zitate = a => a.map(w => JSON.stringify(w)).join(', ');
 const vokabeln = LANGS.map(k => {
   const l = T[k];
-  return `- ${k}: areas ${zitate(l.cats)}; levels 0–3 ${zitate(l.lv)}; details ${zitate(l.subs)}; separator ${JSON.stringify(l.colon)}; all ${JSON.stringify(l.all)}; all zero ${JSON.stringify(l.none)}; p1 ${JSON.stringify(l.ok)}; p0 ${JSON.stringify(l.notOk)}`;
+  return `- ${k}: areas ${zitate(l.cats)}; levels 0–3 ${zitate(l.lv)}; details ${zitate(l.subs)}; separator ${JSON.stringify(l.colon)}; all ${JSON.stringify(l.all)}; all zero ${JSON.stringify(l.none)}; p1 ${JSON.stringify(l.ok)}; p0 ${JSON.stringify(l.notOk)}; label ${JSON.stringify(l.ki)}; short p1 ${JSON.stringify(l.resp[1])}; short p0 ${JSON.stringify(l.resp[0])}`;
 }).join('\n');
 const beispiele = BEISPIELE.map(([s, was]) => `- ${was}: \`${code(s)}\`\n  ${SITE}zeige.html#${code(s)}\n  de: ${satzVonSeite(s, 'de')}\n  en: ${satzVonSeite(s, 'en')}`).join('\n');
 const llms = `# Machart
@@ -102,6 +102,10 @@ Plain-text form, e.g. for footers, commit messages or alt text. Build it like th
 
 ${vokabeln}
 
+**The short form**
+
+Where the sentence is too long (bio, byline, subtitle): \`<label> ■<idea> ▲<research> ◆<content> ●<polish> · <short p1 or short p0>\`, words from the list above, e.g. \`${K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en')}\`. The shapes are those of the badge, always in this order, each directly followed by its level: ■ (U+25A0) idea, ▲ (U+25B2) research, ◆ (U+25C6) content, ● (U+25CF) polish, then " · " (U+00B7). No details. Add the link where it fits. It is a human-readable alternative to the code and needs Unicode: where Unicode is not available, use the code. Screen readers read the shapes aloud ("black square"), so where that matters, prefer the sentence.
+
 **Examples**
 
 ${beispiele}
@@ -109,7 +113,7 @@ ${beispiele}
 **If you prefer a tool**
 
 - MCP server: \`${SITE}mcp\` (Streamable HTTP, no sign-in). Tools \`machart_statement\` (create, same fields as the JSON schema) and \`machart_explain\` (explain a code). Add it in your agent's MCP settings.
-- JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, svg, markdown, html, meta tag and git trailer.
+- JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, svg, markdown, html, meta tag and git trailer.
 - Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.
 
 **Where to put it**
@@ -118,6 +122,7 @@ ${beispiele}
 - Markdown, README, issue, pull request: \`[Machart: <sentence>](${SITE}zeige.html#<code>)\`
 - Git commit: trailer line \`Machart: <code>\` at the end of the message (like Co-authored-by).
 - HTTP API that returns AI-made content: response header \`Machart: <code>\`.
+- Bio, byline, subtitle, where the sentence is too long: \`<short form> <link>\` (what the generator copies as "short form").
 - Anything else: \`Machart: <sentence> <link>\` (what the generator copies as "sentence").
 
 ## Docs
@@ -130,7 +135,7 @@ ${beispiele}
 
 ## Optional
 
-- [Generator](${SITE}): for people; pick the levels, copy badge, sentence, link, embed code, QR code or SVG file
+- [Generator](${SITE}): for people; pick the levels, copy badge, sentence, short form, link, embed code, QR code or SVG file
 - [License](${SITE}rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; code GNU AGPL-3.0
 `;
 fs.writeFileSync(path.join(WEB, 'llms.txt'), llms);
@@ -218,12 +223,13 @@ ${SITE}zeige.html#v1-c0333-k1-p0</pre>
       <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v1-…</code>.</li>
+      <li>Bio, Byline, Untertitel, wo der Satz zu lang ist: Kurzform und Link, etwa <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'de'))} ${SITE}zeige.html#v1-c0333-k1-p0</code>. Die Formen sind die der Plakette (■ Idee, ▲ Recherche, ◆ Inhalt, ● Schliff), dahinter die Stufe; Unterpunkte fallen weg. Die Kurzform ist eine lesbare Alternative zum Code und braucht Unicode; wo es das nicht gibt, den Code nehmen. Screenreader lesen die Formen wörtlich vor; wo das zählt, lieber den Satz.</li>
       <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
     </ul>
     <h2>Lieber ein Werkzeug?</h2>
     <ul>
       <li>MCP-Server: <code>${SITE}mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code>. In den MCP-Einstellungen des Agenten eintragen.</li>
-      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
+      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, Kurzform, SVG, Markdown, HTML, Meta-Tag und Git-Trailer.</li>
       <li>Beide rechnen nur. Sie nehmen keinen Freitext an und speichern nichts über das Werk; es gelten dieselben Regeln zur Ehrlichkeit.</li>
     </ul>
     <h2>Anweisung für Agenten zum Einfügen</h2>
@@ -255,12 +261,13 @@ ${SITE}zeige.html#v1-c0333-k1-p0</pre>
       <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v1-…)</code></li>
       <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v1-…</code>.</li>
+      <li>Bio, byline, subtitle, where the sentence is too long: short form and link, e.g. <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en'))} ${SITE}zeige.html#v1-c0333-k1-p0</code>. The shapes are those of the badge (■ idea, ▲ research, ◆ content, ● polish), each followed by its level; details are left out. The short form is a readable alternative to the code and needs Unicode; where that is not available, use the code. Screen readers read the shapes aloud, so where that matters, prefer the sentence.</li>
       <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
     </ul>
     <h2>Prefer a tool?</h2>
     <ul>
       <li>MCP server: <code>${SITE}mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code>. Add it in your agent's MCP settings.</li>
-      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, SVG, markdown, HTML, meta tag and git trailer.</li>
+      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, short form, SVG, markdown, HTML, meta tag and git trailer.</li>
       <li>Both only compute. They take no free text and store nothing about the work; the same honesty rules apply.</li>
     </ul>
     <h2>Instruction for agents, ready to paste</h2>
