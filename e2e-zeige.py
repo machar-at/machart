@@ -261,11 +261,27 @@ def lauf(p):
     pg.set_input_files('#bild', files=[{'name':'comfy.png','mimeType':'image/png','buffer':gross}]); pg.wait_for_timeout(900)
     ok('PNG mit 200-KB-Textblock: Angabe aus dem XMP gelesen', pg.evaluate("()=>location.hash")=='#'+code0, pg.evaluate("()=>location.hash"))
     pg=page('index.html'); pg.locator('label:has(#p0)').click()
-    with pg.expect_download() as d:
+    gezaehlt=[]; pg.route('**/zaehle', lambda r: (gezaehlt.append(json.loads(r.request.post_data)), r.fulfill(status=204)))
+    with pg.expect_download() as d, pg.expect_request('**/zaehle'):
         pg.set_input_files('#bildRein', files=[{'name':'foto.jpg','mimeType':'image/jpeg','buffer':vorher['jpg']}])
     ok('Generator: Feld lädt das Bild mit Angabe herunter (foto-machart.jpg)', d.value.suggested_filename=='foto-machart.jpg' and not pg.errs, (d.value.suggested_filename, pg.errs))
+    pg.wait_for_timeout(300)   # nur für „genau einmal“; die Zählung selbst ist oben schon abgewartet
+    ok('Generator: Schreiben ins Bild zählt einmal als out=bild (Vikunja 1402)', [z.get('out') for z in gezaehlt]==['bild'], gezaehlt)
+    gezaehlt.clear()
+    # erst den Fehlerhinweis abwarten: so ist sicher, dass der catch-Zweig lief und nicht nur nichts passierte
+    pg.set_input_files('#bildRein', files=[{'name':'kaputt.jpg','mimeType':'image/jpeg','buffer':kaputt}])
+    pg.wait_for_function("()=>document.getElementById('toast').textContent.includes('Metadaten dieses Bildes')", timeout=3000)
+    pg.wait_for_timeout(300)
+    ok('Generator: gescheitertes Schreiben zählt nicht', not gezaehlt, gezaehlt)
     res.append('statistik.html (lokal ohne Dienst, nur Skriptfehler)'); pg=page('statistik.html')
     ok('keine Skriptfehler', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
+    # Zahlen wie vom Dienst (server.stats), damit „Verwendet als“ gezeichnet wird
+    stats={'n':40,'c':[[10,10,10,10]]*4,'k':[1,2,3,4,5],'p':[6,34],'lang':{'de':40},'kombi':[],
+           'out':{'satz':20,'kurz':1,'link':6,'plakette':9,'qr':3,'bild':7,'mcp':2}}
+    ctx=b.new_context(locale='de-DE'); ctx.route('**/stats.json', lambda r: r.fulfill(json=stats)); pg=ctx.new_page(); pg.goto(BASE+'statistik.html')
+    pg.wait_for_selector('#bars .bar')
+    balken=pg.evaluate("()=>Object.fromEntries([...document.querySelectorAll('#bars .bar')].map(e=>[e.querySelector('span').textContent.trim(), e.querySelector('em').textContent]))")
+    ok('Balken „Im Bild (XMP)“ zeigt out.bild', balken.get('Im Bild (XMP)')=='7' and balken.get('QR')=='3', balken)
     b.close()
 # Auch bei einem Absturz eine Ergebnisdatei schreiben: sonst läse man die alte für die neue
 try:

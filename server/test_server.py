@@ -32,6 +32,13 @@ class Validierung(unittest.TestCase):
     def test_gueltig(self):
         self.assertTrue(server.valid(GUT))
 
+    def test_ausgaben(self):
+        # bild: Angabe ins eigene Bild geschrieben (Vikunja 1402); mcp zählt nur server.mcp(), nie /zaehle
+        for out in ["satz", "kurz", "link", "plakette", "qr", "bild"]:
+            with self.subTest(out=out):
+                self.assertTrue(server.valid({**GUT, "out": out}))
+        self.assertFalse(server.valid({**GUT, "out": "mcp"}))
+
     def test_ungueltig(self):
         for aenderung in [{"v": 2}, {"c": [1, 0, 0]}, {"c": [1, 0, 0, 4]}, {"c": [1, 0, 0, True]},
                           {"k": 32}, {"k": -1}, {"p": 2}, {"p": None}, {"lang": "xx"}, {"out": "x"}]:

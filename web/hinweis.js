@@ -176,7 +176,7 @@ $('bildRein').addEventListener('change', async e => {
   try {
     const neu = await angabeInBild(await datei.arrayBuffer(), encode(st), link(), typ);
     herunterladen(neu, datei.name.replace(/(\.[a-z0-9]+)?$/i, '-machart$1'));
-    toast(typ ? L().imgWritten : L().imgWrittenCode);
+    toast(typ ? L().imgWritten : L().imgWrittenCode); count('bild');
   } catch (x) { console.warn('Bild schreiben:', x); toast(x.art === 'xmp' ? L().imgWriteXmp : L().imgWriteFail); }
 });
 // ohne Wahl bei „spricht für mich“ den Dateidialog gar nicht erst öffnen (sonst müsste man die Datei nochmal wählen)

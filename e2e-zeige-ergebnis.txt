@@ -100,5 +100,8 @@ OK    kaputtes XMP: kein stilles Überschreiben, Fehler art=xmp
 OK    Erklärungsseite liest die Angabe aus dem Bild
 OK    PNG mit 200-KB-Textblock: Angabe aus dem XMP gelesen
 OK    Generator: Feld lädt das Bild mit Angabe herunter (foto-machart.jpg)
+OK    Generator: Schreiben ins Bild zählt einmal als out=bild (Vikunja 1402)
+OK    Generator: gescheitertes Schreiben zählt nicht
 statistik.html (lokal ohne Dienst, nur Skriptfehler)
 OK    keine Skriptfehler
+OK    Balken „Im Bild (XMP)“ zeigt out.bild
