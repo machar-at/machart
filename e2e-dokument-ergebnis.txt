@@ -122,6 +122,46 @@ OK    LibreOffice öffnet die Datei, Text bleibt
 OK    LibreOffice sieht die Eigenschaft Machart
 OK    vorhandene Eigenschaft bleibt
 OK    zweimal geschrieben: Machart genau einmal
+MP3 v2.3 mit Cover
+OK    vorher keine Angabe
+OK    Art mp3, Typ audio/mpeg
+OK    Tondaten Byte für Byte gleich
+OK    ffprobe liest Machart
+OK    Titel bleibt
+OK    Cover bleibt
+OK    exiftool liest Machart
+OK    ffmpeg dekodiert ohne Fehler
+OK    lesen() findet den Link
+OK    zweimal geschrieben: Machart genau einmal, Tag nicht größer
+MP3 v2.4
+OK    vorher keine Angabe
+OK    Art mp3, Typ audio/mpeg
+OK    Tondaten Byte für Byte gleich
+OK    ffprobe liest Machart
+OK    Titel bleibt
+OK    exiftool liest Machart
+OK    ffmpeg dekodiert ohne Fehler
+OK    lesen() findet den Link
+OK    zweimal geschrieben: Machart genau einmal, Tag nicht größer
+MP3 ohne Tag
+OK    vorher keine Angabe
+OK    Art mp3, Typ audio/mpeg
+OK    Tondaten Byte für Byte gleich
+OK    ffprobe liest Machart
+OK    exiftool liest Machart
+OK    ffmpeg dekodiert ohne Fehler
+OK    lesen() findet den Link
+OK    zweimal geschrieben: Machart genau einmal, Tag nicht größer
+MP3 ablehnen
+OK    ID3v2.2: abgelehnt (format)
+OK    ID3 mit Unsynchronisation: abgelehnt (format)
+OK    ID3-Tag vor FLAC statt MP3: abgelehnt (format)
+OK    ID3-Tag länger als die Datei: abgelehnt (format)
+OK    hinter der Auffüllung kein Null-Byte: abgelehnt (format)
+MP3 Sonderfälle
+OK    v2.4 mit einfachen Frame-Größen (iTunes): alle Frames bleiben unverändert, Angabe dazu
+OK    vorhandenes Machart-Feld in UTF-16 BE wird gelesen
+OK    … und ersetzt: nur noch die neue Angabe
 ODT ganz ohne meta.xml
 OK    geschrieben, Manifest nennt meta.xml, LibreOffice sieht Machart
 Generator und Erklärungsseite
@@ -130,6 +170,8 @@ OK    Hinweis: Datei gespeichert
 OK    dokument.js nicht ladbar: Hinweis zur Verbindung, nicht zum Format
 OK    Erklärungsseite: dokument.js noch nicht geladen
 OK    Erklärungsseite liest die Angabe aus dem ODT
+OK    Erklärungsseite liest die Angabe aus dem MP3
+OK    MP3 ohne Tag: „keine lesbare Angabe“, dokument.js nicht nötig
 OK    Dokument ohne Angabe: Hinweis „keine lesbare Angabe“
 OOXML-Sonderfälle
 OK    custom.xml ohne Verweis: Eigenschaften bleiben, ein Verweis, ein Override

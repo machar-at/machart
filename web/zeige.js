@@ -53,19 +53,22 @@ function draw(scroll){
 const {pngText, bildDaten, pixelLesen, xmpLesen, dokument} = MACHART_BILD;
 const CODE_IM = /v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]/i;
 async function bildLesen(datei){
-  if (datei.size > 50e6) return null;   // Fotos mit Angabe im XMP sind oft groß; gelesen wird nur lokal
-  const puffer = await datei.arrayBuffer(), kopf = new Uint8Array(puffer, 0, Math.min(2, puffer.byteLength));
-  if (kopf[0] === 0x50 && kopf[1] === 0x4b){   // ZIP: Office oder OpenDocument
-    const wert = await (await dokument()).lesen(puffer), code = wert && CODE_IM.exec(wert), st = code && decode(code[0].toLowerCase());
+  // Dokumente (ZIP, bis 50 MB) und MP3 mit ID3-Tag (jede Größe: gelesen wird nur das Tag): dokument.js
+  const k = new Uint8Array(await datei.slice(0, 3).arrayBuffer());
+  if (k[0] === 0xff && (k[1] & 0xe6) === 0xe2) return null;   // MP3 ohne Tag: keine Angabe möglich
+  if ((k[0] === 0x50 && k[1] === 0x4b && datei.size <= 50e6) || (k[0] === 0x49 && k[1] === 0x44 && k[2] === 0x33)){
+    const wert = await (await dokument()).lesen(datei), code = wert && CODE_IM.exec(wert), st = code && decode(code[0].toLowerCase());
     return st ? encode(st) : null;
   }
+  if (datei.size > 50e6) return null;   // Fotos mit Angabe im XMP sind oft groß; gelesen wird nur lokal
+  const puffer = await datei.arrayBuffer();
   // eigenes Bild mit der Angabe im XMP (Generator: „in ein eigenes Bild schreiben“), JPEG oder PNG; zuerst,
   // denn große Fotos und KI-PNGs mit riesigen Textblöcken kommen nur hier weiter
   const xmp = await xmpLesen(puffer).catch(() => null), imXmp = xmp && CODE_IM.exec(xmp);
   const ausXmp = imXmp && decode(imXmp[0].toLowerCase());
   if (ausXmp) return encode(ausXmp);
   // Plakette (PNG-Text, Pixel) und SVG: kleine Dateien; ein großes Bild voll zu dekodieren kostete zu viel Speicher
-  if (datei.size > 2e6 || (kopf[0] === 0xff && kopf[1] === 0xd8)) return null;
+  if (datei.size > 2e6 || (k[0] === 0xff && k[1] === 0xd8)) return null;
   const bloecke = pngText(puffer);   // null: keine PNG-Datei
   let r = null;
   if (bloecke){

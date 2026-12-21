@@ -1,6 +1,7 @@
-// Angabe in Dokumente schreiben und daraus lesen (Vikunja 1393): Word, PowerPoint, Excel (Office Open XML) und
-// OpenDocument. Wird erst geladen, wenn jemand eine solche Datei wählt (bild.js: dokument()). Alles im Browser.
-// Feld: benutzerdefinierte Eigenschaft „Machart“ mit dem Link (trägt den Code und erklärt sich selbst).
+// Angabe in Dokumente und Ton schreiben und daraus lesen (Vikunja 1393): Word, PowerPoint, Excel (Office Open XML),
+// OpenDocument und MP3. Wird erst geladen, wenn jemand eine solche Datei wählt (bild.js: dokument()). Alles im Browser.
+// Feld: benutzerdefinierte Eigenschaft „Machart“ (MP3: ID3-Frame TXXX „Machart“) mit dem Link (trägt den Code
+// und erklärt sich selbst).
 (() => {
 const {crc32, fehler} = MACHART_BILD;   // web/bild.js
 const utf8 = t => new TextEncoder().encode(t), text = b => new TextDecoder().decode(b);
@@ -197,9 +198,79 @@ async function odfLesen(zip){
   return u ? u.textContent.trim() : null;
 }
 
+// ---- MP3: ID3v2-Tag, Frame TXXX mit der Beschreibung „Machart“ ----
+// Ein vorhandenes Tag (v2.3, v2.4) bleibt mit allen Frames, nur ein alter Machart-Frame fällt weg (der erweiterte
+// Kopf und die Fußzeile auch: beide freiwillig). Ohne Tag kommt ein v2.3-Tag davor (das lesen auch ältere Programme).
+// Die Tondaten bleiben Byte für Byte. Nicht: v2.2 und Unsynchronisation über das ganze Tag (selten, alte Programme).
+const syncsafe = (b, i) => (b[i] & 127) << 21 | (b[i + 1] & 127) << 14 | (b[i + 2] & 127) << 7 | (b[i + 3] & 127);
+const syncsafeBytes = n => [n >> 21 & 127, n >> 14 & 127, n >> 7 & 127, n & 127];
+// MPEG-Frame Layer III ab i, davor höchstens Nullen (manche Programme füllen hinter dem Tag auf)
+function tonAb(b, i){
+  while (i < b.length && b[i] === 0) i++;
+  return b[i] === 0xff && (b[i + 1] & 0xe6) === 0xe2;
+}
+// {version, flags, groesse, ende} oder null: groesse ohne Kopf und Fußzeile, ende = erstes Byte hinter dem Tag
+function id3Kopf(b){
+  if (b[0] !== 0x49 || b[1] !== 0x44 || b[2] !== 0x33) return null;
+  const groesse = syncsafe(b, 6);
+  return {version: b[3], flags: b[5], groesse, ende: 10 + groesse + (b[5] & 0x10 ? 10 : 0)};
+}
+function id3Frames(b, kopf){
+  if (kopf.version !== 3 && kopf.version !== 4) throw fehler('ID3v2.' + kopf.version, 'format');
+  if (kopf.flags & 0x80) throw fehler('ID3 mit Unsynchronisation', 'format');
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), ende = 10 + kopf.groesse;
+  if (ende > b.length) throw fehler('ID3-Tag länger als die Datei', 'format');
+  const start = 10 + (kopf.flags & 0x40 ? (kopf.version === 4 ? syncsafe(b, 10) : 4 + v.getUint32(10)) : 0);
+  // Frames ablaufen; null, wenn es nicht aufgeht (falsche ID, zu lang, hinter der ersten Null nicht nur Auffüllung)
+  const ablaufen = groesse => {
+    const frames = [];
+    let p = start;
+    while (p + 10 <= ende && b[p] !== 0){
+      const id = text(b.subarray(p, p + 4)), n = groesse(p + 4);
+      if (!/^[A-Z0-9]{4}$/.test(id) || p + 10 + n > ende) return null;
+      frames.push({id, flags: v.getUint16(p + 8), daten: b.subarray(p + 10, p + 10 + n), roh: b.subarray(p, p + 10 + n)});
+      p += 10 + n;
+    }
+    return b.subarray(p, ende).every(x => x === 0) ? frames : null;
+  };
+  // v2.4: Frame-Größen syncsafe; manche Programme (iTunes) schreiben sie dort trotzdem als einfache Zahl
+  const frames = (kopf.version === 4 && ablaufen(i => syncsafe(b, i))) || ablaufen(i => v.getUint32(i));
+  if (!frames) throw fehler('ID3-Frames nicht lesbar', 'format');
+  return frames;
+}
+// TXXX: Kodierung (0 ISO-8859-1, 1 UTF-16 mit BOM, 2 UTF-16BE, 3 UTF-8), Beschreibung, Null(en), Wert
+function txxx(f){
+  const k = f.daten[0], d = f.daten.subarray(1), breit = k === 1 || k === 2;
+  let i = 0;
+  while (i < d.length && (d[i] || (breit && d[i + 1]))) i += breit ? 2 : 1;
+  // UTF-16 mit BOM: auch big-endian möglich
+  const dekoder = new TextDecoder(k === 1 && d[0] === 0xfe && d[1] === 0xff ? 'utf-16be' : ['latin1', 'utf-16le', 'utf-16be', 'utf-8'][k] || 'latin1');
+  return {beschreibung: dekoder.decode(d.subarray(0, i)), wert: dekoder.decode(d.subarray(i + (breit ? 2 : 1))).replace(/\0+$/, '')};
+}
+// gepackte oder verschlüsselte Frames (Formatflags im unteren Byte) sind nie unsere
+const istMachartTxxx = f => f.id === 'TXXX' && !(f.flags & 0xff) && txxx(f).beschreibung.toLowerCase() === NAME.toLowerCase();
+function mp3Schreiben(b, link){
+  const kopf = id3Kopf(b), frames = kopf ? id3Frames(b, kopf) : [], version = kopf ? kopf.version : 3, ton = kopf ? kopf.ende : 0;
+  if (!tonAb(b, ton)) throw fehler('keine MP3-Tondaten', 'format');
+  const inhalt = utf8('\0' + NAME + '\0' + link);   // Kodierung 0: Name und Link sind ASCII
+  const frame = new Uint8Array(10 + inhalt.length);
+  frame.set(utf8('TXXX')); frame.set(inhalt, 10);
+  if (version === 4) frame.set(syncsafeBytes(inhalt.length), 4); else new DataView(frame.buffer).setUint32(4, inhalt.length);
+  const behalten = frames.filter(f => !istMachartTxxx(f)).map(f => f.roh);
+  // reicht die alte Auffüllung, bleibt das Tag so groß wie vorher (der Ton dann an derselben Stelle, außer es gab eine Fußzeile)
+  const laenge = behalten.reduce((s, r) => s + r.length, 0) + frame.length, groesse = Math.max(laenge, kopf ? kopf.groesse : 0);
+  const tagKopf = new Uint8Array([0x49, 0x44, 0x33, version, 0, 0, ...syncsafeBytes(groesse)]);
+  return new Blob([tagKopf, ...behalten, frame, new Uint8Array(groesse - laenge), b.subarray(ton)], {type: 'audio/mpeg'});
+}
+function mp3Lesen(b){
+  const kopf = id3Kopf(b), f = kopf && id3Frames(b, kopf).find(istMachartTxxx);
+  return f ? txxx(f).wert.trim() : null;
+}
+
 // ---- Weiche ----
 // Welche Datei ist das? {art, zip, mime} oder null. Office-Verschlüsselung steckt in einer OLE-Datei, kein ZIP.
 async function erkennen(b){
+  if (id3Kopf(b) || tonAb(b, 0)) return {art: 'mp3', mp3: true};
   if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) throw fehler('OLE: verschlüsselt oder altes Office-Format', 'verschluesselt');
   if (b[0] !== 0x50 || b[1] !== 0x4b) return null;
   const zip = zipLesen(b);
@@ -212,15 +283,19 @@ async function erkennen(b){
 }
 // Angabe hineinschreiben: {blob, art}; Fehler mit art 'format', 'signiert' oder 'verschluesselt'
 async function schreiben(puffer, link){
-  const d = await erkennen(new Uint8Array(puffer));
+  const b = new Uint8Array(puffer), d = await erkennen(b);
   if (!d) throw fehler('unbekanntes Format', 'format');
+  if (d.mp3) return {art: 'mp3', blob: mp3Schreiben(b, link)};
   const neu = await (d.odf ? odfNeu(d.zip, link) : ooxmlNeu(d.zip, link));
   return {art: d.art, blob: await zipSchreiben(d.zip, neu, d.mime)};
 }
-// Angabe lesen: der Wert des Felds (Link) oder null
-async function lesen(puffer){
-  const d = await erkennen(new Uint8Array(puffer));
-  return d ? (d.odf ? odfLesen(d.zip) : ooxmlLesen(d.zip)) : null;
+// Angabe lesen aus einer Datei (Blob): der Wert des Felds (Link) oder null. MP3: nur das Tag am Anfang (Podcasts sind groß)
+async function lesen(datei){
+  const kopf = new Uint8Array(await datei.slice(0, 10).arrayBuffer()), id3 = id3Kopf(kopf);
+  if (id3) return mp3Lesen(new Uint8Array(await datei.slice(0, id3.ende).arrayBuffer()));
+  if (tonAb(kopf, 0)) return null;   // MP3 ohne Tag: nichts zu lesen, und nicht die ganze Datei laden
+  const d = await erkennen(new Uint8Array(await datei.arrayBuffer()));
+  return d && !d.mp3 ? (d.odf ? odfLesen(d.zip) : ooxmlLesen(d.zip)) : null;
 }
 
 window.MACHART_DOK = {schreiben, lesen};

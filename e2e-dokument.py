@@ -2,7 +2,9 @@
 # Testdateien baut LibreOffice (mit und ohne vorhandene eigene Eigenschaft); geprüft wird mit fremden Werkzeugen:
 # Python zipfile (CRC) und LibreOffice (öffnet die Datei, sieht die Eigenschaft Machart, Text und andere Eigenschaften bleiben).
 # Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-dokument.py e2e-dokument-ergebnis.txt
-# Braucht python-playwright, /usr/bin/chromium, soffice.
+# MP3 (ID3-Frame TXXX „Machart“): Testdateien aus ffmpeg (ID3v2.3 mit Cover, v2.4, ohne Tag); geprüft mit ffprobe,
+# exiftool und ffmpeg (dekodiert ohne Fehler); die Tondaten bleiben Byte für Byte.
+# Braucht python-playwright, /usr/bin/chromium, soffice, ffmpeg, ffprobe, exiftool.
 import base64
 import io
 import json
@@ -51,6 +53,23 @@ def neu_zip(paare):   # dict oder Liste von Paaren (dann auch doppelte Namen)
 def eintraege(daten): z = zipfile.ZipFile(io.BytesIO(daten)); return {n: z.read(n) for n in z.namelist()}
 def inhalt(r): return eintraege(r['daten']) if 'daten' in r else {}
 def sieht_machart(lo): return f'meta:name="Machart">{LINK}<' in lo.replace('&amp;', '&')
+# MP3-Testdateien: eine Sekunde Sinuston
+cover = os.path.join(tmp, 'cover.png')
+subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=s=96x96', '-frames:v', '1', cover], check=True)   # einige KB: Frame-Größe über 127
+MP3 = {}
+for name, args in [('v2.3 mit Cover', ['-i', cover, '-map', '0', '-map', '1', '-c:v', 'copy', '-id3v2_version', '3', '-metadata', 'title=Titel', '-metadata', 'artist=Wer']),
+                   ('v2.4', ['-id3v2_version', '4', '-metadata', 'title=Titel']),
+                   ('ohne Tag', ['-id3v2_version', '0', '-write_id3v1', '0'])]:
+    pfad = os.path.join(tmp, name.replace(' ', '_') + '.mp3')
+    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=d=1', *args, '-c:a', 'libmp3lame', pfad], check=True)
+    MP3[name] = open(pfad, 'rb').read()
+def id3_ende(b):   # erstes Byte hinter dem ID3v2-Tag
+    if b[:3] != b'ID3': return 0
+    return 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127)) + (10 if b[5] & 0x10 else 0)
+def ffprobe_tags(pfad):
+    j = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format_tags', '-of', 'json', pfad], capture_output=True, text=True).stdout or '{}')
+    return j.get('format', {}).get('tags', {})
+
 FLACH = {'docx': 'fodt', 'odt': 'fodt', 'xlsx': 'fods', 'ods': 'fods', 'pptx': 'fodp', 'odp': 'fodp'}
 def libreoffice(pfad, endung):   # LibreOffice liest die Datei und schreibt sie als flaches XML: das, was es darin sieht
     aus = os.path.join(tmp, 'aus'); os.makedirs(aus, exist_ok=True)
@@ -84,7 +103,7 @@ try:
         def abgelehnt(name, daten, art): r = schreiben(daten); ok(f'{name}: abgelehnt ({art})', r.get('fehler') == art, r)
         def lesen(daten):
             return pg.evaluate("""async b64 => { const roh = Uint8Array.from(atob(b64), z => z.charCodeAt(0));
-                try { return await MACHART_DOK.lesen(roh.buffer); } catch (e) { return 'Fehler: ' + e.message; } }""",
+                try { return await MACHART_DOK.lesen(new Blob([roh])); } catch (e) { return 'Fehler: ' + e.message; } }""",
                                base64.b64encode(daten).decode())
 
         for (endung, mit), daten in sorted(dateien.items()):
@@ -113,6 +132,50 @@ try:
             roh = b''.join(z2.read(n) for n in z2.namelist() if n in ('docProps/custom.xml', 'meta.xml'))
             ok('zweimal geschrieben: Machart genau einmal', roh.count(b'Machart') == 1 and lesen(zwei['daten']) == LINK, roh.count(b'Machart'))
 
+        for name, daten in MP3.items():
+            res.append(f'MP3 {name}')
+            ok('vorher keine Angabe', lesen(daten) is None)
+            r = schreiben(daten)
+            if 'fehler' in r: ok('geschrieben', False, r['fehler']); continue
+            ok('Art mp3, Typ audio/mpeg', (r['art'], r['typ']) == ('mp3', 'audio/mpeg'), (r['art'], r['typ']))
+            pfad = os.path.join(tmp, 'neu.mp3'); open(pfad, 'wb').write(r['daten'])
+            ok('Tondaten Byte für Byte gleich', r['daten'][id3_ende(r['daten']):] == daten[id3_ende(daten):])
+            t = ffprobe_tags(pfad)
+            ok('ffprobe liest Machart', t.get('Machart') == LINK, t)
+            if name != 'ohne Tag': ok('Titel bleibt', t.get('title') == 'Titel', t)
+            if 'Cover' in name:
+                bilder = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=codec_name', '-of', 'csv=p=0', pfad], capture_output=True, text=True).stdout.split()
+                ok('Cover bleibt', bilder == ['png'], bilder)
+            ex = subprocess.run(['exiftool', '-s', '-s', '-s', '-Machart', pfad], capture_output=True, text=True).stdout.strip()
+            ok('exiftool liest Machart', ex == LINK, ex)
+            dek = subprocess.run(['ffmpeg', '-v', 'error', '-i', pfad, '-f', 'null', '-'], capture_output=True, text=True)
+            ok('ffmpeg dekodiert ohne Fehler', dek.returncode == 0 and not dek.stderr.strip(), dek.stderr[:200])
+            ok('lesen() findet den Link', lesen(r['daten']) == LINK, lesen(r['daten']))
+            zwei = schreiben(r['daten'])['daten']
+            ok('zweimal geschrieben: Machart genau einmal, Tag nicht größer', zwei[:id3_ende(zwei)].count(b'Machart') == 1 and id3_ende(zwei) == id3_ende(r['daten']), zwei[:id3_ende(zwei)].count(b'Machart'))
+        res.append('MP3 ablehnen')
+        abgelehnt('ID3v2.2', b'ID3\x02\x00\x00\x00\x00\x00\x00' + MP3['ohne Tag'], 'format')
+        unsync = bytearray(MP3['v2.4']); unsync[5] |= 0x80
+        abgelehnt('ID3 mit Unsynchronisation', bytes(unsync), 'format')
+        abgelehnt('ID3-Tag vor FLAC statt MP3', MP3['v2.4'][:id3_ende(MP3['v2.4'])] + b'fLaC' + bytes(100), 'format')
+        abgelehnt('ID3-Tag länger als die Datei', MP3['v2.4'][:20], 'format')
+        t3 = MP3['v2.3 mit Cover']; e3 = id3_ende(t3)
+        frames3 = t3[10:e3].rstrip(b'\0')
+        abgelehnt('hinter der Auffüllung kein Null-Byte', t3[:10] + frames3 + b'\0\0\x07' + bytes(e3 - 10 - len(frames3) - 3) + t3[e3:], 'format')
+        res.append('MP3 Sonderfälle')
+        itunes = bytearray(t3); itunes[3] = 4   # v2.4 mit einfachen Frame-Größen wie iTunes
+        r = schreiben(bytes(itunes)); neu = r.get('daten', b'')
+        ok('v2.4 mit einfachen Frame-Größen (iTunes): alle Frames bleiben unverändert, Angabe dazu', 'daten' in r and frames3 in neu[:id3_ende(neu)]
+           and lesen(neu) == LINK, r.get('fehler'))
+        def txxx_be(beschr, wert):   # TXXX in UTF-16 mit Big-Endian-BOM
+            inh = b'\x01' + b'\xfe\xff' + beschr.encode('utf-16-be') + b'\0\0' + b'\xfe\xff' + wert.encode('utf-16-be')
+            return b'TXXX' + len(inh).to_bytes(4, 'big') + b'\0\0' + inh
+        f = txxx_be('Machart', 'https://machar.at/zeige.html#v1-a0000-d0-m1'); n = len(f)
+        alt = b'ID3\x03\0\0' + bytes([n >> 21 & 127, n >> 14 & 127, n >> 7 & 127, n & 127]) + f + MP3['ohne Tag']
+        ok('vorhandenes Machart-Feld in UTF-16 BE wird gelesen', lesen(alt) == 'https://machar.at/zeige.html#v1-a0000-d0-m1', lesen(alt))
+        neu = schreiben(alt)['daten']
+        ok('… und ersetzt: nur noch die neue Angabe', lesen(neu) == LINK and neu[:id3_ende(neu)].count(b'Machart') == 1, lesen(neu))
+
         res.append('ODT ganz ohne meta.xml')
         odt = zipfile.ZipFile(io.BytesIO(dateien[('odt', False)]))
         buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w')
@@ -137,15 +200,25 @@ try:
         neu = open(d.value.path(), 'rb').read()
         ok('Feld lädt bericht-machart.docx herunter, zählt out=datei, art=docx', d.value.suggested_filename == 'bericht-machart.docx'
            and [(z.get('out'), z.get('art')) for z in gezaehlt] == [('datei', 'docx')] and not errs2, (d.value.suggested_filename, gezaehlt, errs2))
+        pg2.wait_for_function("() => document.getElementById('toast').textContent.includes('Angabe eingetragen')", timeout=3000)   # Hinweis kommt im nächsten Frame
         ok('Hinweis: Datei gespeichert', 'Angabe eingetragen' in pg2.inner_text('#toast'), pg2.inner_text('#toast'))
         pg4 = ctx.new_page(); pg4.route('**/dokument*.js', lambda r: r.abort()); pg4.goto(BASE + 'index.html'); pg4.wait_for_timeout(400)
         pg4.locator('label:has(#p0)').click()
         pg4.set_input_files('#dateiRein', files=[{'name': 'b.docx', 'mimeType': 'application/octet-stream', 'buffer': dateien[('docx', False)]}]); pg4.wait_for_timeout(800)
+        pg4.wait_for_function("() => document.getElementById('toast').textContent.includes('nicht laden')", timeout=3000)
         ok('dokument.js nicht ladbar: Hinweis zur Verbindung, nicht zum Format', 'nicht laden' in pg4.inner_text('#toast'), pg4.inner_text('#toast'))
         pg3 = ctx.new_page(); pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
         ok('Erklärungsseite: dokument.js noch nicht geladen', pg3.evaluate('() => !window.MACHART_DOK'))
         pg3.set_input_files('#bild', files=[{'name': 'x.odt', 'mimeType': 'application/octet-stream', 'buffer': r['daten']}]); pg3.wait_for_timeout(900)
         ok('Erklärungsseite liest die Angabe aus dem ODT', pg3.evaluate('() => location.hash') == '#' + CODE, pg3.evaluate('() => location.hash'))
+        pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
+        mp3 = schreiben(MP3['v2.3 mit Cover'])['daten']
+        pg3.set_input_files('#bild', files=[{'name': 'folge.mp3', 'mimeType': 'audio/mpeg', 'buffer': mp3}]); pg3.wait_for_timeout(900)
+        ok('Erklärungsseite liest die Angabe aus dem MP3', pg3.evaluate('() => location.hash') == '#' + CODE, pg3.evaluate('() => location.hash'))
+        pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
+        pg3.set_input_files('#bild', files=[{'name': 'roh.mp3', 'mimeType': 'audio/mpeg', 'buffer': MP3['ohne Tag']}]); pg3.wait_for_timeout(600)
+        ok('MP3 ohne Tag: „keine lesbare Angabe“, dokument.js nicht nötig', 'keine lesbare Machart-Angabe' in pg3.inner_text('#bildNein') and pg3.evaluate('() => !window.MACHART_DOK'), pg3.inner_text('#bildNein'))
+
         pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
         pg3.set_input_files('#bild', files=[{'name': 'x.docx', 'mimeType': 'application/octet-stream', 'buffer': dateien[('docx', False)]}]); pg3.wait_for_timeout(900)
         ok('Dokument ohne Angabe: Hinweis „keine lesbare Angabe“', 'keine lesbare Machart-Angabe' in pg3.inner_text('#bildNein'), pg3.inner_text('#bildNein'))

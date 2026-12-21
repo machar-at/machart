@@ -167,7 +167,8 @@ $('cpPng').addEventListener('click', async ()=>{
   catch(e){ console.warn('PNG:', e); toast(L().pngMissing); }
 });
 // Angabe in eine eigene Datei schreiben, nur im Browser. Bild (JPEG, PNG): XMP mit Code und, wenn KI an den Pixeln
-// war, dem IPTC-Quelltyp (bild.js). Dokumente: Eigenschaft „Machart“ mit dem Link (dokument.js, erst jetzt geladen).
+// war, dem IPTC-Quelltyp (bild.js). Dokumente: Eigenschaft „Machart“ mit dem Link, MP3: ID3-Frame TXXX „Machart“
+// (dokument.js, erst jetzt geladen).
 // Name: wie das Original, mit „-machart“ davor.
 const FEHLER_TEXT = {xmp: 'imgWriteXmp', signiert: 'fileSigned', verschluesselt: 'fileLocked', laden: 'fileLoad'};
 $('dateiRein').addEventListener('change', async e => {
