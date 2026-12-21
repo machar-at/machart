@@ -55,9 +55,11 @@ ANWEISUNG = {
 ART = {
     "text": {
         "en": "For a text: idea = topic and structure, research = facts and sources, content = the wording, polish = "
-              "editing, style and translation. Put the sentence with the link at the end; on a web page also the meta tag.",
+              "editing, style and translation. Put the sentence with the link at the end; on a web page also the meta tag; in "
+              "a Word, PowerPoint, Excel or OpenDocument file also the custom property Machart with the link.",
         "de": "Bei einem Text: Idee = Thema und Aufbau, Recherche = Fakten und Quellen, Inhalt = der Wortlaut, Schliff = "
-              "Lektorat, Stil und Übersetzung. Setze den Satz mit Link ans Ende; auf einer Webseite zusätzlich das Meta-Tag.",
+              "Lektorat, Stil und Übersetzung. Setze den Satz mit Link ans Ende; auf einer Webseite zusätzlich das Meta-Tag, in "
+              "einer Word-, PowerPoint-, Excel- oder OpenDocument-Datei die benutzerdefinierte Eigenschaft Machart mit dem Link.",
     },
     "images": {
         "en": "For an image: idea = motif and composition, research = references and style models, content = the image "

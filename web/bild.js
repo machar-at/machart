@@ -41,7 +41,7 @@ function pngText(puffer){
   }
   return aus;
 }
-const fehler = (text, art) => Object.assign(new Error(text), {art});   // art: 'xmp' oder 'format', für die Meldung
+const fehler = (text, art) => Object.assign(new Error(text), {art});   // art: xmp, format, signiert, verschluesselt, laden (für die Meldung)
 // Pixel einer Bilddatei (unverändert, ohne Farbumrechnung)
 async function bildDaten(blob){
   const bm = await createImageBitmap(blob, {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
@@ -55,7 +55,7 @@ async function bildDaten(blob){
 // KI-Feld), je Bereich drei Punkte in einheitlichen Flächen (gefüllt ab Stufe 1, 2, 3) und einer für meins.
 // Nicht von Hand ändern; das Werkzeug prüft alle Angaben in allen Sprachen gegen pixelLesen().
 // MESSPUNKTE-ANFANG
-// aus: {"app.js":"1a5d03a945ce6008","schrift.js":"a3664e762705fa86","bild.js":"a39a0df18cdcf710"}
+// aus: {"app.js":"3620aac659e7a08e","schrift.js":"a3664e762705fa86","bild.js":"316de076a3c09ac2"}
 const MESSPUNKTE = {"breite":808,"hoehe":124,"kontrolle":[[45,56,0,0,0],[54,59,0,0,0],[69,51,0,0,0],[73,45,0,0,0],[76,57,0,0,0],[80,51,0,0,0],[84,46,0,0,0],[93,46,0,0,0],[96,62,0,0,0],[102,61,0,0,0],[108,40,0,0,0],[110,62,0,0,0],[6,16,255,255,255],[127,9,255,255,255],[241,10,255,255,255],[352,76,255,255,255],[451,14,255,255,255],[554,17,255,255,255],[682,47,255,255,255],[801,107,255,255,255]],"bereiche":[{"unten":[203,59],"mitte":[203,48],"oben":[198,34],"farbe":[224,0,43]},{"unten":[334,57],"mitte":[332,48],"oben":[322,35],"farbe":[242,85,0]},{"unten":[454,63],"mitte":[467,48],"oben":[454,34],"farbe":[0,135,58]},{"unten":[586,63],"mitte":[599,48],"oben":[586,33],"farbe":[20,51,255]}],"meins":{"punkt":[730,28],"meins":[0,0,0],"ungeprueft":[255,255,255]}};
 // MESSPUNKTE-ENDE
 
@@ -208,5 +208,20 @@ async function angabeInBild(puffer, code, link, typ){
   return new Blob(teile, {type: 'image/png'});
 }
 
-window.MACHART_BILD = {pngBlob, pngMitText, pngText, bildDaten, pixelLesen, MESSPUNKTE, quellTyp, xmpLesen, angabeInBild};
+// Dokumente (dokument.js) erst laden, wenn jemand eins wählt. Den Namen nennt die Seite in <link rel="machart-dokument">:
+// der Bau (ausgabe-bauen.py) setzt dort den Namen mit Prüfsumme ein; unbekannte rel lädt der Browser nicht.
+let dok = null;
+function dokument(){
+  return dok ||= new Promise((ok, nein) => {
+    const s = document.createElement('script');
+    s.src = document.querySelector('link[rel="machart-dokument"]').href;
+    const scheitern = t => { dok = null; s.remove(); nein(fehler(t, 'laden')); };   // beim nächsten Mal neu versuchen
+    // geladen, aber beim Ausführen gescheitert: nicht als Erfolg merken
+    s.onload = () => window.MACHART_DOK ? ok(window.MACHART_DOK) : scheitern('dokument.js ohne MACHART_DOK');
+    s.onerror = () => scheitern('dokument.js nicht geladen');
+    document.head.append(s);
+  });
+}
+
+window.MACHART_BILD = {pngBlob, pngMitText, pngText, bildDaten, pixelLesen, MESSPUNKTE, quellTyp, xmpLesen, angabeInBild, crc32, fehler, dokument};
 })();

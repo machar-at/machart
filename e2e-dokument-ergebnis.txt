@@ -1,0 +1,148 @@
+E2E Dokumente, lokal unter der CSP von csp-eigen, Chromium (Playwright), Testdateien aus LibreOffice
+
+OK    dokument.js ist nicht von Anfang an geladen
+OK    dokument.js lädt bei Bedarf, ohne Fehler unter der CSP
+docx ohne eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art docx
+OK    ZIP heil (Python zipfile, CRC)
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    zweimal geschrieben: Machart genau einmal
+docx mit eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art docx
+OK    ZIP heil (Python zipfile, CRC)
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    vorhandene Eigenschaft bleibt
+OK    zweimal geschrieben: Machart genau einmal
+odp ohne eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art odp
+OK    ZIP heil (Python zipfile, CRC)
+OK    OpenDocument: mimetype zuerst und ungepackt
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    zweimal geschrieben: Machart genau einmal
+odp mit eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art odp
+OK    ZIP heil (Python zipfile, CRC)
+OK    OpenDocument: mimetype zuerst und ungepackt
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    vorhandene Eigenschaft bleibt
+OK    zweimal geschrieben: Machart genau einmal
+ods ohne eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art ods
+OK    ZIP heil (Python zipfile, CRC)
+OK    OpenDocument: mimetype zuerst und ungepackt
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    zweimal geschrieben: Machart genau einmal
+ods mit eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art ods
+OK    ZIP heil (Python zipfile, CRC)
+OK    OpenDocument: mimetype zuerst und ungepackt
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    vorhandene Eigenschaft bleibt
+OK    zweimal geschrieben: Machart genau einmal
+odt ohne eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art odt
+OK    ZIP heil (Python zipfile, CRC)
+OK    OpenDocument: mimetype zuerst und ungepackt
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    zweimal geschrieben: Machart genau einmal
+odt mit eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art odt
+OK    ZIP heil (Python zipfile, CRC)
+OK    OpenDocument: mimetype zuerst und ungepackt
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    vorhandene Eigenschaft bleibt
+OK    zweimal geschrieben: Machart genau einmal
+pptx ohne eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art pptx
+OK    ZIP heil (Python zipfile, CRC)
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    zweimal geschrieben: Machart genau einmal
+pptx mit eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art pptx
+OK    ZIP heil (Python zipfile, CRC)
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    vorhandene Eigenschaft bleibt
+OK    zweimal geschrieben: Machart genau einmal
+xlsx ohne eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art xlsx
+OK    ZIP heil (Python zipfile, CRC)
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    zweimal geschrieben: Machart genau einmal
+xlsx mit eigene Eigenschaft
+OK    vorher keine Angabe
+OK    Art xlsx
+OK    ZIP heil (Python zipfile, CRC)
+OK    übrige Einträge unverändert, auch gepackt (Größe, CRC)
+OK    lesen() findet den Link
+OK    LibreOffice öffnet die Datei, Text bleibt
+OK    LibreOffice sieht die Eigenschaft Machart
+OK    vorhandene Eigenschaft bleibt
+OK    zweimal geschrieben: Machart genau einmal
+ODT ganz ohne meta.xml
+OK    geschrieben, Manifest nennt meta.xml, LibreOffice sieht Machart
+Generator und Erklärungsseite
+OK    Feld lädt bericht-machart.docx herunter, zählt out=datei, art=docx
+OK    Hinweis: Datei gespeichert
+OK    dokument.js nicht ladbar: Hinweis zur Verbindung, nicht zum Format
+OK    Erklärungsseite: dokument.js noch nicht geladen
+OK    Erklärungsseite liest die Angabe aus dem ODT
+OK    Dokument ohne Angabe: Hinweis „keine lesbare Angabe“
+OOXML-Sonderfälle
+OK    custom.xml ohne Verweis: Eigenschaften bleiben, ein Verweis, ein Override
+OK    Verweis /docProps/Custom.xml (andere Schreibung): kein zweiter Eintrag, Eigenschaften bleiben
+OK    _RELS/.rels (andere Schreibung), ohne custom.xml: ein rels-Eintrag mit Verweis
+OK    Eigenschaft „machart“ (klein) wird ersetzt, nicht verdoppelt
+OK    Strict OOXML: abgelehnt (format)
+OK    doppelter Eintrag: abgelehnt (format)
+OK    Signatur nur über den Paketverweis: abgelehnt (signiert)
+Ablehnen
+OK    signiertes DOCX: abgelehnt (signiert)
+OK    signiertes ODT: abgelehnt (signiert)
+OK    verschlüsseltes Office (OLE): abgelehnt (verschluesselt)
+OK    fremdes ZIP: abgelehnt (format)
+OK    kein ZIP: abgelehnt (format)
+OK    keine Skriptfehler

@@ -11,6 +11,7 @@
 <meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
+<link rel="machart-dokument" href="dokument.js">
 <script src="thema.js"></script>
 <link rel="alternate" type="text/plain" href="llms.txt">
 <style>
@@ -86,7 +87,7 @@
         <div class="seg">
           <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpShort"></button><button type="button" id="cpLink"></button><button type="button" id="cpEmbed"></button><button type="button" id="cpQr"></button><button type="button" id="cpSvg"></button><button type="button" id="cpPng"></button>
         </div>
-        <p class="small rein"><label for="bildRein" data-t="imgWrite">Angabe in ein eigenes Bild schreiben (JPEG oder PNG):</label> <input type="file" id="bildRein" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></p>
+        <p class="small rein"><label for="dateiRein" data-t="imgWrite">Angabe in eine eigene Datei schreiben (JPEG, PNG, Word, PowerPoint, Excel, OpenDocument):</label> <input type="file" id="dateiRein" accept=".jpg,.jpeg,.png,.docx,.pptx,.xlsx,.odt,.odp,.ods,image/jpeg,image/png"></p>
       </div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div id="copyBox" hidden><p class="small" id="copyHint" data-t="copyShown">Kopieren ging nicht – hier zum Markieren und Kopieren:</p><textarea id="copyText" readonly rows="4" aria-labelledby="copyHint"></textarea></div>

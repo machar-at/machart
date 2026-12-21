@@ -18,7 +18,7 @@ function qrSvg(text){
   return q.createSvgTag({cellSize:8, margin:32});
 }
 
-const {pngBlob, pngMitText, quellTyp, angabeInBild} = MACHART_BILD;   // web/bild.js
+const {pngBlob, pngMitText, quellTyp, angabeInBild, dokument} = MACHART_BILD;   // web/bild.js
 // Datei herunterladen (SVG- und PNG-Datei)
 function herunterladen(blob, name){
   const a = document.createElement('a');
@@ -166,20 +166,27 @@ $('cpPng').addEventListener('click', async ()=>{
   try { speichern(await pngMitText(await pngBlob(badge(st)), 'Machart', code), 'machart-' + code + '.png'); }
   catch(e){ console.warn('PNG:', e); toast(L().pngMissing); }
 });
-// Angabe in ein eigenes Bild schreiben: nur im Browser; dieselben Bilddaten, dazu XMP mit Code und, wenn KI an den
-// Pixeln war, dem IPTC-Quelltyp (bild.js). Name: wie das Original, mit „-machart“ davor.
-$('bildRein').addEventListener('change', async e => {
+// Angabe in eine eigene Datei schreiben, nur im Browser. Bild (JPEG, PNG): XMP mit Code und, wenn KI an den Pixeln
+// war, dem IPTC-Quelltyp (bild.js). Dokumente: Eigenschaft „Machart“ mit dem Link (dokument.js, erst jetzt geladen).
+// Name: wie das Original, mit „-machart“ davor.
+const FEHLER_TEXT = {xmp: 'imgWriteXmp', signiert: 'fileSigned', verschluesselt: 'fileLocked', laden: 'fileLoad'};
+$('dateiRein').addEventListener('change', async e => {
   const datei = e.target.files[0];
   e.target.value = '';
   if (!datei || needChoice()) return;   // auch beim Ablegen per Ziehen, da gibt es keinen click
-  const typ = quellTyp(clean(st));
+  const name = datei.name.replace(/(\.[a-z0-9]+)?$/i, '-machart$1');
   try {
-    const neu = await angabeInBild(await datei.arrayBuffer(), encode(st), link(), typ);
-    herunterladen(neu, datei.name.replace(/(\.[a-z0-9]+)?$/i, '-machart$1'));
-    toast(typ ? L().imgWritten : L().imgWrittenCode); count('datei', neu.type.split('/')[1]);
-  } catch (x) { console.warn('Bild schreiben:', x); toast(x.art === 'xmp' ? L().imgWriteXmp : L().imgWriteFail); }
+    const puffer = await datei.arrayBuffer(), b = new Uint8Array(puffer.slice(0, 2));
+    if ((b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50)){   // JPEG, PNG
+      const typ = quellTyp(clean(st)), neu = await angabeInBild(puffer, encode(st), link(), typ);
+      herunterladen(neu, name); toast(typ ? L().imgWritten : L().imgWrittenCode); count('datei', neu.type.split('/')[1]);
+    } else {
+      const {blob, art} = await (await dokument()).schreiben(puffer, link());
+      herunterladen(blob, name); toast(L().fileWritten); count('datei', art);
+    }
+  } catch (x) { console.warn('Datei schreiben:', x); toast(L()[FEHLER_TEXT[x.art] || 'imgWriteFail']); }
 });
 // ohne Wahl bei „spricht für mich“ den Dateidialog gar nicht erst öffnen (sonst müsste man die Datei nochmal wählen)
-$('bildRein').addEventListener('click', e => { if (needChoice()) e.preventDefault(); });
+$('dateiRein').addEventListener('click', e => { if (needChoice()) e.preventDefault(); });
 $('pendQ').addEventListener('click', e=>{ e.preventDefault(); focusField($('p0')); });
 }

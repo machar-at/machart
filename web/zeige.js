@@ -44,22 +44,27 @@ function draw(scroll){
   highlight(scroll);
 }
 
-// Datei prüfen: nur im Browser, nichts wird hochgeladen (Vikunja 1396, 1380). Zuerst machart:code im XMP eines
-// eigenen Bildes (JPEG oder PNG, Generator). Sonst die Plakette (bis 2 MB, kein JPEG). PNG: erst der Code im
-// tEXt-Block „Machart“, sonst die Pixel einer unveränderten Datei (pixelLesen, ohne Unterpunkte). SVG: ein
-// Code darin (Einbettcode), sonst der Satz im <title> (mit Unterpunkten). Ergebnis als Adresse dieser Seite.
-const {pngText, bildDaten, pixelLesen, xmpLesen} = MACHART_BILD;
+// Datei prüfen: nur im Browser, nichts wird hochgeladen (Vikunja 1396, 1380, 1393). Dokumente (ZIP: Office,
+// OpenDocument): die Eigenschaft „Machart“ mit dem Link (dokument.js, erst dann geladen). Bilder: zuerst
+// machart:code im XMP eines eigenen Bildes (JPEG oder PNG, Generator). Sonst die Plakette (bis 2 MB, kein
+// JPEG). PNG: erst der Code im tEXt-Block „Machart“, sonst die Pixel einer unveränderten Datei (pixelLesen,
+// ohne Unterpunkte). SVG: ein Code darin (Einbettcode), sonst der Satz im <title> (mit Unterpunkten).
+// Ergebnis als Adresse dieser Seite.
+const {pngText, bildDaten, pixelLesen, xmpLesen, dokument} = MACHART_BILD;
 const CODE_IM = /v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]/i;
 async function bildLesen(datei){
   if (datei.size > 50e6) return null;   // Fotos mit Angabe im XMP sind oft groß; gelesen wird nur lokal
-  const puffer = await datei.arrayBuffer();
+  const puffer = await datei.arrayBuffer(), kopf = new Uint8Array(puffer, 0, Math.min(2, puffer.byteLength));
+  if (kopf[0] === 0x50 && kopf[1] === 0x4b){   // ZIP: Office oder OpenDocument
+    const wert = await (await dokument()).lesen(puffer), code = wert && CODE_IM.exec(wert), st = code && decode(code[0].toLowerCase());
+    return st ? encode(st) : null;
+  }
   // eigenes Bild mit der Angabe im XMP (Generator: „in ein eigenes Bild schreiben“), JPEG oder PNG; zuerst,
   // denn große Fotos und KI-PNGs mit riesigen Textblöcken kommen nur hier weiter
   const xmp = await xmpLesen(puffer).catch(() => null), imXmp = xmp && CODE_IM.exec(xmp);
   const ausXmp = imXmp && decode(imXmp[0].toLowerCase());
   if (ausXmp) return encode(ausXmp);
   // Plakette (PNG-Text, Pixel) und SVG: kleine Dateien; ein großes Bild voll zu dekodieren kostete zu viel Speicher
-  const kopf = new Uint8Array(puffer, 0, Math.min(2, puffer.byteLength));
   if (datei.size > 2e6 || (kopf[0] === 0xff && kopf[1] === 0xd8)) return null;
   const bloecke = pngText(puffer);   // null: keine PNG-Datei
   let r = null;

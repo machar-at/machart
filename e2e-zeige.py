@@ -263,13 +263,13 @@ def lauf(p):
     pg=page('index.html'); pg.locator('label:has(#p0)').click()
     gezaehlt=[]; pg.route('**/zaehle', lambda r: (gezaehlt.append(json.loads(r.request.post_data)), r.fulfill(status=204)))
     with pg.expect_download() as d, pg.expect_request('**/zaehle'):
-        pg.set_input_files('#bildRein', files=[{'name':'foto.jpg','mimeType':'image/jpeg','buffer':vorher['jpg']}])
+        pg.set_input_files('#dateiRein', files=[{'name':'foto.jpg','mimeType':'image/jpeg','buffer':vorher['jpg']}])
     ok('Generator: Feld lädt das Bild mit Angabe herunter (foto-machart.jpg)', d.value.suggested_filename=='foto-machart.jpg' and not pg.errs, (d.value.suggested_filename, pg.errs))
     pg.wait_for_timeout(300)   # nur für „genau einmal“; die Zählung selbst ist oben schon abgewartet
     ok('Generator: Schreiben ins Bild zählt einmal als out=datei, art=jpeg', [(z.get('out'), z.get('art')) for z in gezaehlt]==[('datei', 'jpeg')], gezaehlt)
     gezaehlt.clear()
     # erst den Fehlerhinweis abwarten: so ist sicher, dass der catch-Zweig lief und nicht nur nichts passierte
-    pg.set_input_files('#bildRein', files=[{'name':'kaputt.jpg','mimeType':'image/jpeg','buffer':kaputt}])
+    pg.set_input_files('#dateiRein', files=[{'name':'kaputt.jpg','mimeType':'image/jpeg','buffer':kaputt}])
     pg.wait_for_function("()=>document.getElementById('toast').textContent.includes('Metadaten dieses Bildes')", timeout=3000)
     pg.wait_for_timeout(300)
     ok('Generator: gescheitertes Schreiben zählt nicht', not gezaehlt, gezaehlt)
