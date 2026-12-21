@@ -1,7 +1,7 @@
-// Angabe in Dokumente und Ton schreiben und daraus lesen (Vikunja 1393): Word, PowerPoint, Excel (Office Open XML),
-// OpenDocument und MP3. Wird erst geladen, wenn jemand eine solche Datei wählt (bild.js: dokument()). Alles im Browser.
-// Feld: benutzerdefinierte Eigenschaft „Machart“ (MP3: ID3-Frame TXXX „Machart“) mit dem Link (trägt den Code
-// und erklärt sich selbst).
+// Angabe in Dokumente und Ton schreiben und daraus lesen (Vikunja 1393): PDF, Word, PowerPoint, Excel (Office Open
+// XML), OpenDocument und MP3. Wird erst geladen, wenn jemand eine solche Datei wählt (bild.js: dokument()). Alles im Browser.
+// Feld: benutzerdefinierte Eigenschaft „Machart“ (MP3: ID3-Frame TXXX „Machart“, PDF: /Machart im Info-Wörterbuch
+// und XMP wie beim Bild) mit dem Link (trägt den Code und erklärt sich selbst).
 (() => {
 const {crc32, fehler} = MACHART_BILD;   // web/bild.js
 const utf8 = t => new TextEncoder().encode(t), text = b => new TextDecoder().decode(b);
@@ -267,10 +267,272 @@ function mp3Lesen(b){
   return f ? txxx(f).wert.trim() : null;
 }
 
+// ---- PDF: angehängtes Update (inkrementell): Info-Eintrag /Machart und XMP (machart:code, machart:link) ----
+// Das Original bleibt Byte für Byte; hinten kommen neue Fassungen von Info und Metadaten (hatte es noch keine
+// Metadaten, auch vom Katalog) und ein neuer Querverweis derselben Art (Tabelle oder Strom). Gelesen werden
+// Querverweis-Tabellen und -Ströme (auch gemischt), Objektströme und FlateDecode mit PNG-Prädiktoren.
+// Verschlüsselte und signierte PDFs bleiben, wie sie sind; Unbekanntes wird abgelehnt, nie geraten.
+const latin = b => new TextDecoder('latin1').decode(b), ascii = t => Uint8Array.from(t, z => z.charCodeAt(0));
+// Wert eines Schlüssels im Wörterbuch-Text: Zahl, Verweis {num, gen} oder null (nur einfache Fälle, mehr braucht es nicht)
+const zahl = (d, k) => { const m = new RegExp('/' + k + '\\s+(\\d+)(?![\\d\\s]*R\\b)').exec(d); return m ? +m[1] : null; };
+const liste = (d, k) => { const m = new RegExp('/' + k + '\\s*\\[([^\\]]*)\\]').exec(d); return m ? m[1].trim().split(/\s+/).map(Number) : null; };
+const verweis = (d, k) => { const m = new RegExp('/' + k + '\\s+(\\d+)\\s+(\\d+)\\s+R').exec(d); return m ? {num: +m[1], gen: +m[2]} : null; };
+// Ende der Zeichenkette, die bei t[i] mit ( beginnt (Klammern darin paarweise, \ maskiert)
+function klammerEnde(t, i){
+  for (let k = 0, j = i; j < t.length; j++){ if (t[j] === '\\') j++; else if (t[j] === '(') k++; else if (t[j] === ')' && --k === 0) return j + 1; }
+  throw fehler('Zeichenkette ohne Ende', 'format');
+}
+// Ende des Wörterbuchs, das bei t[i] mit << beginnt (Zeichenketten, <hex> und %-Kommentare übersprungen)
+function dictEnde(t, i){
+  let tiefe = 0;
+  while (i < t.length){
+    if (t.startsWith('<<', i)){ tiefe++; i += 2; }
+    else if (t.startsWith('>>', i)){ i += 2; if (--tiefe === 0) return i; }
+    else if (t[i] === '(') i = klammerEnde(t, i);
+    else if (t[i] === '<') i = t.indexOf('>', i) + 1 || t.length;
+    else if (t[i] === '%') while (i < t.length && t[i] !== '\r' && t[i] !== '\n') i++;
+    else i++;
+  }
+  throw fehler('Wörterbuch ohne Ende', 'format');
+}
+// PNG-Prädiktoren rückgängig machen (je Zeile ein Filterbyte; 1 Byte je Pixel wie in Querverweis-Strömen)
+function praediktor(d, spalten){
+  const zeile = spalten + 1, aus = new Uint8Array(Math.floor(d.length / zeile) * spalten);
+  for (let r = 0; r < aus.length / spalten; r++){
+    const f = d[r * zeile], o = r * spalten;
+    for (let c = 0; c < spalten; c++){
+      const x = d[r * zeile + 1 + c], a = c ? aus[o + c - 1] : 0, b = r ? aus[o - spalten + c] : 0, cc = r && c ? aus[o - spalten + c - 1] : 0;
+      const p = a + b - cc, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - cc);
+      aus[o + c] = (x + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : cc][f]) & 255;
+    }
+  }
+  return aus;
+}
+async function dekodieren(dict, daten){
+  const filter = (/\/Filter\s*\[?\s*((?:\/\w+\s*)*)\]?/.exec(dict) || [, ''])[1].trim();
+  if (!filter) return daten;
+  if (filter !== '/FlateDecode') throw fehler('PDF-Filter ' + filter, 'format');
+  let d = await strom(daten, new DecompressionStream('deflate'));
+  const pr = zahl(dict, 'Predictor');
+  if (pr >= 10) d = praediktor(d, zahl(dict, 'Columns') || 1);
+  else if (pr > 1) throw fehler('TIFF-Prädiktor', 'format');
+  return d;
+}
+async function pdfOeffnen(b, t = latin(b)){
+  const sx = t.lastIndexOf('startxref');
+  if (sx < 0) throw fehler('ohne startxref', 'format');
+  const start = parseInt(t.slice(sx + 9, sx + 40).trim(), 10), xref = new Map(), gesehen = new Set(), objStroeme = new Map();
+  let trailer = null, trailerRoh = null, klassisch;
+  // Objekt ab Versatz: {dict (Text, leer, wenn kein Wörterbuch), roh (Bytes des Wörterbuchs oder Werts), daten (Strom, roh)}
+  const objekt = async (off, num) => {
+    const m = /^\s*(\d+)\s+(\d+)\s+obj\b\s*/.exec(t.slice(off, off + 64));
+    if (!m || (num !== undefined && +m[1] !== num)) throw fehler('Querverweis zeigt daneben', 'format');
+    const a = off + m[0].length;
+    if (!t.startsWith('<<', a)){ const e = t.indexOf('endobj', a); return {dict: '', roh: b.subarray(a, e < 0 ? b.length : e)}; }
+    const e = dictEnde(t, a), dict = t.slice(a, e), o = {dict, roh: b.subarray(a, e)}, s = /^\s*stream[ \t]*(\r\n|\n|\r)/.exec(t.slice(e, e + 20));
+    if (!s) return o;
+    const d0 = e + s[0].length, lr = verweis(dict, 'Length');
+    let laenge = lr ? +latin((await wert(lr.num)).roh).trim() : zahl(dict, 'Length');
+    if (!(laenge >= 0) || d0 + laenge > b.length) laenge = t.indexOf('endstream', d0) - d0;
+    o.daten = b.subarray(d0, d0 + laenge);
+    return o;
+  };
+  // Objekt nach Nummer, auch aus Objektströmen
+  const wert = async num => {
+    const x = xref.get(num);
+    if (!x) throw fehler('Objekt ' + num + ' fehlt', 'format');
+    if (x.off !== undefined) return objekt(x.off, num);
+    if (!objStroeme.has(x.stm)){
+      const s = await wert(x.stm), d = await dekodieren(s.dict, s.daten), erst = zahl(s.dict, 'First');
+      const kopf = latin(d.subarray(0, erst)).trim().split(/\s+/).map(Number), lage = new Map();
+      for (let i = 0; i + 1 < kopf.length; i += 2) lage.set(kopf[i], [erst + kopf[i + 1], erst + (i + 3 < kopf.length ? kopf[i + 3] : d.length - erst)]);
+      objStroeme.set(x.stm, {d, lage});
+    }
+    const {d, lage} = objStroeme.get(x.stm), l = lage.get(num);
+    if (!l) throw fehler('Objekt ' + num + ' fehlt im Objektstrom', 'format');
+    const roh = d.subarray(l[0], l[1]), txt = latin(roh), a = txt.search(/\S/);
+    if (!txt.startsWith('<<', a)) return {dict: '', roh};   // kein Wörterbuch
+    const r = roh.subarray(a, dictEnde(txt, a));
+    return {dict: latin(r), roh: r};
+  };
+  // Querverweis-Abschnitte von hinten nach vorn; das jüngste Vorkommen einer Nummer gilt
+  const abschnitt = async off => {
+    if (!(off >= 0 && off < b.length) || gesehen.has(off)) return;
+    gesehen.add(off);
+    let dict, roh;
+    const x = t.indexOf('xref', off), tabelle = x >= 0 && !t.slice(off, x).trim();
+    if (tabelle){
+      const tr = t.indexOf('trailer', x);
+      if (tr < 0) throw fehler('ohne trailer', 'format');
+      const w = t.slice(x + 4, tr).trim().split(/\s+/);
+      for (let i = 0; i + 1 < w.length;){
+        const erst = +w[i], n = +w[i + 1];
+        i += 2;
+        for (let j = 0; j < n; j++, i += 3) if (w[i + 2] === 'n' && !xref.has(erst + j)) xref.set(erst + j, {off: +w[i], gen: +w[i + 1]});
+      }
+      const a = t.indexOf('<<', tr), e = dictEnde(t, a);
+      dict = t.slice(a, e); roh = b.subarray(a, e);
+    } else {
+      const o = await objekt(off);
+      if (!/\/Type\s*\/XRef\b/.test(o.dict) || !o.daten) throw fehler('Querverweis nicht gefunden', 'format');
+      const d = await dekodieren(o.dict, o.daten), w = liste(o.dict, 'W') || [], idx = liste(o.dict, 'Index') || [0, zahl(o.dict, 'Size')];
+      const feld = (p, n, std) => { if (!n) return std; let v = 0; for (let i = 0; i < n; i++) v = v * 256 + d[p + i]; return v; };
+      let p = 0;
+      for (let k = 0; k + 1 < idx.length; k += 2) for (let j = 0; j < idx[k + 1]; j++, p += w[0] + w[1] + w[2]){
+        const typ = feld(p, w[0], 1), f2 = feld(p + w[0], w[1], 0), f3 = feld(p + w[0] + w[1], w[2], 0), num = idx[k] + j;
+        if (xref.has(num)) continue;
+        if (typ === 1) xref.set(num, {off: f2, gen: f3});
+        else if (typ === 2) xref.set(num, {stm: f2, gen: 0});
+      }
+      dict = o.dict; roh = o.roh;
+    }
+    if (!trailer){ trailer = dict; trailerRoh = roh; klassisch = tabelle; }   // der jüngste Abschnitt bestimmt
+    const stm = zahl(dict, 'XRefStm'), prev = zahl(dict, 'Prev');
+    if (stm !== null) await abschnitt(stm);
+    if (prev !== null) await abschnitt(prev);
+  };
+  await abschnitt(start);
+  // nächste freie Nummer: /Size, aber nie unter einem vorhandenen Objekt (manche Programme schreiben /Size zu klein)
+  let groesse = zahl(trailer, 'Size') || 0;
+  for (const n of xref.keys()) if (n >= groesse) groesse = n + 1;
+  return {trailer, trailerRoh, klassisch, start, wert, groesse};
+}
+// PDF-Zeichenkette (Klammern) lesen, nur was hier vorkommt: Escapes \\ \( \) und \ooo
+const pdfText = s => s.replace(/\\([0-7]{1,3}|.)/g, (_, z) => /^[0-7]/.test(z) ? String.fromCharCode(parseInt(z, 8)) : ({n: '\n', r: '\r', t: '\t'})[z] || z);
+// /Machart im Info-Wörterbuch: {anfang, ende, wert (gelesen)} oder null
+function machartInfo(t){
+  const m = /\/Machart\s*/.exec(t);
+  if (!m) return null;
+  const a = m.index + m[0].length;
+  if (t[a] === '('){ const e = klammerEnde(t, a); return {anfang: m.index, ende: e, wert: pdfText(t.slice(a + 1, e - 1))}; }
+  const e = t[a] === '<' ? t.indexOf('>', a) + 1 : 0;
+  if (e <= a) return null;
+  const hex = t.slice(a + 1, e - 1).replace(/\s/g, '').match(/../g) || [];
+  return {anfang: m.index, ende: e, wert: latin(Uint8Array.from(hex, h => parseInt(h, 16)))};
+}
+// PDF/A-1 bis -3 verlangen für eigene XMP-Eigenschaften eine Beschreibung im Erweiterungsschema (ab PDF/A-4 nicht mehr)
+const PDFA = {id: 'http://www.aiim.org/pdfa/ns/id/', ext: 'http://www.aiim.org/pdfa/ns/extension/', schema: 'http://www.aiim.org/pdfa/ns/schema#',
+              prop: 'http://www.aiim.org/pdfa/ns/property#', rdf: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', m: 'https://machar.at/ns/v1#'};
+function pdfaSchema(xmp){
+  const doc = new DOMParser().parseFromString(xmp.replace(/<\?xpacket[^>]*\?>/g, ''), 'application/xml');
+  const d = [...doc.getElementsByTagNameNS(PDFA.rdf, 'Description')], teil = d.map(e => e.getAttributeNS(PDFA.id, 'part')).find(Boolean)
+    || (doc.getElementsByTagNameNS(PDFA.id, 'part')[0] || {}).textContent;
+  if (!(+teil >= 1 && +teil <= 3) || [...doc.getElementsByTagNameNS(PDFA.schema, 'namespaceURI')].some(e => e.textContent.trim() === PDFA.m)) return xmp;
+  const el = (ns, name, ...kinder) => { const e = doc.createElementNS(ns, name); for (const k of kinder) e.append(k); return e; };
+  const res = (...kinder) => { const e = el(PDFA.rdf, 'rdf:li', ...kinder); e.setAttributeNS(PDFA.rdf, 'rdf:parseType', 'Resource'); return e; };
+  const eig = (name, was) => res(el(PDFA.prop, 'pdfaProperty:name', name), el(PDFA.prop, 'pdfaProperty:valueType', 'Text'),
+    el(PDFA.prop, 'pdfaProperty:category', 'external'), el(PDFA.prop, 'pdfaProperty:description', was));
+  const XMLNS = 'http://www.w3.org/2000/xmlns/';
+  const schema = res(el(PDFA.schema, 'pdfaSchema:schema', 'Machart'), el(PDFA.schema, 'pdfaSchema:namespaceURI', PDFA.m),
+    el(PDFA.schema, 'pdfaSchema:prefix', 'machart'), el(PDFA.schema, 'pdfaSchema:property',
+      el(PDFA.rdf, 'rdf:Seq', eig('code', 'Machart-Code (v1-…), siehe https://machar.at/spec.html'), eig('link', 'Link auf die Erklärung der Angabe'))));
+  // Namensräume einmal oben, sonst wiederholte sie der Serializer an jedem Element
+  schema.setAttributeNS(XMLNS, 'xmlns:pdfaSchema', PDFA.schema); schema.setAttributeNS(XMLNS, 'xmlns:pdfaProperty', PDFA.prop);
+  // in die vorhandene Liste, sonst eine neue Beschreibung (eine Eigenschaft darf je Subjekt nur einmal vorkommen)
+  let bag = doc.getElementsByTagNameNS(PDFA.ext, 'schemas')[0];
+  bag = bag && bag.getElementsByTagNameNS(PDFA.rdf, 'Bag')[0];
+  if (!bag){
+    const beschr = el(PDFA.rdf, 'rdf:Description', el(PDFA.ext, 'pdfaExtension:schemas', bag = el(PDFA.rdf, 'rdf:Bag')));
+    beschr.setAttributeNS(PDFA.rdf, 'rdf:about', ''); beschr.setAttributeNS(XMLNS, 'xmlns:pdfaExtension', PDFA.ext);
+    doc.getElementsByTagNameNS(PDFA.rdf, 'RDF')[0].append(beschr);
+  }
+  bag.append(schema);
+  return '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>' + new XMLSerializer().serializeToString(doc) + '<?xpacket end="w"?>';
+}
+// /ID [..] des Trailers als Bytes (leer, wenn es keine gibt oder sie nicht lesbar ist; fehlen darf sie ohne Verschlüsselung)
+function idBytes(tr, roh){
+  const m = /\/ID\s*\[/.exec(tr);
+  if (!m) return new Uint8Array(0);
+  for (let j = m.index + m[0].length; j < tr.length;){
+    if (/\s/.test(tr[j])) j++;
+    else if (tr[j] === '(') j = klammerEnde(tr, j);
+    else if (tr[j] === '<') j = tr.indexOf('>', j) + 1 || tr.length;
+    else if (tr[j] === ']') return roh.subarray(m.index, j + 1);
+    else break;
+  }
+  return new Uint8Array(0);
+}
+async function pdfNeu(b, link){
+  const t = latin(b);   // einmal: bei großen Dateien teuer
+  if (t.includes('/ByteRange')) throw fehler('signiert', 'signiert');
+  const pdf = await pdfOeffnen(b, t), tr = pdf.trailer, root = verweis(tr, 'Root');
+  if (/\/Encrypt\b/.test(tr)) throw fehler('verschlüsselt', 'verschluesselt');
+  if (!root || !pdf.groesse) throw fehler('ohne Katalog', 'format');
+  const katalog = await pdf.wert(root.num), neu = [], code = link.slice(link.indexOf('#') + 1);
+  let groesse = pdf.groesse;
+  // vor dem letzten >> etwas einfügen (Bytes außen herum bleiben, wie sie sind)
+  const einfuegen = (roh, zusatz) => { const i = latin(roh).lastIndexOf('>>'); return [roh.subarray(0, i), ascii(' ' + zusatz + ' '), roh.subarray(i)]; };
+  // Metadaten: dasselbe Objekt neu fassen, sonst ein neues und der Katalog verweist darauf
+  const meta = verweis(katalog.dict, 'Metadata');
+  let altXmp = null;
+  if (meta){
+    const m = await pdf.wert(meta.num);
+    if (!m.daten) throw fehler('Metadaten nicht lesbar', 'xmpDatei');   // nie fremdes XMP still ersetzen
+    altXmp = text(await dekodieren(m.dict, m.daten));
+  }
+  let xmp;
+  try { xmp = utf8(pdfaSchema(MACHART_BILD.xmpMitAngabe(altXmp, code, link, null))); }
+  catch (x) { throw x.art === 'xmp' ? fehler(x.message, 'xmpDatei') : x; }
+  const metaRef = meta || {num: groesse++, gen: 0};
+  neu.push({...metaRef, teile: [ascii(`<< /Type /Metadata /Subtype /XML /Length ${xmp.length} >>\nstream\n`), xmp, ascii('\nendstream')]});
+  if (!meta) neu.push({...root, teile: einfuegen(katalog.roh, `/Metadata ${metaRef.num} 0 R`)});
+  // Info: vorhandenes Wörterbuch neu fassen (ohne alte /Machart), sonst ein neues
+  const eintrag = `/Machart (${link.replace(/[\\()]/g, '\\$&')})`, info = verweis(tr, 'Info');
+  const alt = info && await pdf.wert(info.num);
+  let infoObj;
+  if (alt && alt.dict){
+    const m = machartInfo(alt.dict);
+    infoObj = {...info, teile: einfuegen(m ? new Uint8Array([...alt.roh.subarray(0, m.anfang), ...alt.roh.subarray(m.ende)]) : alt.roh, eintrag)};
+  } else infoObj = {num: groesse++, gen: 0, teile: [ascii(`<< ${eintrag} >>`)]};   // fehlt oder kein Wörterbuch
+  neu.push(infoObj);
+  // anhängen: Objekte, dann Querverweis derselben Art wie bisher
+  const teile = [b], lage = [];
+  let pos = b.length;
+  const dazu = u => { teile.push(u); pos += u.length; };
+  if (b[b.length - 1] !== 0x0a && b[b.length - 1] !== 0x0d) dazu(ascii('\n'));
+  for (const o of neu){
+    lage.push({num: o.num, gen: o.gen, off: pos});
+    dazu(ascii(`${o.num} ${o.gen} obj\n`)); o.teile.forEach(dazu); dazu(ascii('\nendobj\n'));
+  }
+  // /ID Byte für Byte übernehmen (auch Zeichenketten in Klammern; PDF/A verlangt sie im jüngsten Trailer)
+  const id = idBytes(tr, pdf.trailerRoh), kopf = `/Root ${root.num} ${root.gen} R /Info ${infoObj.num} ${infoObj.gen} R /Prev ${pdf.start} `;
+  const xrefPos = pos;
+  lage.sort((a, b) => a.num - b.num);
+  if (pdf.klassisch){
+    dazu(ascii('xref\n' + lage.map(l => `${l.num} 1\n${String(l.off).padStart(10, '0')} ${String(l.gen).padStart(5, '0')} n\r\n`).join('')
+      + `trailer\n<< /Size ${groesse} ${kopf}`)); dazu(id); dazu(ascii(` >>\nstartxref\n${xrefPos}\n%%EOF\n`));
+  } else {
+    const selbst = groesse++;
+    lage.push({num: selbst, gen: 0, off: xrefPos});
+    const d = new Uint8Array(lage.length * 7), v = new DataView(d.buffer);
+    lage.forEach((l, i) => { d[i * 7] = 1; v.setUint32(i * 7 + 1, l.off); v.setUint16(i * 7 + 5, l.gen); });
+    dazu(ascii(`${selbst} 0 obj\n<< /Type /XRef /Size ${groesse} /W [1 4 2] /Index [${lage.map(l => l.num + ' 1').join(' ')}] ${kopf}`)); dazu(id);
+    dazu(ascii(` /Length ${d.length} >>\nstream\n`));
+    dazu(d); dazu(ascii(`\nendstream\nendobj\nstartxref\n${xrefPos}\n%%EOF\n`));
+  }
+  return new Blob(teile, {type: 'application/pdf'});
+}
+// Angabe lesen: /Machart im Info-Wörterbuch, sonst machart:link oder machart:code im XMP der Metadaten; oder null
+async function pdfLesen(b){
+  const pdf = await pdfOeffnen(b), info = verweis(pdf.trailer, 'Info');
+  if (/\/Encrypt\b/.test(pdf.trailer)) return null;   // verschlüsselt: Zeichenketten und meist auch XMP sind Geheimtext
+  if (info){
+    const m = machartInfo((await pdf.wert(info.num)).dict);
+    if (m) return m.wert;
+  }
+  const root = verweis(pdf.trailer, 'Root'), meta = root && verweis((await pdf.wert(root.num)).dict, 'Metadata');
+  if (!meta) return null;
+  const m = await pdf.wert(meta.num), xmp = m.daten && text(await dekodieren(m.dict, m.daten));
+  const w = xmp && /<machart:(?:link|code)>([^<]+)</.exec(xmp);   // anderes XMP (Titel, PDF/A-Kennung) ist keine Angabe
+  return w ? w[1].trim() : null;
+}
+const istPdf = b => latin(b.subarray(0, 5)) === '%PDF-';   // wie die Erklärungsseite: am Anfang
+
 // ---- Weiche ----
 // Welche Datei ist das? {art, zip, mime} oder null. Office-Verschlüsselung steckt in einer OLE-Datei, kein ZIP.
 async function erkennen(b){
   if (id3Kopf(b) || tonAb(b, 0)) return {art: 'mp3', mp3: true};
+  if (istPdf(b)) return {art: 'pdf', pdf: true};
   if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) throw fehler('OLE: verschlüsselt oder altes Office-Format', 'verschluesselt');
   if (b[0] !== 0x50 || b[1] !== 0x4b) return null;
   const zip = zipLesen(b);
@@ -286,6 +548,7 @@ async function schreiben(puffer, link){
   const b = new Uint8Array(puffer), d = await erkennen(b);
   if (!d) throw fehler('unbekanntes Format', 'format');
   if (d.mp3) return {art: 'mp3', blob: mp3Schreiben(b, link)};
+  if (d.pdf) return {art: 'pdf', blob: await pdfNeu(b, link)};
   const neu = await (d.odf ? odfNeu(d.zip, link) : ooxmlNeu(d.zip, link));
   return {art: d.art, blob: await zipSchreiben(d.zip, neu, d.mime)};
 }
@@ -294,8 +557,10 @@ async function lesen(datei){
   const kopf = new Uint8Array(await datei.slice(0, 10).arrayBuffer()), id3 = id3Kopf(kopf);
   if (id3) return mp3Lesen(new Uint8Array(await datei.slice(0, id3.ende).arrayBuffer()));
   if (tonAb(kopf, 0)) return null;   // MP3 ohne Tag: nichts zu lesen, und nicht die ganze Datei laden
-  const d = await erkennen(new Uint8Array(await datei.arrayBuffer()));
-  return d && !d.mp3 ? (d.odf ? odfLesen(d.zip) : ooxmlLesen(d.zip)) : null;
+  const b = new Uint8Array(await datei.arrayBuffer()), d = await erkennen(b);
+  if (!d || d.mp3) return null;
+  if (d.pdf) return pdfLesen(b);
+  return d.odf ? odfLesen(d.zip) : ooxmlLesen(d.zip);
 }
 
 window.MACHART_DOK = {schreiben, lesen};

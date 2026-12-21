@@ -56,10 +56,12 @@ ART = {
     "text": {
         "en": "For a text: idea = topic and structure, research = facts and sources, content = the wording, polish = "
               "editing, style and translation. Put the sentence with the link at the end; on a web page also the meta tag; in "
-              "a Word, PowerPoint, Excel or OpenDocument file also the custom property Machart with the link.",
+              "a Word, PowerPoint, Excel or OpenDocument file also the custom property Machart with the link; in a PDF the "
+              "document information entry /Machart with the link and machart:code and machart:link in the XMP metadata.",
         "de": "Bei einem Text: Idee = Thema und Aufbau, Recherche = Fakten und Quellen, Inhalt = der Wortlaut, Schliff = "
               "Lektorat, Stil und Übersetzung. Setze den Satz mit Link ans Ende; auf einer Webseite zusätzlich das Meta-Tag, in "
-              "einer Word-, PowerPoint-, Excel- oder OpenDocument-Datei die benutzerdefinierte Eigenschaft Machart mit dem Link.",
+              "einer Word-, PowerPoint-, Excel- oder OpenDocument-Datei die benutzerdefinierte Eigenschaft Machart mit dem Link, "
+              "in einem PDF den Info-Eintrag /Machart mit dem Link und machart:code und machart:link im XMP.",
     },
     "images": {
         "en": "For an image: idea = motif and composition, research = references and style models, content = the image "

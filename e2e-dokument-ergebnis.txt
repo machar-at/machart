@@ -162,6 +162,68 @@ MP3 Sonderfälle
 OK    v2.4 mit einfachen Frame-Größen (iTunes): alle Frames bleiben unverändert, Angabe dazu
 OK    vorhandenes Machart-Feld in UTF-16 BE wird gelesen
 OK    … und ersetzt: nur noch die neue Angabe
+PDF LibreOffice
+OK    vorher keine Angabe
+OK    Art pdf, Typ application/pdf
+OK    Original Byte für Byte vorn, nur angehängt
+OK    pdfinfo: /Machart im Info-Wörterbuch
+OK    übrige Info-Einträge bleiben
+OK    XMP: machart:code und machart:link
+OK    Text bleibt (pdftotext)
+OK    exiftool liest Machart
+OK    keine Fehlermeldungen (pdfinfo, pdftotext, Ghostscript)
+OK    lesen() findet den Link
+OK    zweimal geschrieben: Info und XMP je einmal Machart, ohne Fehler
+PDF LibreOffice PDF/A (mit XMP)
+OK    vorher keine Angabe
+OK    Art pdf, Typ application/pdf
+OK    Original Byte für Byte vorn, nur angehängt
+OK    pdfinfo: /Machart im Info-Wörterbuch
+OK    übrige Info-Einträge bleiben
+OK    XMP: machart:code und machart:link
+OK    PDF/A-Kennung im XMP bleibt
+OK    PDF/A: Erweiterungsschema beschreibt machart (code, link)
+OK    Text bleibt (pdftotext)
+OK    exiftool liest Machart
+OK    keine Fehlermeldungen (pdfinfo, pdftotext, Ghostscript)
+OK    lesen() findet den Link
+OK    zweimal geschrieben: Info und XMP je einmal Machart, ohne Fehler
+PDF pdflatex (Objektströme)
+OK    vorher keine Angabe
+OK    Art pdf, Typ application/pdf
+OK    Original Byte für Byte vorn, nur angehängt
+OK    pdfinfo: /Machart im Info-Wörterbuch
+OK    übrige Info-Einträge bleiben
+OK    XMP: machart:code und machart:link
+OK    Text bleibt (pdftotext)
+OK    exiftool liest Machart
+OK    keine Fehlermeldungen (pdfinfo, pdftotext, Ghostscript)
+OK    lesen() findet den Link
+OK    zweimal geschrieben: Info und XMP je einmal Machart, ohne Fehler
+PDF Chromium
+OK    vorher keine Angabe
+OK    Art pdf, Typ application/pdf
+OK    Original Byte für Byte vorn, nur angehängt
+OK    pdfinfo: /Machart im Info-Wörterbuch
+OK    übrige Info-Einträge bleiben
+OK    XMP: machart:code und machart:link
+OK    Text bleibt (pdftotext)
+OK    exiftool liest Machart
+OK    keine Fehlermeldungen (pdfinfo, pdftotext, Ghostscript)
+OK    lesen() findet den Link
+OK    zweimal geschrieben: Info und XMP je einmal Machart, ohne Fehler
+PDF ablehnen
+OK    verschlüsselt: abgelehnt (verschluesselt)
+OK    signiert (/ByteRange): abgelehnt (signiert)
+OK    ohne startxref: abgelehnt (format)
+OK    Querverweis zeigt daneben: abgelehnt (format)
+OK    Zeichenkette ohne Ende im Info-Wörterbuch (keine Endlosschleife): abgelehnt (format)
+OK    Metadaten-Objekt ohne lesbaren Strom: nicht still ersetzen: abgelehnt (xmpDatei)
+PDF Sonderfälle
+OK    /ID als Zeichenkette mit ] darin wird Byte für Byte übernommen
+OK    /Size zu klein: neue Objekte überschreiben keine vorhandenen
+OK    verschlüsseltes PDF lesen: keine Angabe, kein Fehler
+OK    alte /Machart mit Klammern darin wird ganz ersetzt
 ODT ganz ohne meta.xml
 OK    geschrieben, Manifest nennt meta.xml, LibreOffice sieht Machart
 Generator und Erklärungsseite
@@ -172,6 +234,7 @@ OK    Erklärungsseite: dokument.js noch nicht geladen
 OK    Erklärungsseite liest die Angabe aus dem ODT
 OK    Erklärungsseite liest die Angabe aus dem MP3
 OK    MP3 ohne Tag: „keine lesbare Angabe“, dokument.js nicht nötig
+OK    Erklärungsseite liest die Angabe aus dem PDF
 OK    Dokument ohne Angabe: Hinweis „keine lesbare Angabe“
 OOXML-Sonderfälle
 OK    custom.xml ohne Verweis: Eigenschaften bleiben, ein Verweis, ein Override

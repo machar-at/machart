@@ -4,7 +4,10 @@
 # Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-dokument.py e2e-dokument-ergebnis.txt
 # MP3 (ID3-Frame TXXX „Machart“): Testdateien aus ffmpeg (ID3v2.3 mit Cover, v2.4, ohne Tag); geprüft mit ffprobe,
 # exiftool und ffmpeg (dekodiert ohne Fehler); die Tondaten bleiben Byte für Byte.
-# Braucht python-playwright, /usr/bin/chromium, soffice, ffmpeg, ffprobe, exiftool.
+# PDF (angehängtes Update: /Machart im Info-Wörterbuch und XMP): Testdateien aus LibreOffice (auch PDF/A mit XMP und
+# verschlüsselt), pdflatex (Objektströme, Querverweis-Strom) und Chromium; geprüft mit pdfinfo, pdftotext, exiftool und
+# Ghostscript; das Original bleibt Byte für Byte vorn.
+# Braucht python-playwright, /usr/bin/chromium, soffice, ffmpeg, ffprobe, exiftool, pdflatex, poppler (pdfinfo, pdftotext), gs.
 import base64
 import io
 import json
@@ -70,6 +73,25 @@ def ffprobe_tags(pfad):
     j = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format_tags', '-of', 'json', pfad], capture_output=True, text=True).stdout or '{}')
     return j.get('format', {}).get('tags', {})
 
+# PDF-Testdateien
+PDF = {}
+fodt = os.path.join(tmp, 'pdf.fodt'); open(fodt, 'w').write(flach('text', False))
+for name, filter_ in [('LibreOffice', 'pdf'), ('LibreOffice PDF/A (mit XMP)', 'pdf:writer_pdf_Export:{"SelectPdfVersion":{"type":"long","value":"2"}}'),
+                      ('verschlüsselt', 'pdf:writer_pdf_Export:{"EncryptFile":{"type":"boolean","value":"true"},"DocumentOpenPassword":{"type":"string","value":"geheim"}}')]:
+    aus = os.path.join(tmp, 'pdf-' + str(len(PDF))); subprocess.run(['soffice', '--headless', '--convert-to', filter_, '--outdir', aus, fodt], check=True, capture_output=True)
+    PDF[name] = open(os.path.join(aus, 'pdf.pdf'), 'rb').read()
+tex = os.path.join(tmp, 'tex'); os.makedirs(tex)
+open(os.path.join(tex, 't.tex'), 'w').write('\\documentclass{article}\\begin{document}Hallo Machart\\end{document}\n')
+subprocess.run(['pdflatex', '-interaction=batchmode', 't.tex'], cwd=tex, check=True, capture_output=True)
+PDF['pdflatex (Objektströme)'] = open(os.path.join(tex, 't.pdf'), 'rb').read()
+def pdf_pruefen(pfad):   # was fremde Leser sagen: Info, XMP, Text, Fehlermeldungen
+    info = subprocess.run(['pdfinfo', '-custom', pfad], capture_output=True, text=True)
+    meta = subprocess.run(['pdfinfo', '-meta', pfad], capture_output=True, text=True).stdout
+    txt = subprocess.run(['pdftotext', pfad, '-'], capture_output=True, text=True)
+    gs = subprocess.run(['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER', '-sDEVICE=nullpage', pfad], capture_output=True, text=True)
+    ex = subprocess.run(['exiftool', '-s3', '-Machart', pfad], capture_output=True, text=True).stdout.strip()
+    return {'info': info.stdout, 'meta': meta, 'text': txt.stdout, 'fehler': (info.stderr + txt.stderr + gs.stdout + gs.stderr).strip(), 'exif': ex}
+
 FLACH = {'docx': 'fodt', 'odt': 'fodt', 'xlsx': 'fods', 'ods': 'fods', 'pptx': 'fodp', 'odp': 'fodp'}
 def libreoffice(pfad, endung):   # LibreOffice liest die Datei und schreibt sie als flaches XML: das, was es darin sieht
     aus = os.path.join(tmp, 'aus'); os.makedirs(aus, exist_ok=True)
@@ -89,6 +111,7 @@ try:
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
         pg.goto(BASE + 'index.html'); pg.wait_for_timeout(500)
+        pg_pdf = b.new_page(); pg_pdf.set_content('<p>Hallo Machart</p>'); CHROME = pg_pdf.pdf(); pg_pdf.close()
         ok('dokument.js ist nicht von Anfang an geladen', pg.evaluate('() => !window.MACHART_DOK'))
         pg.evaluate('() => MACHART_BILD.dokument()')
         ok('dokument.js lädt bei Bedarf, ohne Fehler unter der CSP', pg.evaluate('() => !!window.MACHART_DOK') and not errs, errs)
@@ -176,6 +199,58 @@ try:
         neu = schreiben(alt)['daten']
         ok('… und ersetzt: nur noch die neue Angabe', lesen(neu) == LINK and neu[:id3_ende(neu)].count(b'Machart') == 1, lesen(neu))
 
+        for name, daten in [(n, d) for n, d in PDF.items() if n != 'verschlüsselt'] + [('Chromium', CHROME)]:
+            res.append(f'PDF {name}')
+            ok('vorher keine Angabe', lesen(daten) is None)
+            r = schreiben(daten)
+            if 'fehler' in r: ok('geschrieben', False, r['fehler']); continue
+            ok('Art pdf, Typ application/pdf', (r['art'], r['typ']) == ('pdf', 'application/pdf'), (r['art'], r['typ']))
+            ok('Original Byte für Byte vorn, nur angehängt', r['daten'][:len(daten)] == daten and len(r['daten']) - len(daten) < 4000, len(r['daten']) - len(daten))
+            pfad = os.path.join(tmp, 'neu.pdf'); open(pfad, 'wb').write(r['daten'])
+            alt = os.path.join(tmp, 'alt.pdf'); open(alt, 'wb').write(daten)
+            vorher, nachher = pdf_pruefen(alt), pdf_pruefen(pfad)
+            ok('pdfinfo: /Machart im Info-Wörterbuch', f'Machart:         {LINK}' in nachher['info'], nachher['info'])
+            ok('übrige Info-Einträge bleiben', all(z in nachher['info'] for z in vorher['info'].splitlines() if z.split(':')[0] in ('Creator', 'Producer', 'CreationDate', 'Pages', 'PDF version')))
+            ok('XMP: machart:code und machart:link', f'<machart:code>{CODE}</machart:code>' in nachher['meta'] and f'<machart:link>{LINK}</machart:link>' in nachher['meta'], nachher['meta'][-400:])
+            if 'PDF/A' in name:
+                ok('PDF/A-Kennung im XMP bleibt', '<pdfaid:part>2</pdfaid:part>' in nachher['meta'])
+                ok('PDF/A: Erweiterungsschema beschreibt machart (code, link)', 'https://machar.at/ns/v1#</pdfaSchema:namespaceURI>' in nachher['meta']
+                   and '<pdfaProperty:name>code</pdfaProperty:name>' in nachher['meta'] and '<pdfaProperty:name>link</pdfaProperty:name>' in nachher['meta'], nachher['meta'][-1500:])
+            ok('Text bleibt (pdftotext)', 'Hallo Machart' in nachher['text'])
+            ok('exiftool liest Machart', nachher['exif'] == LINK, nachher['exif'])
+            ok('keine Fehlermeldungen (pdfinfo, pdftotext, Ghostscript)', not nachher['fehler'], nachher['fehler'][:300])
+            ok('lesen() findet den Link', lesen(r['daten']) == LINK, lesen(r['daten']))
+            zwei = schreiben(r['daten']).get('daten', b'')
+            open(pfad, 'wb').write(zwei); n2 = pdf_pruefen(pfad)
+            ok('zweimal geschrieben: Info und XMP je einmal Machart, ohne Fehler', n2['info'].count('Machart:') == 1 and n2['meta'].count('<machart:code>') == 1
+               and n2['meta'].count('https://machar.at/ns/v1#</pdfaSchema:namespaceURI>') <= 1
+               and not n2['fehler'] and lesen(zwei) == LINK and zwei[:len(r['daten'])] == r['daten'], (n2['info'].count('Machart:'), n2['meta'].count('<machart:code>'), n2['fehler'][:200]))
+        res.append('PDF ablehnen')
+        abgelehnt('verschlüsselt', PDF['verschlüsselt'], 'verschluesselt')
+        lo = PDF['LibreOffice']
+        abgelehnt('signiert (/ByteRange)', lo.replace(b'/Producer', b'/ByteRange [0 0 0 0] /Producer', 1), 'signiert')
+        abgelehnt('ohne startxref', lo.replace(b'startxref', b'startxrex'), 'format')
+        sx = lo.rindex(b'startxref'); kaputt = lo[:sx] + b'startxref\n12\n%%EOF\n'
+        abgelehnt('Querverweis zeigt daneben', kaputt, 'format')
+        assert b'/CreationDate(' in lo   # sonst prüften die beiden Fälle unten nichts
+        abgelehnt('Zeichenkette ohne Ende im Info-Wörterbuch (keine Endlosschleife)', lo.replace(b'/CreationDate(', b'/CreationDate((', 1), 'format')
+        loa = PDF['LibreOffice PDF/A (mit XMP)']; mi = loa.index(b'/Type/Metadata') if b'/Type/Metadata' in loa else loa.index(b'/Metadata')
+        st = loa.index(b'stream', mi)
+        abgelehnt('Metadaten-Objekt ohne lesbaren Strom: nicht still ersetzen', loa[:st] + b'strea_' + loa[st + 6:], 'xmpDatei')
+        res.append('PDF Sonderfälle')
+        cd = re.search(rb'/CreationDate\([^)]*\)', lo).group(0)   # gleich lang ersetzen: die Versätze im Querverweis bleiben richtig
+        alt_m = lo.replace(cd, b'/Machart (alt(x)y)'.ljust(len(cd)), 1)
+        r = schreiben(alt_m); pfad = os.path.join(tmp, 'altm.pdf'); open(pfad, 'wb').write(r.get('daten', b'')); n3 = pdf_pruefen(pfad)
+        idm = re.search(rb'/ID\s*\[\s*(<[0-9A-Fa-f]+>)', lo); hexid = idm.group(1)
+        lit = b'(' + b'Mach]art(1)'.ljust(len(hexid) - 2, b'x') + b')'   # gleich lang, mit ] und Klammern darin
+        r = schreiben(lo.replace(hexid, lit)); neu = r.get('daten', b''); pfad = os.path.join(tmp, 'litid.pdf'); open(pfad, 'wb').write(neu); n4 = pdf_pruefen(pfad)
+        ok('/ID als Zeichenkette mit ] darin wird Byte für Byte übernommen', neu.rfind(lit) > len(lo) and not n4['fehler'] and LINK in n4['info'], (r.get('fehler'), n4['fehler'][:200]))
+        chrome_klein = re.sub(rb'/Size \d+', lambda m: b'/Size 1'.ljust(len(m.group(0))), CHROME)
+        r = schreiben(chrome_klein); pfad = os.path.join(tmp, 'klein.pdf'); open(pfad, 'wb').write(r.get('daten', b'')); n5 = pdf_pruefen(pfad)
+        ok('/Size zu klein: neue Objekte überschreiben keine vorhandenen', not n5['fehler'] and 'Hallo Machart' in n5['text'] and LINK in n5['info'], (r.get('fehler'), n5['fehler'][:200]))
+        ok('verschlüsseltes PDF lesen: keine Angabe, kein Fehler', lesen(PDF['verschlüsselt']) is None, lesen(PDF['verschlüsselt']))
+        ok('alte /Machart mit Klammern darin wird ganz ersetzt', f'Machart:         {LINK}' in n3['info'] and 'y)' not in n3['info'] and not n3['fehler'], (r.get('fehler'), n3['info'], n3['fehler'][:200]))
+
         res.append('ODT ganz ohne meta.xml')
         odt = zipfile.ZipFile(io.BytesIO(dateien[('odt', False)]))
         buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w')
@@ -218,6 +293,11 @@ try:
         pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
         pg3.set_input_files('#bild', files=[{'name': 'roh.mp3', 'mimeType': 'audio/mpeg', 'buffer': MP3['ohne Tag']}]); pg3.wait_for_timeout(600)
         ok('MP3 ohne Tag: „keine lesbare Angabe“, dokument.js nicht nötig', 'keine lesbare Machart-Angabe' in pg3.inner_text('#bildNein') and pg3.evaluate('() => !window.MACHART_DOK'), pg3.inner_text('#bildNein'))
+
+        pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
+        pdf_neu = schreiben(PDF['pdflatex (Objektströme)'])['daten']
+        pg3.set_input_files('#bild', files=[{'name': 'artikel.pdf', 'mimeType': 'application/pdf', 'buffer': pdf_neu}]); pg3.wait_for_timeout(900)
+        ok('Erklärungsseite liest die Angabe aus dem PDF', pg3.evaluate('() => location.hash') == '#' + CODE, pg3.evaluate('() => location.hash'))
 
         pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
         pg3.set_input_files('#bild', files=[{'name': 'x.docx', 'mimeType': 'application/octet-stream', 'buffer': dateien[('docx', False)]}]); pg3.wait_for_timeout(900)
