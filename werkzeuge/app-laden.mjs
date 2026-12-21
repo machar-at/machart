@@ -8,6 +8,8 @@ import {fileURLToPath} from 'node:url';
 
 export const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 export const SITE = 'https://machar.at/';
+export const QUELLE = 'https://github.com/machar-at/machart';   // öffentliche Kopie des Quellcodes
+export const EIGEN = 'v1-a2333-d15-m1';   // Machart über sich selbst (im Kopf der Seiten, in der Erklärung, im README)
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 export const stopp = text => { console.error('FEHLER ' + text); process.exit(1); };
 

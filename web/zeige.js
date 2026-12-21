@@ -27,7 +27,8 @@ function highlight(scroll){
 // (app.js lesen), nichts geht an den Server. Mit Code: auf die normale Adresse; Kurzform ohne Code:
 // Stufen und eigene Sicht zeigen, mit dem Hinweis, dass Unterpunkte fehlen.
 function draw(scroll){
-  let seen = decode(location.hash), teil = null;
+  // Satzzeichen am Ende gehören nicht zum Code: Mail- und Chatprogramme nehmen sie oft mit in den Link
+  let seen = decode(location.hash.replace(/^(#v1-\w+-\w+-m[01])[^0-9a-z].*$/i, '$1')), teil = null;
   if (!seen && location.hash.startsWith('#lesen=')){
     let t = '';
     try { t = decodeURIComponent(location.hash.slice('#lesen='.length)); } catch {}

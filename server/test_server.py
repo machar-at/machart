@@ -698,7 +698,7 @@ class DreiWege(unittest.TestCase):
             wo = (c, detailnamen, own_view, lang)
             code, satz = self.nach_llms(c, details, own_view, lang)
             soll = {"code": code, "sentence": satz, "short": self.kurz_nach_llms(c, int(code[-1]), lang),
-                    **{k: v.replace("<code>", code).replace("<sentence>", satz) for k, v in self.vorlagen.items()}}
+                    **{k: v.replace("<link>", self.vorlagen["link"]).replace("<code>", code).replace("<sentence>", satz) for k, v in self.vorlagen.items()}}
             felder = dict(zip(schnittstelle.BEREICHE, map(str, c)), details=",".join(detailnamen),
                           own_view=str(own_view).lower(), lang=lang)
             status, um = schnittstelle.api("/api/v1", urllib.parse.urlencode(felder))

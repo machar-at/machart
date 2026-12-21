@@ -58,6 +58,9 @@ def lauf(p):
     pg.locator('#badge > svg a').nth(0).click(); pg.wait_for_timeout(300)
     ok('Klick auf Feld KI hebt Erklärsatz hervor', pg.evaluate("()=>document.querySelector('#lg-0').classList.contains('hl')"))
     ok('breit: Stufe am Zeilenkopf nur für Screenreader, Unterpunkt sichtbar', pg.locator('#lg-4 th small.st').bounding_box()['width']<=1 and pg.locator('#lg-4 th small:not(.st)').is_visible())
+    for ende in ('.', ')', ',', '/', '%29.'):   # Satzzeichen, die Mail und Chat mit in den Link nehmen
+        pg=page('zeige.html#v1-a0333-d1-m1'+ende); ok(f'Link mit „{ende}“ am Ende geht', pg.locator('#ok').is_visible() and not pg.locator('#none').is_visible())
+    pg=page('zeige.html#v1-a0333-d1-m12'); ok('Code mit Ziffer dahinter: keine gültige Angabe', pg.locator('#none').is_visible())
     pg=page('zeige.html#kaputt'); ok('kaputter Hash: keine gültige Angabe', pg.locator('#none').is_visible() and not pg.locator('#ok').is_visible())
     pg=page('zeige.html#v1-a0333-d1-m1', w=390)
     ok('Handy: Tabelle passt in die Breite', pg.evaluate("()=>{const t=document.querySelector('#angabe');return t.scrollWidth<=t.clientWidth}"))
@@ -102,7 +105,7 @@ def lauf(p):
     pg.locator('#cpMd').click(); pg.wait_for_timeout(200); md=pg.evaluate("()=>window.__kopie") or ''
     ok('Markdown: [Machart: Satz](Link)', re.fullmatch(r'\[Machart: [^\]]+\]\(https://machar\.at/zeige\.html#v1-a[0-3]{4}-d[0-9a-f]{1,2}-m1\)', md) is not None, md)
     pg.locator('#cpTrailer').click(); pg.wait_for_timeout(300); tr=pg.evaluate("()=>window.__kopie") or ''
-    ok('Git-Trailer: Machart: <Code>', re.fullmatch(r'Machart: v1-a[0-3]{4}-d[0-9a-f]{1,2}-m1', tr) is not None, tr)
+    ok('Git-Trailer: Machart: <Link>', re.fullmatch(r'Machart: https://machar\.at/zeige\.html#v1-a[0-3]{4}-d[0-9a-f]{1,2}-m1', tr) is not None, tr)
     ok('gezählt als markdown und trailer', gezaehlt==['markdown','trailer'], gezaehlt)
     breiten=pg.evaluate("()=>[...document.querySelectorAll('.as .seg button')].map(b=>Math.round(b.getBoundingClientRect().width))")
     ok('Knöpfe: zwei Zeilen zu dritt, zwei zu zweit', len(breiten)==10 and len(set(breiten[:6]))==1 and len(set(breiten[6:]))==1 and breiten[6]>breiten[0], breiten)

@@ -139,7 +139,7 @@ def eigene(b, basis):
     for sp in ("fr", "pl", "it", "es", "pt", "nl", "en", "de"):
         pg.select_option("#langSel", sp)
         sicht = pg.evaluate("""() => { const s = q => [...document.querySelectorAll(q)].filter(e => e.checkVisibility()).map(e => e.closest('[lang]').getAttribute('lang'));
-          return [s('h1'), s('#about h2'), s('#about > div'), s('.machart-plakette'), s('#code h2'), s('.inhalt a[href="#about"] span')]; }""")
+          return [s('h1'), s('#about h2'), s('#about > div'), s('#about .machart-plakette'), s('#code h2'), s('.inhalt a[href="#about"] span')]; }""")
         technik = "de" if sp == "de" else "en"
         pruefe(sicht == [[sp], [sp], [sp], [sp], [technik], [sp]], f"Erklärseite auf {sp}: {sicht}")
     pg.goto(basis + SEITEN[1])

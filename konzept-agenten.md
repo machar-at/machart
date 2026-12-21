@@ -209,9 +209,9 @@ Bibliotheken, Redaktionssysteme):
 
 | Wo | Form |
 |---|---|
-| HTML-Seite | `<meta name="machart" content="v1-a0333-d1-m0">` und `<link rel="machart" href="https://machar.at/zeige.html#v1-…">` |
-| Git-Commit | Trailer `Machart: v1-a0333-d1-m0` (wie `Co-authored-by`) |
-| Markdown/README | Bild-Link aus Stufe 1 |
+| HTML-Seite | `<meta name="machart" content="v1-a0333-d1-m0">` |
+| Git-Commit | Trailer `Machart: <Link>` (wie `Co-authored-by`; der Code allein gilt auch) |
+| Markdown/README | Textlink mit dem Satz; Plakette als SVG-Datei im Repository |
 | Dateien (Bilder, PDF) | XMP-Feld bzw. PDF-Metadaten `machart` (später; C2PA beobachten) |
 | HTTP-Antwort | Kopf `Machart: v1-…` (für APIs, die KI-Text ausliefern) |
 
@@ -259,7 +259,7 @@ Review genauer:
 - **Umfang jetzt:** Stufe 0 und 4. Gebaut: `web/llms.txt`, `web/schema/v1.json`,
   `web/spec.html`, alle drei aus `werkzeuge/spec-bauen.mjs` (liest die Wörter
   aus `app.js` und prüft gegen dessen `sentence()`/`encode()`). Verlinkt im
-  Fuß des Generators.
+  Menü („Erklärung“).
 - **Zählen:** später API- und MCP-Aufrufe wie ein Kopieren (eigene Ausgabeart),
   Bildabrufe nie.
 - **Name im Werk:** `machart` (Meta-Name, Git-Trailer, HTTP-Kopf).

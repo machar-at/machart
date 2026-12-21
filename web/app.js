@@ -246,7 +246,7 @@ const FORM = [2, 1, 3, 0];  // Nummer der Form in shapePath: 0 Kreis, 1 Dreieck,
 // Form je Bereich. Stufe = Füllstand von unten (leer, ⅓, ⅔, voll) in der Bereichsfarbe, dazu die Zahl 0–3.
 function shapePath(i, x, y, s){
   if (i === 0) return {d:`M${x-s*0.92} ${y}a${s*0.92} ${s*0.92} 0 1 0 ${s*1.84} 0a${s*0.92} ${s*0.92} 0 1 0 ${-s*1.84} 0Z`, top:y-s*0.92, bot:y+s*0.92, ny:y};
-  if (i === 1) return {d:`M${x} ${y-s}L${x+s*1.08} ${y+s*0.8}L${x-s*1.08} ${y+s*0.8}Z`, top:y-s, bot:y+s*0.8, ny:y+s*0.12};  // ny: Schwerpunkt (0.2) sass optisch zu tief, 0.12 mit Betreiber 2026-12-18
+  if (i === 1) return {d:`M${x} ${y-s}L${x+s*1.08} ${y+s*0.8}L${x-s*1.08} ${y+s*0.8}Z`, top:y-s, bot:y+s*0.8, ny:y+s*0.12};  // ny: Schwerpunkt (0.2) sass optisch zu tief, 0.12 (2026-12-18)
   if (i === 2) return {d:`M${x-s*0.82} ${y-s*0.82}h${s*1.64}v${s*1.64}h${-s*1.64}Z`, top:y-s*0.82, bot:y+s*0.82, ny:y};
   return {d:`M${x} ${y-s*1.08}L${x+s*1.08} ${y}L${x} ${y+s*1.08}L${x-s*1.08} ${y}Z`, top:y-s*1.08, bot:y+s*1.08, ny:y};
 }
@@ -399,9 +399,9 @@ function header(){
 function fill(){
   const l = L();
   document.documentElement.lang = lang;
-  // Jede Seite ein eigener Titel (WCAG 2.4.2); die Startseite heißt nur „Machart“
-  const titel = {'spec.html': l.nav[0], 'statistik.html': l.nav[1], 'kontakt.html': l.nav[2], 'rechtliches.html': l.legalNav, 'zeige.html': l.zeigeT}[document.body.dataset.page];
-  document.title = titel ? 'Machart · ' + titel : 'Machart';
+  // Jede Seite ein eigener Titel (WCAG 2.4.2)
+  const titel = {'index.html': l.h1, 'spec.html': l.nav[0], 'statistik.html': l.nav[1], 'kontakt.html': l.nav[2], 'rechtliches.html': l.legalNav, 'zeige.html': l.zeigeT}[document.body.dataset.page];
+  document.title = 'Machart' + (titel ? ' · ' + titel : '');
   [...l.nav, l.legalNav].forEach((t,i)=>$('nav'+i).textContent = t);
   themeBtn(); $('themeSay').textContent = '';  // alte Ansage nicht in der alten Sprache stehen lassen
   document.querySelectorAll('[data-t]').forEach(e=>{ const v = l[e.dataset.t]; if (typeof v === 'string') e.textContent = v; });

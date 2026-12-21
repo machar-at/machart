@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Baut web/vorschau.png (1200 × 630, Vorschaubild beim Teilen: og:image, Twitter-Card).
 
-Groß der Slogan „know your human“, darunter „wie viel 🧑 / wie viel 🤖? (hoffentlich)
-ehrliche selbstauskünfte.“, rechts daneben klein das rote Logo (logo(0) aus app.js) und
+Groß der Slogan „know your human“, darunter „how much 🧑 / how much 🤖? (hopefully)
+honest self-declarations.“ (nur englisch: wer Vorschauen holt, nennt keine Sprache), rechts daneben klein das rote Logo (logo(0) aus app.js) und
 machar.at. Bewusst ohne Plakette: geteilt werden vor allem Links auf eine Angabe
 (zeige.html#v1-…), und den Teil hinter # sieht kein Server; eine Beispiel-Plakette in
 der Vorschau zeigte dann eine andere Angabe als die geteilte.
@@ -22,7 +22,7 @@ from playwright.sync_api import sync_playwright
 
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
 SLOGAN = "know your human"
-UNTERZEILE = "wie viel 🧑 / wie viel 🤖?\n(hoffentlich) ehrliche selbstauskünfte."  # \n: Frage und Antwort je eine Zeile
+UNTERZEILE = "how much 🧑 / how much 🤖?\n(hopefully) honest self-declarations."  # \n: Frage und Antwort je eine Zeile
 
 
 def main():

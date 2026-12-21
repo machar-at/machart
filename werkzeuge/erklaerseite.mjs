@@ -5,7 +5,7 @@
 // „Was es ist“ gibt es in allen acht Sprachen, die Technik auf Deutsch und Englisch.
 import fs from 'node:fs';
 import path from 'node:path';
-import {WEB, SITE, esc} from './app-laden.mjs';
+import {WEB, SITE, QUELLE, EIGEN, esc} from './app-laden.mjs';
 
 const pre = s => `<pre translate="no">${esc(s.trim())}</pre>`;
 const c = s => `<code translate="no">${esc(s)}</code>`;
@@ -24,6 +24,8 @@ export function erklaerseite({K, anweisung, woerter}) {
   // Eigene Kennungen je Sprache: eine Form im verborgenen Block beschnitte sonst die sichtbare nicht
   // Nur Deutsch und Englisch stehen fest in der Seite; die übrigen brauchen ohnehin JavaScript, dort zeichnet web/spec.js
   const plakette = l => l === 'de' || l === 'en' ? `<p class="bild">${K.badge(B, l).replace(/\bmc-(?=\d)/g, `mc-${l}-`)}</p>` : `<p class="bild" data-plakette="${code}" lang="${l}"></p>`;
+  const EIGENE = K.decode('#' + EIGEN);
+  const plaketteEigen = l => `<p class="bild">${K.badge(EIGENE, l, {href: `${SITE}zeige.html#${EIGEN}`}).replace(/\bmc-(?=\d)/g, `me-${l}-`)}</p>`;
   // Randnotiz: Ziffer im Text, die Notiz direkt dahinter (vorgelesen und schmal an derselben Stelle)
   const zaehler = Object.fromEntries(Object.keys(T).map(l => [l, 0]));
   const rand = (l, t) => { const n = ++zaehler[l]; return `<sup>${n}</sup><span class="rand"><sup>${n}</sup> ${t}</span>`; };
@@ -136,6 +138,13 @@ export function erklaerseite({K, anweisung, woerter}) {
       <p>Machart to deklaracja własna, a nie dowód. Nikt jej nie sprawdza, a Machart nie wykrywa AI. Konto nie jest potrzebne. Najszybciej działa <a href="index.html">generator</a>. Dalsza część strony jest dla osób, które chcą wbudować to samodzielnie, i jest po angielsku.</p>`},
     ]],
 
+    ['self', {de: 'Machart selbst', en: 'Machart itself'}, {de: 'Wie Machart gemacht ist', en: 'How Machart itself is made'}, [
+      {de: `${plaketteEigen('de')}
+      <p>„${esc(K.sentence(EIGENE, 'de'))}“ Einfall, Gestaltung und Entscheidungen sind im Gespräch zwischen einem Menschen und einem KI-Agenten entstanden. Vom Menschen kommen zum Beispiel eine Farbe und Form je Bereich, die Reihenfolge nach dem Regenbogen, die schwarze Legende und „know your human“. Recherchiert, programmiert, geschrieben und übersetzt hat der Agent. Die Übersetzungen hat kein Muttersprachler geprüft.</p>`,
+       en: `${plaketteEigen('en')}
+      <p>“${esc(K.sentence(EIGENE, 'en'))}” The idea, the design and the decisions came out of a conversation between a person and an AI agent. The person contributed, for example, one colour and shape per area, the rainbow order, the black legend and “know your human”. The agent did the research, wrote the code and the texts, and translated them. No native speaker has checked the translations.</p>`},
+    ]],
+
     ['code', {de: 'Der Code', en: 'The code'}, {de: 'Der Code trägt die ganze Angabe', en: 'The code carries the whole statement'}, [
       {de: `<p>Hinter jeder Plakette steckt ein kurzer Code, den man ohne Datenbank lesen kann.${rand('de', 'Im Link steht der Code hinter dem #. Diesen Teil schickt der Browser nicht an den Server.')}</p>`,
        en: `<p>Behind every badge there is a short code that can be read without a database.${rand('en', 'In the link the code comes after the #. Browsers do not send that part to the server.')}</p>`},
@@ -178,7 +187,8 @@ export function erklaerseite({K, anweisung, woerter}) {
       ${tab(['Wo', 'Was'], [
         ['Webseite', `Link oder Plakette, dazu im Kopf ${c(`<meta name="machart" content="${code}">`)}`],
         ['Markdown', c(`[Machart: <Satz>](${SITE}zeige.html#<Code>)`)],
-        ['Git-Commit', `letzte Zeile: ${c(`Machart: ${code}`)}`],
+        ['README mit Plakette', `SVG-Datei aus dem Generator ins Repository legen, dann ${c(`[![Machart: <Satz>](machart-<Code>.svg)](${SITE}zeige.html#<Code>)`)}`],
+        ['Git-Commit', `letzte Zeile: ${c(`Machart: ${SITE}zeige.html#<Code>`)}`],
         ['Einzelne Code-Datei', `Kommentar oben: ${c('# Machart: <Link>')}`],
         ['HTTP-Antwort', `Kopfzeile ${c(`Machart: ${code}`)}`],
         ['Mail, soziale Netzwerke', 'PNG-Datei der Plakette und Link'],
@@ -190,7 +200,8 @@ export function erklaerseite({K, anweisung, woerter}) {
       ${tab(['Where', 'What'], [
         ['Web page', `link or badge, plus in the head ${c(`<meta name="machart" content="${code}">`)}`],
         ['Markdown', c(`[Machart: <sentence>](${SITE}zeige.html#<code>)`)],
-        ['Git commit', `last line: ${c(`Machart: ${code}`)}`],
+        ['README with badge', `put the SVG file from the generator into the repository, then ${c(`[![Machart: <sentence>](machart-<code>.svg)](${SITE}zeige.html#<code>)`)}`],
+        ['Git commit', `last line: ${c(`Machart: ${SITE}zeige.html#<code>`)}`],
         ['Single code file', `comment near the top: ${c('# Machart: <link>')}`],
         ['HTTP response', `header ${c(`Machart: ${code}`)}`],
         ['Mail, social networks', 'PNG file of the badge and link'],
@@ -198,6 +209,18 @@ export function erklaerseite({K, anweisung, woerter}) {
         ['Print', 'badge from 20 mm wide and link; smaller or in black and white, the sentence'],
         ['Anywhere else', c('Machart: <sentence> <link>')],
       ])}`},
+      h3('Regel für Open-Source-Projekte', 'Rule for open source projects'),
+      {de: `<p>Wer Beiträge mit KI annimmt und wissen will, was von ihr kommt, kann das in <code>CONTRIBUTING.md</code> schreiben:</p>`,
+       en: `<p>If your project accepts contributions made with AI and wants to know which part that was, put this into <code>CONTRIBUTING.md</code>:</p>`},
+      pre(`## Use of AI
+
+Say in every pull request where AI was involved, as a Machart statement
+(${SITE}): one line in the description, or in each commit the trailer
+
+    Machart: ${SITE}zeige.html#<code>
+
+"No AI" is a statement too. Submit only what you understand and stand
+behind; we do not review anything marked "unchecked".`),
     ]],
 
     ['metadata', {de: 'Metadaten', en: 'Metadata'}, {de: 'Metadaten schreiben und lesen', en: 'Writing and reading metadata'}, [
@@ -345,9 +368,9 @@ curl -L "${SITE}api/v1/explain?pixels=RRGGBB,RRGGBB,…"`),
 
     ['stability', {de: 'Stabilität und Lizenz', en: 'Stability and licence'}, {de: 'Ein Code bedeutet für immer dasselbe', en: 'A code means the same forever'}, [
       {de: `<p>Übersetzungen dürfen besser werden, alte Sätze bleiben lesbar. Die Bedeutung eines v1-Codes ändert sich nie. Müsste sie es, gäbe es ein neues Präfix. Unbekannte Präfixe nicht deuten, sondern unverändert zeigen.</p>
-      <p>Plakette und Spezifikation stehen unter <a href="rechtliches.html">CC BY 4.0</a>, der Programmcode unter der GNU AGPL-3.0.</p>`,
+      <p>Plakette und Spezifikation stehen unter <a href="rechtliches.html">CC BY 4.0</a>, der <a href="${QUELLE}">Programmcode</a> unter der GNU AGPL-3.0.</p>`,
        en: `<p>Translations may get better, and old sentences stay readable. The meaning of a v1 code never changes. If it had to, there would be a new prefix. Do not interpret unknown prefixes, show them unchanged.</p>
-      <p>Badge and specification are under <a href="rechtliches.html">CC BY 4.0</a>, the program code under the GNU AGPL-3.0.</p>`},
+      <p>Badge and specification are under <a href="rechtliches.html">CC BY 4.0</a>, the <a href="${QUELLE}">program code</a> under the GNU AGPL-3.0.</p>`},
     ]],
 
     ['words', {de: 'Wörter', en: 'Words'}, {de: 'Wörter in allen Sprachen', en: 'Words in all languages'}, [woerter]],
@@ -366,11 +389,13 @@ curl -L "${SITE}api/v1/explain?pixels=RRGGBB,RRGGBB,…"`),
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Machart</title>
-<meta name="claude:search" content="Erklärung zu Machart: was die Plakette bedeutet, dann die Technik. Aufbau des Codes v1-a…-d…-m…, Metadaten in Bildern, PDF, Office, Ton und Video schreiben und lesen, JSON-Schema, JSON-LD, XML, Datenbank, API und MCP. Text mit Randnotizen und Inhaltsverzeichnis links, schwarz-weiß. Deutsch und Englisch; für Agenten auch als llms.txt.">
+<meta name="description" content="Was die Machart-Plakette bedeutet und wie man sie in Dateien, Webseiten und Programme einbaut.">
+<meta name="machart" content="${EIGEN}">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="Machart">
 <meta property="og:description" content="Was die Machart-Plakette bedeutet und wie man sie in Dateien, Webseiten und Programme einbaut.">
 <meta property="og:image" content="https://machar.at/vorschau.png">
-<meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
+<meta property="og:image:alt" content="know your human – how much human, how much robot? (hopefully) honest self-declarations. machar.at">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 <script src="thema.js"></script>

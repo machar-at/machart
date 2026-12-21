@@ -195,7 +195,7 @@ When you help create a work that will be published, suggest a Machart statement 
 Add the part for the kind of work:
 - Text (kind text): For a text: idea = topic and structure, research = facts and sources, content = the wording, polish = editing, style and translation. Put the sentence with the link at the end; on a web page also the meta tag; in a Word, PowerPoint, Excel or OpenDocument file also the custom property Machart with the link; in a PDF the document information entry /Machart with the link and machart:code and machart:link in the XMP metadata.
 - Images (kind images): For an image: idea = motif and composition, research = references and style models, content = the image itself, polish = retouching, colour and upscaling. Generative fill, inpainting or outpainting count as content, not polish; set the detail images. If the image has a different AI share than the text around it, give it its own statement. Put the sentence into the caption or alt text, or write the statement into the image file (machar.at generator: XMP with the IPTC digital source type).
-- Code (kind code): For code: idea = what is built and its design, research = APIs, documentation and debugging, content = the code itself, polish = refactoring, comments and review. In a Git repository add the trailer Machart: <code> to each commit, judged for that commit alone; ask once per session whether the commits speak for me. If you hand out a code file on its own, put the line Machart: <link> in a comment near the top; if you change a file that has such a line, judge the whole file again and update the line, or remove it if you cannot.
+- Code (kind code): For code: idea = what is built and its design, research = APIs, documentation and debugging, content = the code itself, polish = refactoring, comments and review. In a Git repository add the trailer Machart: <link> to each commit, judged for that commit alone; ask once per session whether the commits speak for me. If you hand out a code file on its own, put the line Machart: <link> in a comment near the top; if you change a file that has such a line, judge the whole file again and update the line, or remove it if you cannot.
 - Audio (kind audio): For audio: idea = concept, research = sources and research for the script, content = recording, voice or music, polish = editing, mixing and mastering. Put the sentence with the link into the show notes or the description; in an MP3 file also the ID3 frame TXXX Machart with the link, in MP4, MOV or M4A the XMP block with machart:code and machart:link, in WebM or MKV the tag MACHART. If the statement is spoken in the audio or shown in a video, use Machart: <sentence> without the link.
 
 **If you prefer a tool**
@@ -209,7 +209,8 @@ Add the part for the kind of work:
 
 - Web page: a visible link, plus `<meta name="machart" content="<code>">` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code (inline SVG) or the SVG file from the generator and put it into the work; it loads nothing.
 - Markdown, README, issue, pull request: `[Machart: <sentence>](https://machar.at/zeige.html#<code>)` (what the generator copies as "Markdown").
-- Git commit: trailer line `Machart: <code>` at the end of the message (like Co-authored-by; what the generator copies as "Git trailer").
+- Git commit: trailer line `Machart: <link>` at the end of the message (like Co-authored-by; what the generator copies as "Git trailer"). The short form `Machart: <code>` is valid too.
+- README on GitHub, GitLab or Forgejo with the badge: save the SVG file from the generator (or `svg` from api/v1) in the repository and write `[![Machart: <sentence>](machart-<code>.svg)](https://machar.at/zeige.html#<code>)`.
 - Code file handed out on its own (script, gist, template): a comment near the top with `Machart: <link>`, e.g. `# Machart: https://machar.at/zeige.html#v1-a2233-d4-m0`; it describes the whole file as it is now. In a Git repository use the trailer. Let your agent add the line and keep it up to date (see "Instruction for agents" above).
 - HTTP API that returns AI-made content: response header `Machart: <code>`.
 - Structured data in a web page (JSON-LD, schema.org) and XML: see "Structured data" above; api/v1 returns both ready-made (fields jsonld and xml).
@@ -239,3 +240,4 @@ Add the part for the kind of work:
 
 - [Generator](https://machar.at/): for people; pick the levels, copy badge, sentence, short form, link, embed code, QR code, SVG file or PNG file
 - [License](https://machar.at/rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; software GNU AGPL-3.0
+- [Source code](https://github.com/machar-at/machart)

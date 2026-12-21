@@ -73,7 +73,7 @@ def antwort(st, lang, svg=False):
         "statement": {**dict(zip(BEREICHE, st[0])), "details": details, "own_view": bool(st[2])},
         "markdown": f"[Machart: {satz}]({link})",
         "meta": f'<meta name="machart" content="{code}">',
-        "git_trailer": f"Machart: {code}",
+        "git_trailer": f"Machart: {link}",
         "comment": f"Machart: {link}",  # Kommentarzeile oben in einer einzeln weitergegebenen Code-Datei
         "http_header": f"Machart: {code}",
         "jsonld": jsonld(st, lang, code, link, satz, details),

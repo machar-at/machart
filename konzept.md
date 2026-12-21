@@ -4,7 +4,10 @@
 selbsterklärend, in anderen Sprachen ein Eigenname. (Zwischendurch hieß das
 Projekt „KI-Hinweis“ und „Faser“.)
 
-Konzeptskizze, Fassung 1, Stand 2026-12-17. Grundlage: `recherche.md`.
+**Konzeptskizze vom 2026-12-17, nicht der heutige Stand.** Manches kam anders oder gar
+nicht (Unterschrift über Fäden, dunkle Plakette, Abschalten der Zählung, Hinweis auf
+Art. 50). Was gilt, steht in der Erklärung (`web/spec.html`) und in `web/llms.txt`.
+Grundlage: `recherche.md`.
 Schwesterprojekt von Fäden (`../faeden`), aber eine eigene App.
 
 ## 1. In drei Sätzen
@@ -151,7 +154,6 @@ Seite an dem ausrichten, was Menschen wirklich wählen.
   Nennungen.
 - **Öffentlich:** Die Seite zeigt die Summen selbst („Was andere angeben“),
   `/stats.json` und `/wochen.json` liefern sie für Berichte.
-- **Abschalten:** „Bei mir nicht mitzählen“ auf der Seite.
 - **Grenze:** Ohne IP-Adressen lässt sich nicht verhindern, dass jemand den
   Zähler mit Unsinn füttert. Die Zahlen sind ein Stimmungsbild.
 - **Rechtlich:** Weil nichts auf dem Gerät gelesen oder gespeichert wird, um
@@ -182,10 +184,10 @@ das Kontaktformular annimmt. In `web/app.js` oben `CFG` setzen.
   Portugiesisch, Niederländisch, Polnisch; eine Auswahl für Oberfläche und
   Hinweis. Wer einen Link öffnet, liest die Angabe in seiner eigenen Sprache.
   Alles außer de/en sollten Muttersprachler gegenlesen.
-- **Keine Dritten:** keine Google Fonts (übertragen die IP-Adresse an
+- **Keine Dritten** (außer Cloudflare Turnstile im Kontaktformular): keine Google Fonts (übertragen die IP-Adresse an
   Google), QR-Bibliothek liegt bei (`web/vendor/`, MIT-Lizenz).
 - **Kontaktformular:** Name und E-Mail freiwillig, keine IP-Adresse,
-  Löschung nach 90 Tagen, Bot-Falle und Mindestzeit, höchstens 50 am Tag.
+  Löschung nach 90 Tagen, Bot-Falle und Mindestzeit, höchstens 200 am Tag.
 
 ## 8. Offen
 

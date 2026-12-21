@@ -87,13 +87,13 @@ ART = {
     },
     "code": {
         "en": "For code: idea = what is built and its design, research = APIs, documentation and debugging, content = the "
-              "code itself, polish = refactoring, comments and review. In a Git repository add the trailer Machart: <code> "
+              "code itself, polish = refactoring, comments and review. In a Git repository add the trailer Machart: <link> "
               "to each commit, judged for that commit alone; ask once per session whether the commits speak for me. If you hand out a code file on its own, put the line Machart: <link> in a comment near the "
               "top; if you change a file that has such a line, judge the whole file again and update the line, or remove "
               "it if you cannot.",
         "de": "Bei Code: Idee = was gebaut wird und sein Entwurf, Recherche = APIs, Dokumentation und Fehlersuche, Inhalt = "
               "der Code selbst, Schliff = Refactoring, Kommentare und Review. Im Git-Repository setze den Trailer Machart: "
-              "<Code> an jeden Commit, nur für diesen Commit beurteilt; frag einmal je Sitzung, ob die Commits für mich "
+              "<Link> an jeden Commit, nur für diesen Commit beurteilt; frag einmal je Sitzung, ob die Commits für mich "
               "sprechen. Gibst du eine Code-Datei einzeln heraus, setze die Zeile Machart: <Link> als Kommentar "
               "oben in die Datei; änderst du eine Datei mit dieser Zeile, beurteile die ganze Datei neu und bring die Zeile auf "
               "Stand, oder entferne sie, wenn du das nicht kannst.",

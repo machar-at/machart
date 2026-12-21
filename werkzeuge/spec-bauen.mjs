@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
-import {WEB, SITE, esc, stopp, appLaden} from './app-laden.mjs';
+import {WEB, SITE, QUELLE, esc, stopp, appLaden} from './app-laden.mjs';
 import {einsetzen} from './texte-einsetzen.mjs';
 import {erklaerseite} from './erklaerseite.mjs';
 
@@ -249,7 +249,8 @@ ${ARTEN.map(a => `- ${artName.en[a]} (kind ${a}): ${AN.art[a].en}`).join('\n')}
 
 - Web page: a visible link, plus \`<meta name="machart" content="<code>">\` in the head. Do not load anything from machar.at in the work: a plain link is enough. For the badge image use the embed code (inline SVG) or the SVG file from the generator and put it into the work; it loads nothing.
 - Markdown, README, issue, pull request: \`[Machart: <sentence>](${SITE}zeige.html#<code>)\` (what the generator copies as "Markdown").
-- Git commit: trailer line \`Machart: <code>\` at the end of the message (like Co-authored-by; what the generator copies as "Git trailer").
+- Git commit: trailer line \`Machart: <link>\` at the end of the message (like Co-authored-by; what the generator copies as "Git trailer"). The short form \`Machart: <code>\` is valid too.
+- README on GitHub, GitLab or Forgejo with the badge: save the SVG file from the generator (or \`svg\` from api/v1) in the repository and write \`[![Machart: <sentence>](machart-<code>.svg)](${SITE}zeige.html#<code>)\`.
 - Code file handed out on its own (script, gist, template): a comment near the top with \`Machart: <link>\`, e.g. \`# Machart: ${SITE}zeige.html#v1-a2233-d4-m0\`; it describes the whole file as it is now. In a Git repository use the trailer. Let your agent add the line and keep it up to date (see "Instruction for agents" above).
 - HTTP API that returns AI-made content: response header \`Machart: <code>\`.
 - Structured data in a web page (JSON-LD, schema.org) and XML: see "Structured data" above; api/v1 returns both ready-made (fields jsonld and xml).
@@ -279,6 +280,7 @@ ${ARTEN.map(a => `- ${artName.en[a]} (kind ${a}): ${AN.art[a].en}`).join('\n')}
 
 - [Generator](${SITE}): for people; pick the levels, copy badge, sentence, short form, link, embed code, QR code, SVG file or PNG file
 - [License](${SITE}rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; software GNU AGPL-3.0
+- [Source code](${QUELLE})
 `;
 fs.writeFileSync(path.join(WEB, 'llms.txt'), llms);
 

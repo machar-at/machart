@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {WEB, esc, stopp, appLaden} from './app-laden.mjs';
+import {WEB, EIGEN, esc, stopp, appLaden} from './app-laden.mjs';
 
 const {T} = appLaden();
 if (!T.de || !T.en) stopp('T.de oder T.en fehlt');
@@ -20,36 +20,29 @@ if (!T.de || !T.en) stopp('T.de oder T.en fehlt');
 const logo = fs.readFileSync(path.join(WEB, 'favicon.svg'), 'utf8').trim();
 const SEITEN = ['spec.html', 'statistik.html', 'kontakt.html', 'rechtliches.html'];
 const menue = l => [...l.nav, l.legalNav];   // Beschriftungen zu SEITEN, wie in app.js
-// Wie fill() in app.js: Titel je Seite (die Startseite heißt nur „Machart“).
+// Wie fill() in app.js: Titel je Seite.
 // 404.html lädt kein app.js (feste Seite für jede falsche Adresse)
-const titel = (l, datei) => ({'spec.html': l.nav[0], 'statistik.html': l.nav[1], 'kontakt.html': l.nav[2], 'rechtliches.html': l.legalNav,
+const titel = (l, datei) => ({'index.html': l.h1, 'spec.html': l.nav[0], 'statistik.html': l.nav[1], 'kontakt.html': l.nav[2], 'rechtliches.html': l.legalNav,
   'zeige.html': l.zeigeT, '404.html': l === T.de ? 'Seite nicht gefunden' : 'Page not found'}[datei]);
 
 // Was nicht aus T kommt: Texte für Suchmaschinen und Link-Vorschau. Schlüssel ist der deutsche Text:
 // ändert ihn jemand in der Seite, bricht der Bau ab, bis hier auch die Übersetzung stimmt
 const META_EN = new Map([
-  ['Ein schlichtes Schwarz-Weiß-Werkzeug, das in wenigen Klicks eine Angabe erzeugt, wobei und wie stark KI an einem Werk beteiligt war, in vier Bereichen (Idee, Recherche, Inhalt, Schliff): als Satz, bunte Profil-Plakette mit Formen in Grundfarben und QR-Code zum Kopieren. In acht europäischen Sprachen, dazu Seiten für Statistik und Kontakt. Ähnlich einem Plaketten- oder Lizenzgenerator.',
-    'A plain black-and-white tool that creates, in a few clicks, a statement of where and how much AI was involved in a work, in four areas (idea, research, content, polish): as a sentence, a colourful badge with shapes in primary colours and a QR code, all ready to copy. In eight European languages, with pages for statistics and contact. Similar to a badge or licence generator.'],
-  ['Kontaktseite des Werkzeugs Machart mit einem einfachen Formular für Name, E-Mail und Nachricht, dazu ein Link zu Datenschutz und Impressum. Schlicht schwarz-weiß.',
-    'Contact page of the Machart tool with a simple form for name, email and message, and a link to privacy and legal notice. Plain black and white.'],
-  ['Rechtliches zu Machart: Lizenz, Hinweise für KI-Agenten, Datenschutz und Impressum in einfachen Worten, mit Links auf die vollständigen Lizenztexte (CC BY 4.0 für die Plakette, GNU AGPL-3.0 für den Code). Deutsch, mit englischer Übersetzung.',
-    'Legal information about Machart: licence, notes for AI agents, privacy and legal notice in plain words, with links to the full licences (CC BY 4.0 for the badge, GNU AGPL-3.0 for the code). In German and English.'],
-  ['Erklärung zu Machart: was die Plakette bedeutet, dann die Technik. Aufbau des Codes v1-a…-d…-m…, Metadaten in Bildern, PDF, Office, Ton und Video schreiben und lesen, JSON-Schema, JSON-LD, XML, Datenbank, API und MCP. Text mit Randnotizen und Inhaltsverzeichnis links, schwarz-weiß. Deutsch und Englisch; für Agenten auch als llms.txt.',
-    'Guide to Machart: what the badge means, then the technical part. Structure of the code v1-a…-d…-m…, writing and reading metadata in images, PDF, office, audio and video files, JSON Schema, JSON-LD, XML, database, API and MCP. Text with side notes and a table of contents on the left, black and white. In German and English; for agents also as llms.txt.'],
-  ['Statistikseite des Werkzeugs Machart: schwarze Balken zeigen, welche KI-Stufe Menschen je Bereich (Idee, Recherche, Inhalt, Schliff) und welche Unterpunkte sie angeben, was sie kopieren, wie viele Angaben je Woche entstehen und welche Angaben am häufigsten sind. Anonym gezählt.',
-    'Statistics page of the Machart tool: black bars show which AI level people state per area (idea, research, content, polish), which details, what they copy, how many statements are made per week and which are most common. Counted anonymously.'],
-  ['Erklärungsseite einer KI-Plakette: zeigt die Profil-Plakette mit vier Formen (Idee, Recherche, Inhalt, Schliff), deren Füllstand 0 bis 3 angibt, wie viel KI beteiligt war, dazu eine Tabelle, die je Bereich die vier Stufen zeigt und die gewählte markiert, dazu, ob das Werk für die Person spricht. Ein Klick auf ein Feld hebt die passende Zeile hervor.',
-    'Page explaining an AI badge: shows the badge with four shapes (idea, research, content, polish) whose fill level 0 to 3 says how much AI was involved, a table marking the chosen level per area, and whether the work speaks for the person. Clicking a field highlights the matching row.'],
+  ['Welche KI-Anteile Menschen mit Machart angeben und wie sie die Angaben verwenden. Anonym gezählt, je Woche.',
+    'How much AI people state with Machart and how they use the statements. Counted anonymously, per week.'],
+  ['Schreib uns zu Machart: Fragen, Fehler, Ideen.',
+    'Write to us about Machart: questions, mistakes, ideas.'],
+  ['Lizenz, Datenschutz und Impressum von Machart. Plakette CC BY 4.0, Programmcode GNU AGPL-3.0.',
+    'Licence, privacy and legal notice of Machart. Badge CC BY 4.0, program code GNU AGPL-3.0.'],
   ['Eine Angabe, wie viel KI in einem Werk steckt: in wenigen Klicks als Plakette, Satz, Link oder QR-Code.',
     'A statement of how much AI is in a work: in a few clicks as a badge, sentence, link or QR code.'],
   ['Was die Machart-Plakette bedeutet und wie man sie in Dateien, Webseiten und Programme einbaut.',
     'What the Machart badge means and how to build it into files, web pages and programs.'],
   ['Wie viel KI an diesem Werk beteiligt war. Eine Selbstauskunft; keine Garantie.',
     'How much AI was involved in this work. Self-declared; no guarantee.'],
-  ['know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at',
-    'know your human – how much human, how much robot? (hopefully) honest self-declarations. machar.at'],
 ]);
-const META_NEUTRAL = ['viewport', 'robots', 'og:title', 'og:image', 'twitter:card'];   // in beiden Fassungen gleich
+// In beiden Fassungen gleich. og:title füllt fuellen(), Bild und Bildbeschreibung sind englisch (siehe vorschau-bauen.py)
+const META_NEUTRAL = ['viewport', 'robots', 'machart', 'og:title', 'og:image', 'og:image:alt', 'twitter:card'];
 
 // Wie header() in app.js, ohne Sprachwahl (die braucht JavaScript)
 const kopf = (l, seite) => `<a class="logo" href="index.html"><span class="marke" aria-hidden="true">${logo}</span><span>Machart</span></a>` +
@@ -73,7 +66,12 @@ function fuellen(html, datei, l) {
     return auf + esc(v) + zu;
   });
   neu = einmal(neu, datei, /(<header class="band top" id="top">)[\s\S]*?(<\/header>)/, (m, auf, zu) => auf + kopf(l, datei) + zu);
-  neu = einmal(neu, datei, /<title>[^<]*<\/title>(?=[\s\S]*<\/head>)/, () => `<title>${esc(titel(l, datei) ? 'Machart · ' + titel(l, datei) : 'Machart')}</title>`);
+  neu = einmal(neu, datei, /<title>[^<]*<\/title>(?=[\s\S]*<\/head>)/, () => `<title>Machart · ${esc(titel(l, datei))}</title>`);
+  // Titel der Link-Vorschau. Auf der Angabe-Seite nur der Name: der Server kennt die Angabe hinter # nicht
+  if (datei !== '404.html') neu = einmal(neu, datei, /<meta property="og:title" content="[^"]*">/, () => `<meta property="og:title" content="Machart${datei === 'zeige.html' ? '' : ' · ' + esc(titel(l, datei))}">`);
+  // Machart über sich selbst: überall dieselbe Angabe
+  const eigene = /<meta name="machart" content="([^"]*)">/.exec(neu);
+  if (eigene && eigene[1] !== EIGEN) stopp(`${datei}: <meta name="machart"> ist nicht ${EIGEN} (EIGEN in app-laden.mjs)`);
   // Elemente mit data-t, die noch Kinder haben, wären hier übersprungen worden: app.js überschriebe sie
   const rest = [...neu.matchAll(/<(\w+)\b[^>]*\bdata-t="([^"]+)"[^>]*>(?=[^<]*<(?!\/\1>))/g)].map(m => m[2]);
   if (rest.length) stopp(`${datei}: data-t mit Kindelementen (${rest.join(', ')}) -- app.js ersetzt deren Inhalt ganz`);

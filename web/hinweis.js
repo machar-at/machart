@@ -159,7 +159,7 @@ $('cpLink').addEventListener('click', async ()=>{
 });
 // Markdown (README, Issue) und Git-Trailer (Commit-Nachricht): wie in der Spezifikation, ohne Bild von machar.at
 $('cpMd').addEventListener('click', ()=>copyText(`[Machart: ${sentence(st)}](${link()})`, 'markdown'));
-$('cpTrailer').addEventListener('click', ()=>copyText('Machart: ' + encode(st), 'trailer'));
+$('cpTrailer').addEventListener('click', ()=>copyText('Machart: ' + link(), 'trailer'));
 $('cpBadge').addEventListener('click', ()=>copyImage(badge(st), 'plakette', true));
 // Einbettcode: das SVG selbst; jedes Feld ist ein Link zur Erklärung und zeigt beim Drüberfahren seine Stufe
 $('cpEmbed').addEventListener('click', ()=>copyText(badge(st, undefined, {href: link()}), 'plakette'));

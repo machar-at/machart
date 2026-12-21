@@ -55,7 +55,7 @@ async function bildDaten(blob){
 // KI-Feld mit Skala, weiße Flächen), je Bereich drei Punkte in einheitlichen Flächen (gefüllt ab Stufe 1, 2, 3) und einer für meins.
 // Nicht von Hand ändern; das Werkzeug prüft alle Angaben in allen Sprachen gegen pixelLesen().
 // MESSPUNKTE-ANFANG
-// aus: {"app.js":"32694beb284c3655","schrift.js":"a3664e762705fa86","bild.js":"ee6e99571c4d88ac"}
+// aus: {"app.js":"2717728a13f7fb0f","schrift.js":"a3664e762705fa86","bild.js":"ee6e99571c4d88ac"}
 const MESSPUNKTE = {"breite":808,"hoehe":124,"kontrolle":[[8,15,0,0,0],[15,53,0,0,0],[25,19,0,0,0],[35,11,0,0,0],[45,92,0,0,0],[55,76,0,0,0],[69,20,0,0,0],[82,71,0,0,0],[93,16,0,0,0],[104,8,0,0,0],[114,108,0,0,0],[121,115,0,0,0],[46,57,255,255,255],[224,34,255,255,255],[297,23,255,255,255],[397,27,255,255,255],[502,86,255,255,255],[602,109,255,255,255],[694,86,255,255,255],[801,107,255,255,255]],"bereiche":[{"unten":[203,59],"mitte":[203,48],"oben":[198,34],"farbe":[224,0,43]},{"unten":[334,57],"mitte":[332,48],"oben":[322,35],"farbe":[242,85,0]},{"unten":[454,63],"mitte":[467,48],"oben":[454,34],"farbe":[0,135,58]},{"unten":[586,63],"mitte":[599,48],"oben":[586,33],"farbe":[20,51,255]}],"meins":{"punkt":[730,28],"meins":[0,0,0],"ungeprueft":[255,255,255]}};
 // MESSPUNKTE-ENDE
 

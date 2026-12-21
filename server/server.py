@@ -18,7 +18,7 @@ an. "website" ist eine Falle für Bots und muss leer sein, "sec" (Sekunden bis
 zum Absenden) mindestens 3, "turnstile" das Token von Cloudflare Turnstile.
 Gespeichert werden Tag, Name, E-Mail, Nachricht, keine IP-Adresse; erst
 speichern, dann Push an ntfy. Nach 90 Tagen wird gelöscht (beim Start und
-täglich). Höchstens 50 Nachrichten am Tag.
+täglich). Höchstens 200 Nachrichten am Tag.
 Lesen:   python3 server.py --db DATEI --nachrichten
 Löschen: python3 server.py --db DATEI --loeschen ID
 Zahlen:  python3 server.py --db DATEI --zahlen DIR   (mit --aufraeumen im Timer)
@@ -62,7 +62,7 @@ OUTS = {"satz", "kurz", "link", "markdown", "trailer", "plakette", "qr", "datei"
 ARTEN = {"jpeg", "png", "pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "mp3", "mp4", "mov", "m4a", "webm", "mkv"}
 LANGS = {"de", "en", "fr", "it", "es", "pt", "nl", "pl"}
 KEEP_DAYS = 90
-MAX_PER_DAY = 50
+MAX_PER_DAY = 200
 KINDS = 5  # Unterpunkte: Text, Bilder, Code, Ton, Übersetzung
 CATS = 4
 MAX_BODY = {"/zaehle": 512, "/kontakt": 16384, "/mcp": 16384}
