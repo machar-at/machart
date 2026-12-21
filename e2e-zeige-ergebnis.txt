@@ -105,3 +105,6 @@ OK    Generator: gescheitertes Schreiben zählt nicht
 statistik.html (lokal ohne Dienst, nur Skriptfehler)
 OK    keine Skriptfehler
 OK    Balken „Im Bild (XMP)“ zeigt out.bild
+OK    Stand de-DE: „Stand: 13. Dezember 2026.“
+OK    Stand en-US: „As of December 13, 2026.“
+OK    ohne wochen.json kein Stand

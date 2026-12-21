@@ -23,7 +23,7 @@ de:{imgWriteXmp:'Die Metadaten dieses Bildes lassen sich hier nicht ergänzen.',
  copied:'Kopiert.',fail:'Das Bild ließ sich weder kopieren noch speichern.',
  checkHead:'Angabe der Person, die das veröffentlicht hat',subsH:'Unterpunkte',zeigeT:'Angabe',checkNote:'Eine Selbstauskunft; keine Garantie.',
  
- sH:'Was andere angeben',sample:'Beispielzahlen, bis der Zähler läuft.',live:n=>`${n} Angaben der letzten zwölf Monate, gezählt beim Kopieren, Teilen und Speichern.`,
+ sH:'Was andere angeben',sample:'Beispielzahlen, bis der Zähler läuft.',live:n=>`${n} Angaben der letzten zwölf Monate, gezählt beim Kopieren, Teilen und Speichern.`,asOf:t=>`Stand: ${t}.`,
  sOut:'Verwendet als',outs:['Satz','Kurzform','Link','Plakette','QR','Im Bild (XMP)','Agenten (MCP)'],sWeeks:'Angaben je Woche',sTop:'Häufigste Angaben',
  sHow:'So wird gezählt',sHowT:'Gezählt wird nur, wenn jemand eine Angabe kopiert, teilt oder speichert: die Stufe je Bereich, die Unterpunkte, ob das Werk für die Person spricht, die Sprache und die Form. Keine Cookies, keine IP-Adresse, nur Wochensummen. Wochen mit weniger als fünf Angaben fehlen in den Summen; Kombinationen erscheinen erst ab fünf Nennungen. Die Zahlen lassen sich fälschen; sie sind ein Stimmungsbild, keine Messung. Die laufende Woche erscheint erst nach ihrem Ende.',
  cH:'Kontakt',cLead:'Fragen, Fehler, Übersetzungen, Ideen: Schreib uns.',cName:'Name',cMail:'E-Mail',opt:'freiwillig',cMailH:'nur wenn du eine Antwort möchtest',cMsg:'Nachricht',cSend:'Senden',cSent:'Danke, deine Nachricht ist angekommen.',cSending:'Wird gesendet …',cFail:'Senden ging nicht. Bitte später noch einmal.',cOff:'Das Kontaktformular folgt in Kürze.',cEmpty:'Bitte schreib eine Nachricht.',
@@ -37,7 +37,7 @@ en:{imgWriteXmp:'The metadata of this image cannot be extended here.',imgWrite:'
  copied:'Copied.',fail:'The image could not be copied or saved.',
  checkHead:'Statement by the person who published this',subsH:'Details',zeigeT:'Statement',checkNote:'Self-declared; no guarantee.',
  
- sH:'What others state',sample:'Sample figures until the counter runs.',live:n=>`${n} statements in the last twelve months, counted when copied, shared or saved.`,
+ sH:'What others state',sample:'Sample figures until the counter runs.',live:n=>`${n} statements in the last twelve months, counted when copied, shared or saved.`,asOf:t=>`As of ${t}.`,
  sOut:'Used as',outs:['Sentence','Short form','Link','Badge','QR','In the image (XMP)','Agents (MCP)'],sWeeks:'Statements per week',sTop:'Most common statements',
  sHow:'How we count',sHowT:'We count only when someone copies, shares or saves a statement: the level per area, the details, whether the work speaks for them, the language and the form. No cookies, no IP address, weekly totals only. Weeks with fewer than five statements are left out of the totals; combinations appear only once they occur five times. The figures can be faked; they are a rough picture, not a measurement. The current week only appears once it has ended.',
  cH:'Contact',cLead:'Questions, bugs, translations, ideas: write to us.',cName:'Name',cMail:'Email',opt:'optional',cMailH:'only if you want a reply',cMsg:'Message',cSend:'Send',cSent:'Thanks, your message was received.',cSending:'Sending…',cFail:'Sending failed. Please try again later.',cOff:'The contact form is coming soon.',cEmpty:'Please write a message.',
@@ -51,7 +51,7 @@ fr:{imgWriteXmp:'Les métadonnées de cette image ne peuvent pas être complét�
  copied:'Copié.',fail:'L’image n’a pu être ni copiée ni enregistrée.',
  checkHead:'Déclaration de la personne qui a publié ceci',subsH:'Détails',zeigeT:'Déclaration',checkNote:'Une auto-déclaration\u00a0; aucune garantie.',
  
- sH:'Ce que déclarent les autres',sample:'Chiffres d’exemple en attendant le compteur.',live:n=>`${n} déclarations sur les douze derniers mois, comptées à la copie, au partage ou à l’enregistrement.`,
+ sH:'Ce que déclarent les autres',sample:'Chiffres d’exemple en attendant le compteur.',live:n=>`${n} déclarations sur les douze derniers mois, comptées à la copie, au partage ou à l’enregistrement.`,asOf:t=>`Données au ${t}.`,
  sOut:'Utilisé comme',outs:['Phrase','Forme courte','Lien','Badge','QR','Dans l’image (XMP)','Agents (MCP)'],sWeeks:'Déclarations par semaine',sTop:'Déclarations les plus fréquentes',
  sHow:'Comment nous comptons',sHowT:'Nous comptons seulement quand quelqu’un copie, partage ou enregistre une déclaration : le niveau par domaine, les détails, si l’œuvre parle pour la personne, la langue et la forme. Pas de cookies, pas d’adresse IP, seulement des totaux hebdomadaires. Les semaines de moins de cinq déclarations ne comptent pas dans les totaux ; les combinaisons n’apparaissent qu’à partir de cinq occurrences. Les chiffres peuvent être faussés ; ils donnent une tendance, pas une mesure. La semaine en cours n’apparaît qu’une fois terminée.',
  cH:'Contact',cLead:'Questions, erreurs, traductions, idées : écrivez-nous.',cName:'Nom',cMail:'E-mail',opt:'facultatif',cMailH:'seulement si vous souhaitez une réponse',cMsg:'Message',cSend:'Envoyer',cSent:'Merci, votre message est bien arrivé.',cSending:'Envoi en cours …',cFail:'L’envoi a échoué. Réessayez plus tard.',cOff:'Le formulaire de contact arrive bientôt.',cEmpty:'Veuillez écrire un message.',
@@ -65,7 +65,7 @@ it:{imgWriteXmp:'I metadati di questa immagine non si possono integrare qui.',im
  copied:'Copiato.',fail:'Non è stato possibile copiare né salvare l’immagine.',
  checkHead:'Dichiarazione di chi ha pubblicato quest’opera',subsH:'Dettagli',zeigeT:'Dichiarazione',checkNote:'Un’autodichiarazione; nessuna garanzia.',
  
- sH:'Cosa dichiarano gli altri',sample:'Cifre di esempio finché il contatore non è attivo.',live:n=>`${n} dichiarazioni negli ultimi dodici mesi, contate quando copiate, condivise o salvate.`,
+ sH:'Cosa dichiarano gli altri',sample:'Cifre di esempio finché il contatore non è attivo.',live:n=>`${n} dichiarazioni negli ultimi dodici mesi, contate quando copiate, condivise o salvate.`,asOf:t=>`Dati aggiornati: ${t}.`,
  sOut:'Usato come',outs:['Frase','Forma breve','Link','Badge','QR','Nell’immagine (XMP)','Agenti (MCP)'],sWeeks:'Dichiarazioni per settimana',sTop:'Dichiarazioni più frequenti',
  sHow:'Come contiamo',sHowT:'Contiamo solo quando qualcuno copia, condivide o salva una dichiarazione: il livello per area, i dettagli, se l’opera parla per la persona, la lingua e la forma. Nessun cookie, nessun indirizzo IP, solo totali settimanali. Le settimane con meno di cinque dichiarazioni restano fuori dai totali; le combinazioni compaiono solo da cinque occorrenze. Le cifre si possono falsare; danno un’idea, non una misura. La settimana in corso compare solo quando è finita.',
  cH:'Contatto',cLead:'Domande, errori, traduzioni, idee: scrivici.',cName:'Nome',cMail:'E-mail',opt:'facoltativo',cMailH:'solo se desideri una risposta',cMsg:'Messaggio',cSend:'Invia',cSent:'Grazie, il tuo messaggio è arrivato.',cSending:'Invio in corso …',cFail:'Invio non riuscito. Riprova più tardi.',cOff:'Il modulo di contatto arriverà presto.',cEmpty:'Scrivi un messaggio.',
@@ -79,7 +79,7 @@ es:{imgWriteXmp:'Los metadatos de esta imagen no se pueden completar aquí.',img
  copied:'Copiado.',fail:'No se pudo copiar ni guardar la imagen.',
  checkHead:'Declaración de quien publicó esto',subsH:'Detalles',zeigeT:'Declaración',checkNote:'Una autodeclaración; sin garantía.',
  
- sH:'Lo que indican otros',sample:'Cifras de ejemplo hasta que funcione el contador.',live:n=>`${n} declaraciones de los últimos doce meses, contadas al copiar, compartir o guardar.`,
+ sH:'Lo que indican otros',sample:'Cifras de ejemplo hasta que funcione el contador.',live:n=>`${n} declaraciones de los últimos doce meses, contadas al copiar, compartir o guardar.`,asOf:t=>`Datos hasta el ${t}.`,
  sOut:'Usado como',outs:['Frase','Forma corta','Enlace','Insignia','QR','En la imagen (XMP)','Agentes (MCP)'],sWeeks:'Declaraciones por semana',sTop:'Declaraciones más frecuentes',
  sHow:'Cómo contamos',sHowT:'Solo contamos cuando alguien copia, comparte o guarda una declaración: el nivel por área, los detalles, si la obra habla por la persona, el idioma y la forma. Sin cookies, sin dirección IP, solo totales semanales. Las semanas con menos de cinco declaraciones quedan fuera de los totales; las combinaciones aparecen solo a partir de cinco menciones. Las cifras se pueden falsear; dan una idea, no una medición. La semana en curso solo aparece cuando termina.',
  cH:'Contacto',cLead:'Preguntas, errores, traducciones, ideas: escríbenos.',cName:'Nombre',cMail:'Correo',opt:'opcional',cMailH:'solo si quieres respuesta',cMsg:'Mensaje',cSend:'Enviar',cSent:'Gracias, tu mensaje ha llegado.',cSending:'Enviando …',cFail:'No se pudo enviar. Inténtalo más tarde.',cOff:'El formulario de contacto llegará pronto.',cEmpty:'Escribe un mensaje.',
@@ -93,7 +93,7 @@ pt:{imgWriteXmp:'Os metadados desta imagem não podem ser completados aqui.',img
  copied:'Copiado.',fail:'Não foi possível copiar nem guardar a imagem.',
  checkHead:'Declaração de quem publicou isto',subsH:'Detalhes',zeigeT:'Declaração',checkNote:'Uma autodeclaração; sem garantia.',
  
- sH:'O que outros indicam',sample:'Números de exemplo até o contador funcionar.',live:n=>`${n} declarações nos últimos doze meses, contadas ao copiar, partilhar ou guardar.`,
+ sH:'O que outros indicam',sample:'Números de exemplo até o contador funcionar.',live:n=>`${n} declarações nos últimos doze meses, contadas ao copiar, partilhar ou guardar.`,asOf:t=>`Dados até ${t}.`,
  sOut:'Usado como',outs:['Frase','Forma curta','Link','Selo','QR','Na imagem (XMP)','Agentes (MCP)'],sWeeks:'Declarações por semana',sTop:'Declarações mais frequentes',
  sHow:'Como contamos',sHowT:'Só contamos quando alguém copia, partilha ou guarda uma declaração: o nível por área, os detalhes, se a obra fala pela pessoa, o idioma e a forma. Sem cookies, sem endereço IP, apenas totais semanais. As semanas com menos de cinco declarações ficam fora dos totais; as combinações só aparecem a partir de cinco menções. Os números podem ser falseados; dão uma ideia, não uma medição. A semana em curso só aparece depois de terminar.',
  cH:'Contacto',cLead:'Perguntas, erros, traduções, ideias: escreva-nos.',cName:'Nome',cMail:'E-mail',opt:'opcional',cMailH:'só se quiser resposta',cMsg:'Mensagem',cSend:'Enviar',cSent:'Obrigado, a sua mensagem chegou.',cSending:'A enviar …',cFail:'Não foi possível enviar. Tente mais tarde.',cOff:'O formulário de contacto chega em breve.',cEmpty:'Escreva uma mensagem.',
@@ -107,7 +107,7 @@ nl:{imgWriteXmp:'De metadata van deze afbeelding kunnen hier niet worden aangevu
  copied:'Gekopieerd.',fail:'De afbeelding kon niet worden gekopieerd of opgeslagen.',
  checkHead:'Verklaring van wie dit heeft gepubliceerd',subsH:'Details',zeigeT:'Verklaring',checkNote:'Een eigen verklaring; geen garantie.',
  
- sH:'Wat anderen aangeven',sample:'Voorbeeldcijfers tot de teller draait.',live:n=>`${n} verklaringen in de laatste twaalf maanden, geteld bij kopiëren, delen of opslaan.`,
+ sH:'Wat anderen aangeven',sample:'Voorbeeldcijfers tot de teller draait.',live:n=>`${n} verklaringen in de laatste twaalf maanden, geteld bij kopiëren, delen of opslaan.`,asOf:t=>`Stand per ${t}.`,
  sOut:'Gebruikt als',outs:['Zin','Korte vorm','Link','Badge','QR','In de afbeelding (XMP)','Agents (MCP)'],sWeeks:'Verklaringen per week',sTop:'Meest gekozen',
  sHow:'Zo tellen we',sHowT:'We tellen alleen als iemand een verklaring kopieert, deelt of opslaat: het niveau per gebied, de details, of het werk voor iemand spreekt, de taal en de vorm. Geen cookies, geen IP-adres, alleen weektotalen. Weken met minder dan vijf verklaringen tellen niet mee in de totalen; combinaties verschijnen pas vanaf vijf keer. De cijfers zijn te vervalsen; ze geven een indruk, geen meting. De lopende week verschijnt pas als die voorbij is.',
  cH:'Contact',cLead:'Vragen, fouten, vertalingen, ideeën: schrijf ons.',cName:'Naam',cMail:'E-mail',opt:'optioneel',cMailH:'alleen als je antwoord wilt',cMsg:'Bericht',cSend:'Versturen',cSent:'Dank je, je bericht is aangekomen.',cSending:'Wordt verzonden …',cFail:'Versturen lukte niet. Probeer het later opnieuw.',cOff:'Het contactformulier komt binnenkort.',cEmpty:'Schrijf een bericht.',
@@ -121,7 +121,7 @@ pl:{imgWriteXmp:'Metadanych tego obrazu nie da się tu uzupełnić.',imgWrite:'Z
  copied:'Skopiowano.',fail:'Nie udało się skopiować ani zapisać obrazu.',
  checkHead:'Deklaracja osoby, która to opublikowała',subsH:'Szczegóły',zeigeT:'Deklaracja',checkNote:'Deklaracja własna; bez gwarancji.',
  
- sH:'Co podają inni',sample:'Przykładowe liczby, dopóki licznik nie działa.',live:n=>`${n} deklaracji z ostatnich dwunastu miesięcy, liczonych przy kopiowaniu, udostępnianiu lub zapisywaniu.`,
+ sH:'Co podają inni',sample:'Przykładowe liczby, dopóki licznik nie działa.',live:n=>`${n} deklaracji z ostatnich dwunastu miesięcy, liczonych przy kopiowaniu, udostępnianiu lub zapisywaniu.`,asOf:t=>`Stan na ${t}.`,
  sOut:'Użyto jako',outs:['Zdanie','Krótka forma','Link','Plakietka','QR','W obrazie (XMP)','Agenci (MCP)'],sWeeks:'Deklaracje na tydzień',sTop:'Najczęstsze deklaracje',
  sHow:'Jak liczymy',sHowT:'Liczymy tylko wtedy, gdy ktoś kopiuje, udostępnia lub zapisuje deklarację: poziom w każdym obszarze, szczegóły, czy dzieło mówi za daną osobę, język i formę. Bez ciasteczek, bez adresu IP, tylko sumy tygodniowe. Tygodnie z mniej niż pięcioma deklaracjami nie wchodzą do sum; kombinacje pojawiają się dopiero od pięciu wskazań. Liczby można sfałszować; dają obraz, a nie pomiar. Bieżący tydzień pojawia się dopiero po jego zakończeniu.',
  cH:'Kontakt',cLead:'Pytania, błędy, tłumaczenia, pomysły: napisz do nas.',cName:'Imię',cMail:'E-mail',opt:'opcjonalnie',cMailH:'tylko jeśli chcesz odpowiedzi',cMsg:'Wiadomość',cSend:'Wyślij',cSent:'Dziękujemy, wiadomość dotarła.',cSending:'Wysyłanie …',cFail:'Nie udało się wysłać. Spróbuj później.',cOff:'Formularz kontaktowy wkrótce.',cEmpty:'Napisz wiadomość.',

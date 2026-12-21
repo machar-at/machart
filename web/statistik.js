@@ -1,5 +1,5 @@
 {
-const {CFG, $, esc, L, onLang, sentence, shapeIcon, respIcon, SUB_CAT} = KIH;
+const {CFG, $, esc, L, lang, onLang, sentence, shapeIcon, respIcon, SUB_CAT} = KIH;
 // Beispielzahlen, bis der Zähler läuft
 const SAMPLE = {n:412, c:[[201,148,49,14],[262,96,41,13],[214,121,56,21],[118,92,77,125]], k:[96,40,35,9,92], p:[61,351],
   out:{satz:221,kurz:40,link:58,plakette:97,qr:36,bild:18,mcp:12}, kombi:[['1003-1',61],['0003-1',44],['1102-1',29],['0013-1',22],['2232-0',14]]};
@@ -11,9 +11,20 @@ function bars(title, labels, vals, icons){
   return `<div><h2 class="gruppe">${title}</h2>` + labels.map((l,i)=>`<div class="bar"><span>${icons ? icons[i] + ' ' : ''}${esc(l)}</span><b style="width:${(vals[i]/max*100).toFixed(1)}%"></b><em>${esc(vals[i])}</em></div>`).join('') + '</div>';
 }
 function kombi(k){ const r = /^([0-3]{4})-([01])$/.exec(k); return r ? {c:[...r[1]].map(Number), k:0, p:+r[2]} : null; }
+// Sonntag der Kalenderwoche „2026-W50“ (ISO: Woche 1 enthält den 4. Januar), als Datum in UTC
+function sonntag(k){
+  const r = /^(\d{4})-W(\d{2})$/.exec(k); if (!r) return null;
+  const j = +r[1], wtag4 = new Date(Date.UTC(j, 0, 4)).getUTCDay() || 7;   // ISO-Wochentag des 4. Januar, 1–7
+  return new Date(Date.UTC(j, 0, 4 + 7 * r[2] - wtag4));
+}
+// Stand: letzte abgeschlossene Woche aus wochen.json; ohne echte Zahlen kein Stand (Vikunja 1382)
+function stand(){
+  const tag = w && sonntag(Object.keys(w).pop());
+  return tag ? ' ' + L().asOf(new Intl.DateTimeFormat(lang(), {dateStyle: 'long', timeZone: 'UTC'}).format(tag)) : '';
+}
 function draw(){
   const l = L(), leer = d && d.n === 0;   // vor der ersten abgeschlossenen Woche
-  $('note').textContent = leer ? l.sEmpty : d ? l.live(d.n) : kaputt ? l.statsDown : l.sample;
+  $('note').textContent = leer ? l.sEmpty : d ? l.live(d.n) + stand() : kaputt ? l.statsDown : l.sample;
   // Beispielzahlen nur, wenn gar kein Zähler eingestellt ist; sonst lieber nichts als Erfundenes
   const x = d || (CFG.STATS_JSON ? null : SAMPLE);
   const nichts = !x || leer;

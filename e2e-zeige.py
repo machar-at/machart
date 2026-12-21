@@ -278,10 +278,20 @@ def lauf(p):
     # Zahlen wie vom Dienst (server.stats), damit „Verwendet als“ gezeichnet wird
     stats={'n':40,'c':[[10,10,10,10]]*4,'k':[1,2,3,4,5],'p':[6,34],'lang':{'de':40},'kombi':[],
            'out':{'satz':20,'kurz':1,'link':6,'plakette':9,'qr':3,'bild':7,'mcp':2}}
-    ctx=b.new_context(locale='de-DE'); ctx.route('**/stats.json', lambda r: r.fulfill(json=stats)); pg=ctx.new_page(); pg.goto(BASE+'statistik.html')
+    ctx=b.new_context(locale='de-DE'); ctx.route('**/stats.json', lambda r: r.fulfill(json=stats)); pg=ctx.new_page()
+    with pg.expect_response('**/wochen.json'):   # erst die (fehlende) wochen.json abwarten, sonst prüfte „ohne Stand“ nur „noch nicht geladen“
+        pg.goto(BASE+'statistik.html')
     pg.wait_for_selector('#bars .bar')
+    balken_note=pg.inner_text('#note')
     balken=pg.evaluate("()=>Object.fromEntries([...document.querySelectorAll('#bars .bar')].map(e=>[e.querySelector('span').textContent.trim(), e.querySelector('em').textContent]))")
     ok('Balken „Im Bild (XMP)“ zeigt out.bild', balken.get('Im Bild (XMP)')=='7' and balken.get('QR')=='3', balken)
+    # Stand aus wochen.json: Sonntag der letzten Woche, in der Sprache der Seite (Vikunja 1382)
+    for loc, soll in [('de-DE', 'Stand: 13. Dezember 2026.'), ('en-US', 'As of December 13, 2026.')]:
+        ctx=b.new_context(locale=loc); ctx.route('**/stats.json', lambda r: r.fulfill(json=stats))
+        ctx.route('**/wochen.json', lambda r: r.fulfill(json={'2026-W49': 5, '2026-W50': 35})); pg=ctx.new_page(); pg.goto(BASE+'statistik.html')
+        pg.wait_for_function("s=>document.getElementById('note').textContent.endsWith(s)", arg=soll, timeout=3000)
+        ok(f'Stand {loc}: „{soll}“', pg.inner_text('#note').endswith(soll), pg.inner_text('#note'))
+    ok('ohne wochen.json kein Stand', 'Stand' not in balken_note, balken_note)
     b.close()
 # Auch bei einem Absturz eine Ergebnisdatei schreiben: sonst läse man die alte für die neue
 try:

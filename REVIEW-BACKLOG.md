@@ -19,10 +19,11 @@ Stand 2026-12-18. Betrieb und Prüfskript: dotfiles `docs/dienste/machart.md`,
 - **Statistik statisch:** der Timer schreibt `stats.json`/`wochen.json`, nur
   abgeschlossene Wochen; der Dienst rechnet sie nicht mehr je Abruf.
   Erledigt 2026-12-17 (Zwischenspeicher), statisch seit 2026-12-18.
-- **Statistikseite zeigt den Stand** („Stand: KW …“ aus `wochen.json`):
-  Besucher sähen, wenn der Timer hängt. Offen (braucht Texte in acht
-  Sprachen in `app.js`, dann `kern-bauen.py`); bis dahin meldet es
-  `machart-pruefen.py --live`.
+- **Statistikseite zeigt den Stand** („Stand: 13. Dezember 2026.“, Sonntag
+  der letzten Woche aus `wochen.json`, Datum in der Sprache der Seite):
+  Besucher sähen, wenn der Timer hängt. Ohne echte Zahlen kein Stand. Ein
+  Timer, der gar nicht läuft, meldet sich nicht per ntfy; das fängt weiter
+  nur `machart-pruefen.py --live`. Erledigt 2026-12-21.
 - **Fehlerzähler ohne IP:** abgewiesene POSTs je Woche und Grund, nur für den
   Betreiber (`server.py --fehler`), nicht in `stats.json`. Erledigt 2026-12-18.
 - **Prüfskript:** dotfiles `skripte/machart-pruefen.py` (lokal, `--live`).
