@@ -8,7 +8,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-ap
 /* bis app.js übersetzt hat (thema.js); die 404-Seite ist zweisprachig und lädt kein app.js */
 :root[data-warten] body:not([data-page="404.html"]){visibility:hidden}
 a{color:inherit}
-.band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px)}
+.band{padding-block:clamp(24px,min(4vw,5vh),48px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1100px;margin:0 auto}
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:14px;border-bottom:1px solid var(--rule)}
 .logo{font-weight:700;text-decoration:none;display:flex;gap:8px;align-items:center;min-height:44px}
@@ -66,7 +66,7 @@ footer p{max-width:70ch;color:var(--mute);font-size:15px}
 .field>span{display:block;font-weight:600;margin-bottom:6px}
 .field small{font-weight:400;color:var(--mute)}
 input[type=text],input[type=email],textarea{font:inherit;font-size:16px;width:100%;max-width:560px;padding:10px 12px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
-textarea{min-height:160px;resize:vertical}
+textarea{min-height:clamp(96px,20vh,160px);resize:vertical}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .legal{max-width:70ch}
 .legal h2{font-size:17px;margin:22px 0 6px}
