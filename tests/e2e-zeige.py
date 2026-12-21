@@ -1,6 +1,6 @@
 # E2E der Erklärungsseite (zeige.html), der Plakette und des Farbschema-Knopfs, unter der CSP von csp-eigen.
 # Geprüft wird, was ausgerollt wird (verkleinerte Skripte): erst python3 -I werkzeuge/ausgabe-bauen.py /tmp/machart-aus
-# Aufruf: (cd /tmp/machart-aus && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-zeige.py e2e-zeige-ergebnis.txt
+# Aufruf: (cd /tmp/machart-aus && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I tests/e2e-zeige.py tests/e2e-zeige-ergebnis.txt
 # Braucht python-playwright und /usr/bin/chromium.
 import atexit
 import base64
@@ -166,7 +166,7 @@ def lauf(p):
     pg,wartet=haengend('index.html','en-US','de'); ok('Browser en, de gespeichert: sofort sichtbar', sicht(pg)=='visible')
     pg,wartet=haengend('index.html','de-DE','fr'); ok('Browser de, fr gespeichert: verborgen', sicht(pg)=='hidden')
     pg=page('index.html'); alle=pg.evaluate("()=>Object.keys(KIH.T).sort()")
-    muster=re.search(r"\^\(([a-z|]+)\)\$", open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'web/thema.js')).read())
+    muster=re.search(r"\^\(([a-z|]+)\)\$", open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../web/thema.js')).read())
     ok('thema.js kennt genau die Sprachen aus app.js', bool(muster) and sorted(muster[1].split('|'))==alle, alle)
     pg,wartet=haengend('index.html','en-US'); wartet[0].abort(); pg.wait_for_timeout(2300)
     ok('app.js fehlt: nach 2 s doch sichtbar', sicht(pg)=='visible')

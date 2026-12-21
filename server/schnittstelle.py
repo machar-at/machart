@@ -3,7 +3,7 @@
 Reine Funktionen ohne HTTP und ohne Datenbank; server.py verdrahtet sie. Die
 API rechnet nur und zählt nie (GET wird von Crawlern und Link-Vorschauen
 abgerufen). Schlüssel englisch wie web/schema/v1.json. Konzept:
-konzept-agenten.md. Fehlermeldungen sind englisch und sagen, was erlaubt
+doku/konzept-agenten.md. Fehlermeldungen sind englisch und sagen, was erlaubt
 ist: Agenten lernen aus ihnen.
 """
 import re

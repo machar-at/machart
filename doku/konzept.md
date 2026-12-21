@@ -8,7 +8,7 @@ Projekt „KI-Hinweis“ und „Faser“.)
 nicht (Unterschrift über Fäden, dunkle Plakette, Abschalten der Zählung, Hinweis auf
 Art. 50). Was gilt, steht in der Erklärung (`web/spec.html`) und in `web/llms.txt`.
 Grundlage: `recherche.md`.
-Schwesterprojekt von Fäden (`../faeden`), aber eine eigene App.
+Schwesterprojekt von Fäden, aber eine eigene App.
 
 ## 1. In drei Sätzen
 

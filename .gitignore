@@ -1,2 +1,9 @@
-*.sqlite
 __pycache__/
+node_modules/
+# Zähler und Nachrichten des Dienstes, Zugänge
+*.sqlite
+*.sqlite-*
+.env
+# Ergebnisse der Browser-Tests
+tests/*-ergebnis.txt
+.claude/settings.local.json

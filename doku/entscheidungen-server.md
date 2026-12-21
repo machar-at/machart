@@ -1,4 +1,4 @@
-# Review-Backlog
+# Entscheidungen zum Server
 
 Stand 2026-12-18. Betrieb und Prüfskript: dotfiles `docs/dienste/machart.md`,
 `skripte/machart-pruefen.py`. Weitere offene Aufgaben stehen in Vikunja

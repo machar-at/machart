@@ -7,7 +7,7 @@ das ein fremder Origin oder DNS-Rebinding erreichen könnte; deshalb nimmt der
 Dienst hier jeden Origin an (die Spezifikation verlangt die Prüfung für
 Server mit Zustand oder lokalem Zugriff).
 
-Grundsätze (konzept-agenten.md): Die Angabe ist freiwillig; wenn, dann so
+Grundsätze (doku/konzept-agenten.md): Die Angabe ist freiwillig; wenn, dann so
 ehrlich wie möglich. Das steht in der Werkzeugbeschreibung, denn die liest das
 Modell (instructions fasst nur zusammen). Die Werkzeuge nehmen keinen Text des Werks an:
 Gründe und Werk bleiben im Chat, unser Server erfährt nichts darüber.

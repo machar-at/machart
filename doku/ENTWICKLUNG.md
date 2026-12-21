@@ -1,6 +1,6 @@
 # Machart: Aufbau und Werkzeuge
 
-Für alle, die am Code arbeiten. Was Machart ist: [README.md](README.md).
+Für alle, die am Code arbeiten. Was Machart ist: [README.md](../README.md).
 
 Eine Plakette, die angibt, wie KI an einem Werk beteiligt war: vier Bereiche
 (Idee, Recherche, Inhalt, Schliff) mit je vier Stufen, dazu, ob der Inhalt für einen spricht.
@@ -21,12 +21,12 @@ Live: https://machar.at (bis 2026-12-18 machart.example.org, leitet dauerhaft um
 | `werkzeuge/test_sql.py` | führt `web/schema/v1-{postgresql,sqlite,mysql}.sql` an echten Datenbanken aus (SQLite, PostgreSQL und MariaDB als Wegwerf-Instanz über einen Unix-Socket): berechneter Code = `kern.encode` für alle Angaben, Ungültiges wird abgewiesen |
 | `werkzeuge/test_xml.py` | prüft XML und JSON-LD aus `api/v1` für alle Angaben in allen Sprachen gegen `web/schema/v1.xsd` und gegen die Angabe; braucht python-lxml |
 | `deploy.sh` | baut die Ausgabe und schiebt sie nach machar.at (Server-Setup: dotfiles, `setup-server.sh machart`) |
-| `konzept.md`, `recherche.md` | Konzept und Recherche zu bestehenden Ansätzen |
-| `konzept-agenten.md` | Konzept für API, MCP und Regeln für KI-Agenten |
-| `e2e-zeige.py`, `e2e-dokument.py`, `e2e-speicher.py` | Tests im Browser gegen die gebaute Ausgabe (Seiten, Dateien schreiben und lesen, Speicher bei großen Dateien) |
+| `doku/konzept.md`, `doku/recherche.md` | erstes Konzept und Recherche zu bestehenden Ansätzen |
+| `doku/konzept-agenten.md` | Konzept für API, MCP und Regeln für KI-Agenten |
+| `tests/` | `e2e-zeige.py`, `e2e-dokument.py`, `e2e-speicher.py`: Tests im Browser gegen die gebaute Ausgabe (Seiten, Dateien schreiben und lesen, Speicher bei großen Dateien) |
 | `.claude/skills/machart-ui/` | Gestaltungsregeln für KI-Agenten (nach No Slop UI, MIT) |
-| `REVIEW-BACKLOG.md` | erledigte Punkte und Entscheidungen zum Server-Dienst |
+| `doku/entscheidungen-server.md` | Entscheidungen und erledigte Punkte zum Server-Dienst |
 
-Tests: `python3 server/test_server.py`, `python3 werkzeuge/test_ausgabe_bauen.py`. Schwesterprojekt: Fäden.
+Tests: `python3 server/test_server.py`, `python3 werkzeuge/test_ausgabe_bauen.py`. Aufruf der Browser-Tests: oben in jeder Datei. Schwesterprojekt: Fäden.
 
-Lizenzen: siehe [README.md](README.md#license).
+Lizenzen: siehe [README.md](../README.md#license).

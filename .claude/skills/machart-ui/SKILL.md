@@ -12,7 +12,7 @@ ein eigenes, festes System, das unten steht und Vorrang hat.
 
 Gestalte für die Person, die die Seite benutzt. Bestimme zuerst, welche
 Entscheidung oder Handlung der Bildschirm tragen soll, und erhalte, was schon
-funktioniert. Quellen: `konzept.md` (Abschnitt 2 und 7a), `web/style.css`,
+funktioniert. Quellen: `doku/konzept.md` (Abschnitt 2 und 7a), `web/style.css`,
 die Commits zum Design (`git log --grep=Design`, `--grep=Fokus`,
 `--grep=Logo`) und die Entwürfe in `web/archiv/`.
 
@@ -135,7 +135,7 @@ beschreiben.
 | Wörter der Plakette (`ki`, `cats`, `resp`) | `werkzeuge/schrift-bauen.py`, dann `kern-bauen.py` |
 | Aussehen der Plakette, Schrift, `pngBlob` | `werkzeuge/messpunkte-bauen.py`, dann `kern-bauen.py`, dotfiles `setup-server.sh machart` |
 | Logo, Schrift oder Text des Vorschaubilds | `werkzeuge/vorschau-bauen.py` |
-| jede sichtbare Änderung | `werkzeuge/barrierefrei-pruefen.py`; bei `zeige.html`, Plakette oder Farbschema-Knopf zusätzlich `e2e-zeige.py` |
+| jede sichtbare Änderung | `werkzeuge/barrierefrei-pruefen.py`; bei `zeige.html`, Plakette oder Farbschema-Knopf zusätzlich `tests/e2e-zeige.py` |
 
 Ausrollen ist nicht Teil dieses Skills: kein `deploy.sh` ohne Auftrag.
 
@@ -159,4 +159,4 @@ Machart-Muster.
 | Webfonts, CDN, fremde Symbolsätze | Systemschrift, Lucide aus `web/vendor/` |
 | Text fest im HTML oder nur auf Deutsch | `T` in `app.js`, alle acht Sprachen |
 | Zusätzlicher Schritt oder „Erzeugen“-Knopf | live aus der vorbelegten Auswahl |
-| Neue Zählwerte, Tracking, Ereignisse | nichts; jeder weitere Wert macht die Zählung persönlicher (`konzept.md` 7) |
+| Neue Zählwerte, Tracking, Ereignisse | nichts; jeder weitere Wert macht die Zählung persönlicher (`doku/konzept.md` 7) |

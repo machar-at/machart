@@ -49,7 +49,7 @@ aufführen. Nach der Checkliste von No Slop UI 0.8.3 (MIT), angepasst.
 
 - [ ] `kern-bauen.py` nach `app.js`-Änderung
 - [ ] `barrierefrei-pruefen.py` (Exit 0)
-- [ ] `e2e-zeige.py`, falls `zeige.html`, Plakette oder Farbschema-Knopf berührt
+- [ ] `tests/e2e-zeige.py`, falls `zeige.html`, Plakette oder Farbschema-Knopf berührt
 - [ ] dotfiles `skripte/machart-pruefen.py`
 
 ## Urteil
