@@ -9,6 +9,8 @@ import importlib.util
 import os
 import pathlib
 import re
+import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -44,7 +46,23 @@ class Echt(unittest.TestCase):
             for rel in re.findall(r'\b(?:src|href)="([^":?#]+\.(?:js|css|svg))"', seite.read_text(encoding="utf-8")):
                 with self.subTest(seite=seite.name, rel=rel):
                     self.assertRegex(rel, GEHASHT)
-                    self.assertTrue((seite.parent / rel).is_file())
+                    ordner = self.aus if seite.parent.name == "en" else seite.parent  # nginx liefert en/ ab der Wurzel
+                    self.assertTrue((ordner / rel).is_file())
+
+    def test_englische_seiten(self):
+        namen = {p.name for p in self.aus.glob("*.html")}
+        self.assertEqual({p.name for p in (self.aus / "en").glob("*.html")}, namen)
+        for name in namen:
+            with self.subTest(name=name):
+                de, en = ((o / name).read_text(encoding="utf-8") for o in (self.aus, self.aus / "en"))
+                self.assertIn('<html lang="de">', de)
+                self.assertIn('<html lang="en">', en)
+                self.assertNotIn('<p class="lead nojs">', en)
+                verweise = [set(re.findall(r'\b(?:src|href)="([^"]+)"', s)) for s in (de, en)]
+                self.assertEqual(*verweise)  # dieselben Skripte, Stile und Ziele
+                for endung in ("", ".gz"):  # verschiedene Zeit, also nie derselbe ETag
+                    zeiten = {int((o / (name + endung)).stat().st_mtime) for o in (self.aus, self.aus / "en")}
+                    self.assertEqual(len(zeiten), 2)
 
     def test_nur_gehashte_namen_passen_aufs_muster(self):
         # Sonst gäbe nginx eine veränderliche Datei ein Jahr lang "immutable" aus
@@ -75,6 +93,44 @@ class Echt(unittest.TestCase):
                         self.assertEqual(p.stat().st_mtime, q.stat().st_mtime)  # ETag bleibt
 
 
+class Englisch(unittest.TestCase):
+    """Was der Generator der englischen Seiten nicht versteht, bricht laut ab (Kopie von web/ und werkzeuge/)."""
+
+    def bauen(self, datei, alt, neu):
+        with tempfile.TemporaryDirectory() as t:
+            t = pathlib.Path(t)
+            (t / "web").mkdir()
+            (t / "werkzeuge").mkdir()
+            for p in [*WEB.glob("*.html"), WEB / "app.js", WEB / "favicon.svg"]:
+                shutil.copy2(p, t / "web")
+            for p in pathlib.Path(__file__).parent.glob("*.mjs"):
+                shutil.copy2(p, t / "werkzeuge")
+            text = (t / "web" / datei).read_text(encoding="utf-8")
+            self.assertIn(alt, text)
+            (t / "web" / datei).write_text(text.replace(alt, neu, 1), encoding="utf-8")
+            lauf = subprocess.run(["node", str(t / "werkzeuge/texte-einsetzen.mjs"), "--englisch", str(t / "en")], capture_output=True, text=True)
+            return lauf, (t / "en" / datei).read_text(encoding="utf-8") if (t / "en" / datei).exists() else ""
+
+    def test_abbruch(self):
+        for datei, alt, neu, meldung in (
+                ("index.html", "</main>", "<p>Das ist neu und nicht übersetzt.</p></main>", "bleibt Deutsch"),
+                ("index.html", "</main>", '<img alt="Bild für dich"></main>', "bleibt Deutsch"),
+                ("kontakt.html", '<header class="band top" id="top">', '<header id="top" class="band top">', "0-mal"),
+                ("index.html", "Eine Angabe, wie viel KI", "Neue Angabe, wie viel KI", "ohne englischen Text"),
+                ("index.html", "</head>", '<meta name="description" content="Neu"></head>', "ohne englischen Text"),
+                ("kontakt.html", '<p class="lead nojs" lang="en">', '<p class="nojs" lang="en">', "nicht in beiden")):
+            with self.subTest(neu=neu):
+                lauf, _ = self.bauen(datei, alt, neu)
+                self.assertNotEqual(lauf.returncode, 0)
+                self.assertIn(meldung, lauf.stderr)
+
+    def test_hidden_an_anderer_stelle(self):
+        lauf, en = self.bauen("rechtliches.html", 'data-lang="en" lang="en" hidden>', 'hidden data-lang="en" lang="en">')
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        self.assertRegex(en, r'<div class="legal" data-lang="en" lang="en">')
+        self.assertRegex(en, r'data-lang="de" lang="de" hidden>')
+
+
 class Kaputt(unittest.TestCase):
     """Eigene kleine web/-Ordner: Fehler brechen den Bau laut ab."""
 
@@ -87,6 +143,9 @@ class Kaputt(unittest.TestCase):
         alt = ausgabe.WEB
         ausgabe.WEB = self.web
         self.addCleanup(setattr, ausgabe, "WEB", alt)
+        # Die kleinen Ordner haben kein echtes app.js mit Wörtern: ohne englische Fassung bauen
+        self.addCleanup(setattr, ausgabe, "englisch", ausgabe.englisch)
+        ausgabe.englisch = lambda ziel: None
 
     def bauen(self, html):
         (self.web / "index.html").write_text(html)

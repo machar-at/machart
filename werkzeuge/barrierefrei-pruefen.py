@@ -158,13 +158,44 @@ def uebersetzt(b, basis):
     ctx.close()
 
 
-def ohne_js(b, basis):
+def sprachfassung(b, basis):
+    """Deutsch oder Englisch vom Server: vor app.js steht nur da, was der Besucher lesen will (thema.js)."""
+    def vor_app(locale, gespeichert=None):
+        ctx = b.new_context(locale=locale)
+        if gespeichert:
+            ctx.add_init_script(f"localStorage.setItem('kih-lang', '{gespeichert}')")
+        ctx.route(re.compile(r"/app\.[0-9a-f]{10}\.js$"), lambda route: None)  # app.js bleibt hängen
+        pg = ctx.new_page()
+        pg.goto(basis, wait_until="commit")
+        pg.wait_for_selector("h1", state="attached")
+        ist = pg.evaluate("[document.documentElement.lang, getComputedStyle(document.body).visibility]")
+        ctx.close()
+        return ist
+    for locale, gespeichert, soll in (("de-AT", None, ["de", "visible"]), ("en-US", None, ["en", "visible"]),
+                                      ("sv-SE", None, ["en", "visible"]), ("fr-FR", None, ["en", "hidden"]),
+                                      ("en-US", "de", ["en", "hidden"]), ("de-DE", "en", ["de", "hidden"]),
+                                      ("fr-FR", "en", ["en", "visible"])):
+        ist = vor_app(locale, gespeichert)
+        pruefe(ist == soll, f"vor app.js, Browser {locale}, gewählt {gespeichert}: {soll} {ist if ist != soll else ''}")
+    # Mit JavaScript lässt sich die englische Fassung ganz auf Deutsch stellen
+    pg = oeffne(b, basis + "rechtliches.html", locale="en-US")
+    pg.select_option("#langSel", "de")
+    pruefe(pg.locator("h1").inner_text() == "Rechtliches" and pg.locator("[data-lang=de]").first.is_visible()
+           and not pg.locator("[data-lang=en]").first.is_visible(), "englische Fassung auf Deutsch umgestellt")
+    pg.close()
+
+
+def ohne_js(b, basis, locale):
     """Ohne JavaScript (Vikunja 1365): Menü, h1, keine leeren Beschriftungen, Hinweis wo es nicht geht."""
-    ctx = b.new_context(java_script_enabled=False, locale="de-DE")
+    ctx = b.new_context(java_script_enabled=False, locale=locale)
     for s in SEITEN:
         pg = ctx.new_page()
         pg.goto(basis + s)
         name = s.split("#")[0]
+        if locale.startswith("en"):
+            deutsch = pg.locator("body").evaluate("""e => [...e.querySelectorAll('p,h1,h2,li,a,legend,span')].filter(x => x.checkVisibility()
+              && !x.closest('table') && /\\b(und|der|die|nicht|eine|für)\\b/.test(x.innerText)).map(x => x.innerText.slice(0, 60))""")
+            pruefe(pg.locator("html").get_attribute("lang") == "en" and not deutsch, f"ohne JS en {s}: nur Englisch {deutsch[:3]}")
         leer = pg.evaluate("""() => [...document.querySelectorAll('[data-t]')].filter(e => !e.hidden && !e.closest('[hidden]')
           && !e.textContent.trim()).map(e => e.dataset.t)""")
         pruefe(pg.locator("nav a").count() == 3 and pg.locator("h1:visible").count() >= 1 and not leer,
@@ -199,11 +230,20 @@ def main():
             def log_message(self, *a):
                 pass
 
+            def translate_path(self, path):
+                # Wie nginx (map $machar_at_wurzel): Seiten für alle, die nicht Deutsch wollen, aus en/
+                pfad = pathlib.Path(super().translate_path(path))
+                if pfad == aus:
+                    pfad = aus / "index.html"
+                if pfad.suffix == ".html" and not self.headers.get("Accept-Language", "").lower().startswith("de"):
+                    pfad = aus / "en" / pfad.relative_to(aus)
+                return str(pfad)
+
             def send_error(self, code, message=None, explain=None):
                 # Wie nginx (error_page 404 /404.html): unbekannte Pfade bekommen die eigene Seite
                 if code != 404:
                     return super().send_error(code, message, explain)
-                rumpf = (aus / "404.html").read_bytes()
+                rumpf = pathlib.Path(self.translate_path("/404.html")).read_bytes()
                 self.send_response(404)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(rumpf)))
@@ -217,7 +257,9 @@ def main():
                 b = p.chromium.launch(executable_path="/usr/bin/chromium")
                 axe(b, basis, axe_js)
                 eigene(b, basis)
-                ohne_js(b, basis)
+                ohne_js(b, basis, "de-DE")
+                ohne_js(b, basis, "en-US")
+                sprachfassung(b, basis)
                 uebersetzt(b, basis)
                 b.close()
         finally:

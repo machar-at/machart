@@ -80,6 +80,7 @@ OK    spec.html, Browser en: verborgen, bis app.js übersetzt hat
 OK    Browser de: sofort sichtbar
 OK    Browser en, de gespeichert: sofort sichtbar
 OK    Browser de, fr gespeichert: verborgen
+OK    thema.js kennt genau die Sprachen aus app.js
 OK    app.js fehlt: nach 2 s doch sichtbar
 OK    404 (ohne app.js): sofort sichtbar
 OK    ohne JavaScript: sichtbar

@@ -10,6 +10,9 @@
 - Jede Textdatei (.html .js .css .svg .txt .json .sql .xsd) liegt daneben
   gzip-komprimiert (.gz) für gzip_static: nginx komprimiert dann nicht bei
   jedem Abruf neu.
+- en/ enthält dieselben Seiten auf Englisch (texte-einsetzen.mjs --englisch). nginx
+  liefert sie unter derselben Adresse an alle, deren Browser nicht Deutsch will; ihre
+  Verweise gelten deshalb ab der Wurzel, nicht ab en/.
 - archiv/ (alte Entwürfe) und Punktdateien gehen nicht mit hinaus.
 - Jeder lokale Verweis einer Seite (src/href) muss auf eine Datei der Ausgabe
   zeigen, sonst bricht der Bau ab.
@@ -26,6 +29,7 @@ import os
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
 
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
@@ -45,11 +49,20 @@ def gehasht(pfad):
     return pfad.with_name(f"{pfad.stem}.{h}{pfad.suffix}")
 
 
-def quelle_von(ziel, seite, rel):
+def englisch(ziel):
+    """en/ mit den englischen Seiten; Zeitstempel wie die jüngste Quelle (Seite, Wörter, Werkzeug)."""
+    werkzeug = pathlib.Path(__file__).with_name("texte-einsetzen.mjs")
+    subprocess.run(["node", str(werkzeug), "--englisch", str(ziel / "en")], check=True)
+    for seite in (ziel / "en").glob("*.html"):
+        zeit = max(p.stat().st_mtime for p in (WEB / seite.name, WEB / "app.js", werkzeug))
+        os.utime(seite, (zeit, zeit))
+
+
+def quelle_von(ziel, ordner, seite, rel):
     """Die Datei, auf die rel in seite zeigt; Abbruch, wenn es sie nicht gibt oder sie ausserhalb liegt."""
     if rel.startswith("/"):
         sys.exit(f"FEHLER: {seite.name} verweist mit / am Anfang auf {rel}: nur relative Verweise")
-    quelle = (seite.parent / rel).resolve()
+    quelle = (ordner / rel).resolve()
     if not quelle.is_file() or ziel.resolve() not in quelle.parents:
         sys.exit(f"FEHLER: {seite.name} verweist auf {rel}, das es in der Ausgabe nicht gibt")
     return quelle
@@ -61,24 +74,28 @@ def bauen(ziel):
         sys.exit(f"FEHLER: {ziel} ist kein leerer Ordner")
     shutil.copytree(WEB, ziel, dirs_exist_ok=True,
                     ignore=lambda d, namen: [n for n in namen if n.startswith(".") or (pathlib.Path(d) == WEB and n in WEG)])
+    englisch(ziel)
     namen = {}  # Quelle (absolut) -> Datei mit Prüfsumme (absolut)
 
-    def ersetzen(seite, m, juengste):
-        quelle = quelle_von(ziel, seite, m.group(2))
+    def ersetzen(ordner, seite, m, juengste):
+        quelle = quelle_von(ziel, ordner, seite, m.group(2))
         if quelle not in namen:
             namen[quelle] = gehasht(quelle)
             shutil.copy2(quelle, namen[quelle])
         juengste.append(quelle.stat().st_mtime)
-        return m.group(1) + os.path.relpath(namen[quelle], seite.parent) + m.group(3)
+        return m.group(1) + os.path.relpath(namen[quelle], ordner) + m.group(3)
 
     for seite in sorted(ziel.rglob("*.html")):
         juengste = [seite.stat().st_mtime]
-        text = VERWEIS.sub(lambda m: ersetzen(seite, m, juengste), seite.read_text(encoding="utf-8"))
+        ordner = ziel if seite.parent == ziel / "en" else seite.parent  # wo die Adresse der Seite liegt
+        text = VERWEIS.sub(lambda m: ersetzen(ordner, seite, m, juengste), seite.read_text(encoding="utf-8"))
         for rel in LOKAL.findall(re.sub(r"<base\b[^>]*>", "", text)):  # <base href="/"> (404.html) ist kein Verweis
             if rel not in VOM_SERVER:
-                quelle_von(ziel, seite, rel)
+                quelle_von(ziel, ordner, seite, rel)
         seite.write_text(text, encoding="utf-8")
-        os.utime(seite, (max(juengste), max(juengste)))
+        # Eine Sekunde Versatz: der ETag von nginx ist Zeit und Größe, und beide Sprachen teilen sich die Adresse
+        zeit = max(juengste) + (seite.parent == ziel / "en")
+        os.utime(seite, (zeit, zeit))
     for datei in sorted(ziel.rglob("*")):
         if datei.is_file() and datei.suffix in TEXT:
             gz = datei.with_name(datei.name + ".gz")
