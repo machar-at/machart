@@ -120,6 +120,28 @@ def eigene(b, basis):
     pg.wait_for_timeout(300)
     pg.select_option("#langSel", "fr")
     pruefe(pg.evaluate("document.querySelector('[data-lang=en]').lang") == "en", "Englischer Block bei Französisch mit lang=en")
+    # Erklärseite: die Navigation markiert genau den Abschnitt, den man gerade liest (web/spec.js), auch ganz unten
+    pg.goto(basis + "spec.html")
+    pg.wait_for_timeout(300)
+    marke = lambda: pg.evaluate("[...document.querySelectorAll('.inhalt [aria-current]')].map(a => a.getAttribute('href'))")
+    soll = pg.evaluate("[...document.querySelectorAll('.text section')].map(s => '#' + s.id)")
+    ist = [marke()]
+    for ziel in soll[1:]:
+        pg.click(f".inhalt a[href='{ziel}']")
+        pg.wait_for_timeout(60)
+        ist.append(marke())
+    for y in ("0", "document.documentElement.scrollHeight"):  # danach von Hand ganz nach oben und unten
+        pg.evaluate(f"scrollTo(0, {y})")
+        pg.wait_for_timeout(60)
+        ist.append(marke())
+    pruefe(ist == [[z] for z in soll + [soll[0], soll[-1]]], f"Erklärseite: Navigation markiert den Abschnitt beim Scrollen {ist}")
+    # „Was es ist“ in jeder Sprache, die Technik sonst englisch; genau eine Plakette, in dieser Sprache
+    for sp in ("fr", "pl", "it", "es", "pt", "nl", "en", "de"):
+        pg.select_option("#langSel", sp)
+        sicht = pg.evaluate("""() => { const s = q => [...document.querySelectorAll(q)].filter(e => e.checkVisibility()).map(e => e.closest('[lang]').getAttribute('lang'));
+          return [s('h1'), s('#about h2'), s('#about > div'), s('.machart-plakette'), s('#code h2'), s('.inhalt a[href="#about"] span')]; }""")
+        technik = "de" if sp == "de" else "en"
+        pruefe(sicht == [[sp], [sp], [sp], [sp], [technik], [sp]], f"Erklärseite auf {sp}: {sicht}")
     pg.goto(basis + SEITEN[1])
     pg.wait_for_timeout(400)
     # Die Wörter der Plakette sind Pfade (feste Schrift, werkzeuge/schrift-bauen.py), also kein Text im
@@ -150,8 +172,8 @@ def uebersetzt(b, basis):
         reste = pg.evaluate("""() => { const de = KIH.T.de, en = KIH.T.en;
           const r = [...document.querySelectorAll('[data-t]')].filter(e => typeof de[e.dataset.t] === 'string'
             && de[e.dataset.t] !== en[e.dataset.t] && e.textContent === de[e.dataset.t]).map(e => e.dataset.t);
-          [0, 1, 2].forEach(i => { const a = document.getElementById('nav' + i); if (a && a.textContent === [...de.nav, de.legalNav][i]) r.push('nav' + i); });
-          if ([...de.nav, de.legalNav, de.agents, de.checkHead, de.noData].some(x => document.title === 'Machart · ' + x)) r.push('title');
+          [0, 1, 2, 3].forEach(i => { const a = document.getElementById('nav' + i); if (a && a.textContent === [...de.nav, de.legalNav][i]) r.push('nav' + i); });
+          if ([...de.nav, de.legalNav, de.checkHead, de.noData].some(x => document.title === 'Machart · ' + x)) r.push('title');
           return r; }""")
         pruefe(not reste, f"mit JS en {s}: nichts bleibt deutsch {reste[:5]}")
         pg.close()
@@ -198,7 +220,7 @@ def ohne_js(b, basis, locale):
             pruefe(pg.locator("html").get_attribute("lang") == "en" and not deutsch, f"ohne JS en {s}: nur Englisch {deutsch[:3]}")
         leer = pg.evaluate("""() => [...document.querySelectorAll('[data-t]')].filter(e => !e.hidden && !e.closest('[hidden]')
           && !e.textContent.trim()).map(e => e.dataset.t)""")
-        pruefe(pg.locator("nav a").count() == 3 and pg.locator("h1:visible").count() >= 1 and not leer,
+        pruefe(pg.locator(".top nav a").count() == 4 and pg.locator("h1:visible").count() >= 1 and not leer,
                f"ohne JS {s}: Menü, h1, keine leeren Texte {leer[:3]}")
         if name == "rechtliches.html":
             pruefe(pg.locator('[data-lang=en] h2').first.is_visible(), "ohne JS rechtliches.html: englischer Rechtstext sichtbar")

@@ -116,7 +116,7 @@ class Englisch(unittest.TestCase):
             t = pathlib.Path(t)
             (t / "web").mkdir()
             (t / "werkzeuge").mkdir()
-            for p in [*WEB.glob("*.html"), WEB / "app.js", WEB / "favicon.svg"]:
+            for p in [*WEB.glob("*.html"), WEB / "app.js", WEB / "schrift.js", WEB / "favicon.svg"]:
                 shutil.copy2(p, t / "web")
             for p in pathlib.Path(__file__).parent.glob("*.mjs"):
                 shutil.copy2(p, t / "werkzeuge")

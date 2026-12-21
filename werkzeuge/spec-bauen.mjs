@@ -2,15 +2,15 @@
 // Baut die Spezifikation für Agenten aus den Übersetzungen in web/app.js:
 //   web/llms.txt        Klartext für KI-Agenten (llmstxt.org)
 //   web/schema/v1.json  JSON-Schema der Angabe
-//   web/spec.html       dieselbe Spezifikation für Menschen (de/en)
+//   web/spec.html       Erklärseite für Menschen (de/en), Text in erklaerseite.mjs
 // Aufruf: node werkzeuge/spec-bauen.mjs   (nach jeder Änderung an T in app.js)
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
-import {WEB, stopp, appLaden} from './app-laden.mjs';
+import {WEB, SITE, esc, stopp, appLaden} from './app-laden.mjs';
 import {einsetzen} from './texte-einsetzen.mjs';
+import {erklaerseite} from './erklaerseite.mjs';
 
-const SITE = 'https://machar.at/';
 const SUB_KEYS = ['text', 'images', 'code', 'audio', 'translation'];
 const CAT_KEYS = ['idea', 'research', 'content', 'polish'];
 
@@ -23,7 +23,7 @@ const AN = JSON.parse(execFileSync('python3', ['-I', '-c',
   {cwd: path.join(WEB, '..'), encoding: 'utf8'}));
 const ARTEN = Object.keys(AN.art);
 const artName = {de: {text: 'Text', images: 'Bilder', code: 'Code', audio: 'Ton'}, en: {text: 'Text', images: 'Images', code: 'Code', audio: 'Audio'}};
-const anweisungHtml = l => `<pre>${esc(AN.allg[l])}</pre>\n    <ul>${ARTEN.map(a => `<li><b>${artName[l][a]}</b> (MCP kind <code>${a}</code>): ${esc(AN.art[a][l])}</li>`).join('')}</ul>`;
+const anweisungHtml = l => `<pre>${esc(AN.allg[l])}</pre>\n    <details><summary>${l === 'de' ? 'Zusatz je Art des Werks' : 'Addition for the kind of work'}</summary><ul>${ARTEN.map(a => `<li><b>${artName[l][a]}</b>: ${esc(AN.art[a][l])}</li>`).join('')}</ul></details>`;
 if (!K.SUB_CAT || !K.encode || !K.sentence || !K.clean || !K.short) stopp('window.KIH ohne T/SUB_CAT/encode/sentence/clean/short');
 const {T, SUB_CAT} = K, LANGS = Object.keys(T);
 if (SUB_CAT.join() !== '2,2,2,2,3') stopp(`SUB_CAT ist ${SUB_CAT} -- Bits und Texte in diesem Skript (SUB_KEYS, llms.txt) anpassen`);
@@ -120,7 +120,7 @@ ${beispiele}
 
 **Reading a statement you found**
 
-- Look in the own field first; if there is none, also in description, comment, keywords and title (EXIF, IPTC, XMP, ID3 COMM, MP4 udta, Matroska tags, PDF Info, document properties): a full Machart link or a v1 code found there counts as the statement. Programs without custom fields put it there. The own field wins.
+- Look in the dedicated Machart field first; if there is none, also in description, comment, keywords and title (EXIF, IPTC, XMP, ID3 COMM, MP4 udta, Matroska tags, PDF Info, document properties): a full Machart link or a v1 code found there counts as the statement. Programs without custom fields put it there. The dedicated field wins.
 - Image with the statement in its XMP: the code is in \`machart:code\` (namespace \`https://machar.at/ns/v1#\`).
 - PDF: \`/Machart\` in the document information dictionary (the link), or \`machart:code\` in its XMP metadata.
 - Document with the custom property \`Machart\` (Office Open XML, OpenDocument): its value is the link; the code is in it.
@@ -243,7 +243,7 @@ ${ARTEN.map(a => `- ${artName.en[a]} (kind ${a}): ${AN.art[a].en}`).join('\n')}
 - Code file handed out on its own (script, gist, template): a comment near the top with \`Machart: <link>\`, e.g. \`# Machart: ${SITE}zeige.html#v1-a2233-d4-m0\`; it describes the whole file as it is now. In a Git repository use the trailer. Let your agent add the line and keep it up to date (see "Instruction for agents" above).
 - HTTP API that returns AI-made content: response header \`Machart: <code>\`.
 - Structured data in a web page (JSON-LD, schema.org) and XML: see "Structured data" above; api/v1 returns both ready-made (fields jsonld and xml).
-- The image itself (photo, illustration, JPEG or PNG): the generator writes the statement into the file without uploading it (XMP: \`machart:code\` and \`machart:link\` in the namespace \`https://machar.at/ns/v1#\`, the image data stays as it is). If AI worked on the pixels, it also sets the IPTC digital source type (\`Iptc4xmpExt:DigitalSourceType\`): content 3 → trainedAlgorithmicMedia, content 2 → compositeWithTrainedAlgorithmicMedia, otherwise polish 2–3 → algorithmicallyEnhanced. Content counts for the image if the detail ‘images’ is set or no detail of content is set; polish counts unless the detail ‘translation’ is set. Without AI on the pixels an existing source type stays.
+- The image itself (photo, illustration, JPEG or PNG): the generator writes the statement into the file without uploading it (XMP: \`machart:code\` and \`machart:link\` in the namespace \`https://machar.at/ns/v1#\`, the image data stays as it is). If AI worked on the pixels, it also sets the IPTC digital source type (\`Iptc4xmpExt:DigitalSourceType\`, value: \`http://cv.iptc.org/newscodes/digitalsourcetype/\` followed by the term): content 3 → trainedAlgorithmicMedia, content 2 → compositeWithTrainedAlgorithmicMedia, otherwise polish 2–3 → algorithmicallyEnhanced. Content counts for the image if the detail ‘images’ is set or no detail of content is set; polish counts unless the detail ‘translation’ is set. Without AI on the pixels an existing source type stays, except these three terms.
 - PDF: the entry \`/Machart\` with the link in the document information dictionary, and in the XMP metadata \`machart:code\` and \`machart:link\` (namespace \`https://machar.at/ns/v1#\`, as for images). The generator appends both as an incremental update without uploading the file; the original stays byte for byte. Encrypted and signed PDFs stay as they are.
 - Document (Word, PowerPoint, Excel, OpenDocument): the custom property \`Machart\` with the link (Office Open XML: \`docProps/custom.xml\`, type \`vt:lpwstr\`; OpenDocument: \`meta:user-defined\` in \`meta.xml\`). Set it in the document properties of your office program, or let the generator write it without uploading the file. Signed files stay as they are: a change would break the signature.
 - Audio (MP3): the ID3v2 frame \`TXXX\` with the description \`Machart\` and the link as value. Set it in a tag editor, or let the generator write it without uploading the file; the audio data stays as it is.
@@ -253,12 +253,12 @@ ${ARTEN.map(a => `- ${artName.en[a]} (kind ${a}): ${AN.art[a].en}`).join('\n')}
 - Print (book imprint, flyer, poster): the badge from 20 mm wide, with the link next to it. Smaller, or in pure black and white (simple laser printers turn the colours into dot patterns and the level digits get lost), use the sentence or the short form instead, also with the link: as text they stay sharp.
 - Bio, byline, subtitle, where the sentence is too long: \`<short form> <link>\` (what the generator copies as "short form").
 - Podcast, video, credits: speak or show \`Machart: <sentence>\` without the link (nobody can read out or click a link there); the statement with the link goes into the show notes or the description.
-- With your own tools, without the generator: ffmpeg for MP3, MKV and WebM: \`ffmpeg -i in.mp3 -c copy -metadata MACHART=<link> out.mp3\`; for MP4, MOV and M4A add \`-movflags use_metadata_tags\` (without it ffmpeg drops the tag). exiftool for photos and PDF: \`exiftool -XMP-dc:Description="Machart: <link>" file\`. Word, LibreOffice: File › Properties › Custom, name \`Machart\`. Programs without custom fields: \`Machart: <link>\` in the description or comment.
+- With your own tools, without the generator: ffmpeg for MP3, MKV and WebM: \`ffmpeg -i in.mp3 -c copy -metadata MACHART=<link> out.mp3\` (with several audio tracks or subtitles add \`-map 0\`, otherwise ffmpeg keeps only one track of each kind); for MP4, MOV and M4A add \`-movflags use_metadata_tags\` (without it ffmpeg drops the tag). exiftool for photos and PDF: \`exiftool -XMP-dc:Description="Machart: <link>" file\`. LibreOffice: File › Properties › Custom, Word: File › Info › Properties › Advanced Properties › Custom, name \`Machart\`. Programs without custom fields: \`Machart: <link>\` in the description or comment.
 - Anything else: \`Machart: <sentence> <link>\` (what the generator copies as "sentence").
 
 ## Docs
 
-- [Specification](${SITE}spec.html): the same rules for people, German and English, with a table of all words
+- [Guide](${SITE}spec.html): what Machart is and the same rules for people, German and English, with a table of all words
 - [XML schema](${SITE}schema/v1.xsd): a statement as XML (namespace https://machar.at/ns/v1)
 - [JSON schema](${SITE}schema/v1.json): a statement as an object (idea, research, content, polish, details, own_view)
 - [MCP server](${SITE}mcp): tools machart_statement and machart_explain (Streamable HTTP, no sign-in)
@@ -298,199 +298,22 @@ fs.mkdirSync(path.join(WEB, 'schema'), {recursive: true});
 fs.writeFileSync(path.join(WEB, 'schema', 'v1.json'), JSON.stringify(schema, null, 2) + '\n');
 
 // --- spec.html ----------------------------------------------------------------------
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const tabelle = `<div class="scroll"><table class="spec"><thead><tr><th><span class="sr">Sprache / language</span></th>${CAT_KEYS.map((_, i) => `<th>a${i + 1}</th>`).join('')}<th>0</th><th>1</th><th>2</th><th>3</th><th>d</th><th>m1 / m0</th></tr></thead><tbody>` +
-  LANGS.map(k => { const l = T[k]; return `<tr lang="${k}"><th>${k}</th>${l.cats.map(c => `<td>${esc(c)}</td>`).join('')}${l.lv.map(v => `<td>${esc(v)}</td>`).join('')}<td>${esc(l.subs.join(', '))}</td><td>${esc(l.ok)} / ${esc(l.notOk)}</td></tr>`; }).join('') +
-  '</tbody></table></div>';
-const bsp = lang => '<ul>' + BEISPIELE.map(([s]) => `<li><a href="zeige.html#${code(s)}"><code>${code(s)}</code></a><br>${esc(satzVonSeite(s, lang))}</li>`).join('') + '</ul>';
-const html = `<!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Machart · Für KI-Agenten und Schnittstellen</title>
-<meta name="claude:search" content="Spezifikation der Machart-Angabe für Agenten und Schnittstellen: Aufbau des Codes v1-a…-d…-m…, Stufen 0 bis 3 je Bereich, Unterpunkte als Bitmaske, Regel „spricht für mich“, Satzbausteine in acht Sprachen, Einbindung als Link, Meta-Tag, Git-Trailer und HTTP-Kopf. Deutsch und Englisch; maschinenlesbar auch als llms.txt und JSON-Schema.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta property="og:description" content="Spezifikation der Machart-Angabe für KI-Agenten und Schnittstellen.">
-<meta property="og:image" content="https://machar.at/vorschau.png">
-<meta property="og:image:alt" content="know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css">
-<script src="thema.js"></script>
-<link rel="alternate" type="text/plain" href="llms.txt">
-<style>
-.spec-seite{max-width:1040px}
-.spec-seite pre{white-space:pre-wrap;background:var(--rule);padding:10px 12px;font-size:14px}
-.spec-seite code{font-size:.95em;overflow-wrap:anywhere}
-table.spec{border-collapse:collapse;font-size:13px}
-table.spec th,table.spec td{padding:5px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
-</style>
-</head>
-<body data-page="spec.html">
-<header class="band top" id="top"></header>
-
-<main class="band"><div class="wrap spec-seite">
-  <!-- erzeugt von werkzeuge/spec-bauen.mjs aus den Übersetzungen in app.js; nicht von Hand ändern -->
-  <div data-lang="de" lang="de">
-    <h1>Machart für Agenten und Schnittstellen</h1>
-    <p class="lead">Jeder KI-Agent und jedes Programm kann eine Machart-Angabe selbst bauen: Die ganze Angabe steht in einem kurzen Code im Link. Kein Konto, kein Schlüssel, kein Aufruf unseres Servers. Für Agenten gibt es dasselbe als <a href="llms.txt">llms.txt</a> und als <a href="schema/v1.json">JSON-Schema</a>.</p>
-    <h2>Der Code</h2>
-    <pre>v1-a&lt;Idee&gt;&lt;Recherche&gt;&lt;Inhalt&gt;&lt;Schliff&gt;-d&lt;hex&gt;-m&lt;0|1&gt;
-${SITE}zeige.html#v1-a0333-d1-m0</pre>
-    <ul>
-      <li><code>a</code> (areas, Bereiche) und vier Ziffern, je Bereich 0 selbst, 1 mit KI besprochen, 2 gemeinsam mit KI, 3 von KI.</li>
-      <li><code>d</code> (details, Unterpunkte) und die Summe der freiwilligen Unterpunkte als Hex-Zahl in Kleinbuchstaben, <code>d0</code> bis <code>d1f</code>: 1 Text, 2 Bilder, 4 Code, 8 Ton gehören zu Inhalt, 16 Übersetzung zu Schliff. Unterpunkte eines Bereichs mit Stufe 0 weglassen. Beispiel: Text und Übersetzung = 1 + 16 = 17 = <code>d11</code>.</li>
-      <li><code>m1</code> (mine, meins) spricht für mich (ich stehe dahinter), <code>m0</code> ungeprüft übernommen. <b>Ein Agent setzt m1 nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b> Sind alle vier Bereiche 0, gilt immer m1.</li>
-    </ul>
-    <h2>Stabilität</h2>
-    <ul>
-      <li>Ein v1-Code bedeutet für immer dasselbe. Wörter und Übersetzungen dürfen besser werden; was Ziffern, Bits und m bedeuten, ändert sich nie.</li>
-      <li>Die ganze Angabe steht im Code. Lesen kann ihn jeder mit dieser Spezifikation allein, auch ohne machar.at; was der Code bedeutet, steht unter CC BY 4.0.</li>
-      <li>Muss sich die Bedeutung jemals ändern, gibt es ein neues Präfix (v2-…). Ein v1-Code wird nie umgedeutet, und machar.at zeigt und erklärt v1-Codes (zeige.html, api/v1, schema/v1.json), solange es die Seite gibt.</li>
-      <li>Ein Code mit unbekanntem Präfix: nicht raten, was er bedeutet, sondern Code oder Link unverändert zeigen.</li>
-    </ul>
-    <h2>Wohin damit</h2>
-    <ul>
-      <li>Webseite: sichtbarer Link, dazu <code>&lt;meta name="machart" content="v1-…"&gt;</code> im Kopf. Nichts von machar.at ins Werk laden, ein Link genügt; für die Plakette den Einbettcode oder die SVG-Datei aus dem Generator ins Werk legen (lädt nichts nach).</li>
-      <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](${SITE}zeige.html#v1-…)</code> (so kopiert der Generator „Markdown“).</li>
-      <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code> (so kopiert der Generator „Git-Trailer“).</li>
-      <li>Code-Datei, die einzeln weitergegeben wird (Skript, Gist, Vorlage): ein Kommentar oben mit <code>Machart: &lt;Link&gt;</code>, etwa <code># Machart: ${SITE}zeige.html#v1-a2233-d4-m0</code>; er beschreibt die ganze Datei, wie sie jetzt ist. Im Git-Repository den Trailer nehmen. Die Zeile setzt und pflegt am besten der Agent (Anweisung unten).</li>
-      <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v1-…</code>.</li>
-      <li>Strukturierte Daten: JSON-LD (schema.org) im Kopf der Seite und XML nach <a href="schema/v1.xsd">XML-Schema</a>; beides liefert api/v1 fertig (Felder jsonld und xml), Beispiele in <a href="llms.txt">llms.txt</a>. Im JSON-LD <code>@type</code> durch den Typ des Werks ersetzen (Article, …) oder die Felder ins vorhandene JSON-LD übernehmen. additionalProperty kennt schema.org nur für Produkte, Orte u. a.: Der Validator warnt, Suchmaschinen übergehen es; der identifier mit dem Code gilt überall.</li>
-      <li>Das Bild selbst (Foto, Illustration, JPEG oder PNG): Der Generator schreibt die Angabe in die Datei, ohne Upload (XMP: <code>machart:code</code> und <code>machart:link</code> im Namensraum <code>https://machar.at/ns/v1#</code>; die Bilddaten bleiben, wie sie sind). War KI an den Pixeln beteiligt, setzt er auch den IPTC-Quelltyp (<code>Iptc4xmpExt:DigitalSourceType</code>): Inhalt 3 → <code>trainedAlgorithmicMedia</code>, Inhalt 2 → <code>compositeWithTrainedAlgorithmicMedia</code>, sonst Schliff 2–3 → <code>algorithmicallyEnhanced</code>. Inhalt zählt fürs Bild, wenn der Unterpunkt Bilder gesetzt ist oder keiner bei Inhalt; Schliff, wenn nicht der Unterpunkt Übersetzung gesetzt ist. Ohne KI an den Pixeln bleibt ein vorhandener Quelltyp.</li>
-      <li>PDF: der Eintrag <code>/Machart</code> mit dem Link im Info-Wörterbuch, dazu im XMP <code>machart:code</code> und <code>machart:link</code> (Namensraum <code>https://machar.at/ns/v1#</code>, wie beim Bild). Der Generator hängt beides als inkrementelles Update an, ohne Upload; das Original bleibt Byte für Byte. Verschlüsselte und signierte PDFs bleiben, wie sie sind.</li>
-      <li>Dokument (Word, PowerPoint, Excel, OpenDocument): die benutzerdefinierte Eigenschaft <code>Machart</code> mit dem Link (Office Open XML: <code>docProps/custom.xml</code>, Typ <code>vt:lpwstr</code>; OpenDocument: <code>meta:user-defined</code> in <code>meta.xml</code>). Setzen in den Dokumenteigenschaften des Office-Programms, oder der Generator schreibt sie, ohne Upload. Signierte Dateien bleiben, wie sie sind: eine Änderung bräche die Signatur.</li>
-      <li>Ton (MP3): der ID3v2-Frame <code>TXXX</code> mit der Beschreibung <code>Machart</code> und dem Link als Wert. Setzen im Tag-Editor, oder der Generator schreibt ihn, ohne Upload; die Tondaten bleiben, wie sie sind.</li>
-      <li>Video und Ton in MP4 (auch MOV, M4A): ein XMP-Block (<code>uuid</code>-Box BE7ACFCB-97A9-42E8-9C71-999491E3AFAC, wie Adobe ihn schreibt) mit <code>machart:code</code> und <code>machart:link</code>, und wenn KI an Bild oder Ton war (M4A: am Ton), dem IPTC-Quelltyp wie beim Bild. Der Generator hängt ihn ans Dateiende, ohne Upload; Bild und Ton bleiben Byte für Byte.</li>
-      <li>Video und Ton in WebM oder MKV (Matroska): der Tag <code>MACHART</code> (SimpleTag für die ganze Datei) mit dem Link. Der Generator schreibt ihn in den reservierten Platz vor dem ersten Cluster (ffmpeg und mkvmerge lassen welchen), Bild- und Tondaten und alle Versätze bleiben; in Aufnahmen ohne SeekHead (MediaRecorder) kommt er vor den ersten Cluster.</li>
-      <li>Bild, wo SVG nicht geht (Mail, Newsletter, Office, soziale Netzwerke): die PNG-Datei aus dem Generator. Sie trägt den Code in einem Textblock der Datei (tEXt, Schlüssel <code>Machart</code>); viele Plattformen entfernen ihn beim Hochladen, deshalb den Link daneben schreiben.</li>
-      <li>Druck (Buchimpressum, Flyer, Plakat): die Plakette ab 20 mm Breite, den Link daneben. Kleiner oder in reinem Schwarzweiß (einfache Laserdrucker machen aus den Farben Punktmuster, die Ziffern der Stufen gehen darin unter) lieber Satz oder Kurzform, ebenfalls mit Link: als Text bleiben sie scharf.</li>
-      <li>Bio, Byline, Untertitel, wo der Satz zu lang ist: Kurzform und Link, etwa <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'de'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. Die Formen sind die der Plakette (■ Idee, ▲ Recherche, ◆ Inhalt, ● Schliff), dahinter die Stufe; Unterpunkte fallen weg. Die Kurzform ist eine lesbare Alternative zum Code und braucht Unicode; wo es das nicht gibt, den Code nehmen. Screenreader lesen die Formen wörtlich vor; wo das zählt, lieber den Satz.</li>
-      <li>Podcast, Video, Abspann: <code>Machart: &lt;Satz&gt;</code> ohne Link sprechen oder einblenden (einen Link kann dort niemand vorlesen oder anklicken); die Angabe mit Link gehört in Shownotes oder Beschreibung.</li>
-      <li>Mit eigenen Werkzeugen, ohne den Generator: ffmpeg für MP3, MKV und WebM: <code>ffmpeg -i ein.mp3 -c copy -metadata MACHART=&lt;Link&gt; aus.mp3</code>; für MP4, MOV und M4A dazu <code>-movflags use_metadata_tags</code> (sonst lässt ffmpeg den Tag weg). exiftool für Fotos und PDF: <code>exiftool -XMP-dc:Description="Machart: &lt;Link&gt;" datei</code>. Word, LibreOffice: Datei › Eigenschaften › Benutzerdefiniert, Name <code>Machart</code>. Programme ohne eigene Felder: <code>Machart: &lt;Link&gt;</code> in die Beschreibung oder den Kommentar.</li>
-      <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
-    </ul>
-    <h2>Gefundene Angabe lesen</h2>
-    <ul>
-      <li>Zuerst im eigenen Feld lesen; fehlt es, auch in Beschreibung, Kommentar, Stichwörtern und Titel (EXIF, IPTC, XMP, ID3 COMM, MP4 udta, Matroska-Tags, PDF-Info, Dokumenteigenschaften): Ein voller Machart-Link oder ein v1-Code dort gilt als Angabe. Programme ohne eigene Felder legen sie dort ab. Das eigene Feld hat Vorrang.</li>
-      <li>Bild mit der Angabe im XMP: Der Code steht in <code>machart:code</code> (Namensraum <code>https://machar.at/ns/v1#</code>).</li>
-      <li>PDF: <code>/Machart</code> im Info-Wörterbuch (der Link) oder <code>machart:code</code> im XMP.</li>
-      <li>Dokument mit der benutzerdefinierten Eigenschaft <code>Machart</code> (Office Open XML, OpenDocument): Ihr Wert ist der Link, der Code steht darin.</li>
-      <li>MP3 mit dem ID3v2-Frame <code>TXXX</code> <code>Machart</code>: Sein Wert ist der Link, der Code steht darin.</li>
-      <li>MP4, MOV, M4A: <code>machart:code</code> im XMP-Block (<code>uuid</code>-Box BE7ACFCB-…).</li>
-      <li>WebM, MKV: der TagString des SimpleTag <code>MACHART</code>.</li>
-      <li>JSON-LD und XML tragen den Code selbst: JSON-LD in <code>identifier.value</code>, XML im Attribut <code>code</code>.</li>
-      <li>Code: steckt in Link, Meta-Tag, Trailer oder Kopf als <code>v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]</code> (Groß und klein egal); ein <code>?f=…</code> vor dem # gehört nicht dazu.</li>
-      <li>Satz: Jede Angabe hat je Sprache genau einen Satz, er führt also zum ganzen Code zurück. Mit den Sätzen aller Angaben vergleichen oder <code>api/v1/explain</code> fragen; mehrere Leerzeichen (auch geschützte) zählen als eins.</li>
-      <li>Kurzform: Die vier Formen geben die Stufen, das letzte Wort gibt m; die Unterpunkte sind unbekannt.</li>
-      <li>PNG-Datei aus dem Generator: Der Code steht im Textblock (tEXt) mit dem Schlüssel <code>Machart</code>. Ohne ihn gibt eine unveränderte PNG-Datei (808 × 124) Stufen und eigene Sicht über ihre Pixel preis; die Erklärungsseite liest PNG- und SVG-Dateien im Browser, hochgeladen wird nichts. Ohne Browser die Farben einer solchen PNG-Datei an den Punkten aus <code>${SITE}messpunkte.json</code> auslesen und nur diese schicken: <code>GET ${SITE}api/v1/explain?pixels=RRGGBB,RRGGBB,…</code> (nie das Bild).</li>
-      <li>Im Browser: <code>${SITE}zeige.html#lesen=&lt;Angabe, URL-kodiert&gt;</code> liest Satz oder Kurzform dort selbst (nichts geht an einen Server) und zeigt sie. Für Menschen gibt es auf dieser Seite das Lesezeichen „Machart finden“; es findet Angaben auf jeder Webseite.</li>
-    </ul>
-    <h2>In einer Datenbank speichern</h2>
-    <p>Fertige Definitionen, getestet mit SQLite, PostgreSQL und MariaDB: <a href="schema/v1-postgresql.sql">PostgreSQL 18+</a> (ab 12 mit STORED in Variante 3), <a href="schema/v1-sqlite.sql">SQLite</a>, <a href="schema/v1-mysql.sql">MySQL 8.0.16+ und MariaDB</a>; unter CC BY 4.0 wie diese Spezifikation. Jede in drei Varianten:</p>
-    <ol>
-      <li>Nur der Code, mit einer Prüfung seines Formats.</li>
-      <li>Einzelne Spalten idea, research, content, polish, details, own_view, mit Prüfungen für die Regeln oben und dem Code als berechneter Spalte; gut für Auswertungen.</li>
-      <li>Kompakt: die ganze Angabe in 14 Bit einer kleinen Zahl (2 Byte), <code>idea&lt;&lt;12 | research&lt;&lt;10 | content&lt;&lt;8 | polish&lt;&lt;6 | details&lt;&lt;1 | own_view</code> (etwa v1-a0333-d1-m0 = 4034), mit denselben Prüfungen; der Code wird beim Lesen berechnet.</li>
-    </ol>
-    <h2>Lieber ein Werkzeug?</h2>
-    <ul>
-      <li>MCP-Server: <code>${SITE}mcp</code> (Streamable HTTP, ohne Anmeldung) mit den Werkzeugen <code>machart_statement</code> und <code>machart_explain</code> (erklärt eine gefundene Angabe: Code, Link, Satz oder Kurzform). In den MCP-Einstellungen des Agenten eintragen.</li>
-      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=de</code> oder <code>GET ${SITE}api/v1/&lt;code&gt;?lang=de</code>. Die erste Form leitet per 301 auf die zweite um. Liefert Code, Link, Satz, Kurzform, JSON-LD, XML, SVG, Markdown, HTML, Meta-Tag, Git-Trailer, HTTP-Kopf und die Kommentarzeile für Code-Dateien.</li>
-      <li>Gefundene Angabe erklären: <code>GET ${SITE}api/v1/explain?statement=&lt;Code, Link, Satz oder Kurzform&gt;</code>. Code und Satz leiten per 301 auf den Code um (in der Sprache des Satzes); die Kurzform liefert Stufen und eigene Sicht, ohne Unterpunkte, weil die Kurzform sie weglässt.</li>
-      <li>Beide rechnen nur. Text des Werks nehmen sie nie an: Zum Erklären nur die eine Angabe schicken (höchstens 400 Zeichen). Über das Werk speichern sie nichts; es gelten dieselben Regeln zur Ehrlichkeit.</li>
-    </ul>
-    <h2>Anweisung für Agenten zum Einfügen</h2>
-    <p>Allgemein, dazu der Teil für die Art des Werks; als MCP-Prompt <code>statement</code> (Argumente lang, kind) auch direkt im Agenten.</p>
-    ${anweisungHtml('de')}
-    <h2>Beispiele</h2>
-    ${bsp('de')}
-  </div>
-  <div data-lang="en" lang="en">
-    <h1>Machart for agents and APIs</h1>
-    <p class="lead">Any AI agent or program can build a Machart statement on its own: the whole statement is a short code inside the link. No account, no key, no call to our server. For agents the same is available as <a href="llms.txt">llms.txt</a> and as a <a href="schema/v1.json">JSON schema</a>.</p>
-    <h2>The code</h2>
-    <pre>v1-a&lt;idea&gt;&lt;research&gt;&lt;content&gt;&lt;polish&gt;-d&lt;hex&gt;-m&lt;0|1&gt;
-${SITE}zeige.html#v1-a0333-d1-m0</pre>
-    <ul>
-      <li><code>a</code> (areas) and four digits, per area 0 myself, 1 discussed with AI, 2 together with AI, 3 by AI.</li>
-      <li><code>d</code> (details) and the sum of the optional details as lowercase hex, <code>d0</code> to <code>d1f</code>: 1 text, 2 images, 4 code, 8 audio refine content, 16 translation refines polish. Leave out details of an area at level 0. Example: text and translation = 1 + 16 = 17 = <code>d11</code>.</li>
-      <li><code>m1</code> (mine) speaks for me (I stand behind it), <code>m0</code> used unchecked. <b>An agent uses m1 only if a human explicitly confirmed it.</b> If all four areas are 0, m is always 1.</li>
-    </ul>
-    <h2>Stability</h2>
-    <ul>
-      <li>A v1 code means the same forever. Words and translations may get better; what the digits, bits and m stand for never changes.</li>
-      <li>The whole statement lives in the code. Anyone can read it with this specification alone, without machar.at; what the code means is under CC BY 4.0.</li>
-      <li>If the meaning ever has to change, there will be a new prefix (v2-…). A v1 code is never reinterpreted, and machar.at keeps showing and explaining v1 codes (zeige.html, api/v1, schema/v1.json) for as long as it runs.</li>
-      <li>A code with an unknown prefix: do not guess what it means; show the code or link as it is.</li>
-    </ul>
-    <h2>Where to put it</h2>
-    <ul>
-      <li>Web page: a visible link, plus <code>&lt;meta name="machart" content="v1-…"&gt;</code> in the head. Load nothing from machar.at in the work, a link is enough; for the badge put the embed code or the SVG file from the generator into the work (loads nothing).</li>
-      <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](${SITE}zeige.html#v1-…)</code> (what the generator copies as “Markdown”).</li>
-      <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code> (what the generator copies as “Git trailer”).</li>
-      <li>Code file handed out on its own (script, gist, template): a comment near the top with <code>Machart: &lt;link&gt;</code>, e.g. <code># Machart: ${SITE}zeige.html#v1-a2233-d4-m0</code>; it describes the whole file as it is now. In a Git repository use the trailer. Best let your agent add the line and keep it up to date (instruction below).</li>
-      <li>HTTP API that returns AI-made content: header <code>Machart: v1-…</code>.</li>
-      <li>Structured data: JSON-LD (schema.org) in the page head and XML per <a href="schema/v1.xsd">XML schema</a>; api/v1 returns both ready-made (fields jsonld and xml), examples in <a href="llms.txt">llms.txt</a>. In the JSON-LD replace <code>@type</code> with the type of your work (Article, …) or merge the fields into its existing JSON-LD. schema.org defines additionalProperty only for products, places and a few more: the validator warns, search engines skip it; the identifier with the code is valid everywhere.</li>
-      <li>The image itself (photo, illustration, JPEG or PNG): the generator writes the statement into the file without uploading it (XMP: <code>machart:code</code> and <code>machart:link</code> in the namespace <code>https://machar.at/ns/v1#</code>; the image data stays as it is). If AI worked on the pixels, it also sets the IPTC digital source type (<code>Iptc4xmpExt:DigitalSourceType</code>): content 3 → <code>trainedAlgorithmicMedia</code>, content 2 → <code>compositeWithTrainedAlgorithmicMedia</code>, otherwise polish 2–3 → <code>algorithmicallyEnhanced</code>. Content counts for the image if the detail ‘images’ is set or no detail of content is set; polish counts unless the detail ‘translation’ is set. Without AI on the pixels an existing source type stays.</li>
-      <li>PDF: the entry <code>/Machart</code> with the link in the document information dictionary, and in the XMP metadata <code>machart:code</code> and <code>machart:link</code> (namespace <code>https://machar.at/ns/v1#</code>, as for images). The generator appends both as an incremental update without uploading the file; the original stays byte for byte. Encrypted and signed PDFs stay as they are.</li>
-      <li>Document (Word, PowerPoint, Excel, OpenDocument): the custom property <code>Machart</code> with the link (Office Open XML: <code>docProps/custom.xml</code>, type <code>vt:lpwstr</code>; OpenDocument: <code>meta:user-defined</code> in <code>meta.xml</code>). Set it in the document properties of your office program, or let the generator write it without uploading the file. Signed files stay as they are: a change would break the signature.</li>
-      <li>Audio (MP3): the ID3v2 frame <code>TXXX</code> with the description <code>Machart</code> and the link as value. Set it in a tag editor, or let the generator write it without uploading the file; the audio data stays as it is.</li>
-      <li>Video and audio in MP4 (also MOV, M4A): an XMP block (<code>uuid</code> box BE7ACFCB-97A9-42E8-9C71-999491E3AFAC, as Adobe writes it) with <code>machart:code</code> and <code>machart:link</code>, and if AI worked on the pictures or the sound (M4A: the sound) the IPTC digital source type, as for images. The generator appends it at the end of the file without uploading; video and audio stay byte for byte.</li>
-      <li>Video and audio in WebM or MKV (Matroska): the tag <code>MACHART</code> (SimpleTag for the whole file) with the link. The generator writes it into the space reserved before the first cluster (ffmpeg and mkvmerge leave some), so video and audio data and all offsets stay; in recordings without a SeekHead (MediaRecorder) it goes before the first cluster.</li>
-      <li>Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator. It carries the code in a text chunk of the file (tEXt, keyword <code>Machart</code>); many platforms strip it on upload, so add the link next to it.</li>
-      <li>Print (book imprint, flyer, poster): the badge from 20 mm wide, with the link next to it. Smaller, or in pure black and white (simple laser printers turn the colours into dot patterns and the level digits get lost), use the sentence or the short form instead, also with the link: as text they stay sharp.</li>
-      <li>Bio, byline, subtitle, where the sentence is too long: short form and link, e.g. <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. The shapes are those of the badge (■ idea, ▲ research, ◆ content, ● polish), each followed by its level; details are left out. The short form is a readable alternative to the code and needs Unicode; where that is not available, use the code. Screen readers read the shapes aloud, so where that matters, prefer the sentence.</li>
-      <li>Podcast, video, credits: speak or show <code>Machart: &lt;sentence&gt;</code> without the link (nobody can read out or click a link there); the statement with the link goes into the show notes or the description.</li>
-      <li>With your own tools, without the generator: ffmpeg for MP3, MKV and WebM: <code>ffmpeg -i in.mp3 -c copy -metadata MACHART=&lt;link&gt; out.mp3</code>; for MP4, MOV and M4A add <code>-movflags use_metadata_tags</code> (without it ffmpeg drops the tag). exiftool for photos and PDF: <code>exiftool -XMP-dc:Description="Machart: &lt;link&gt;" file</code>. Word, LibreOffice: File › Properties › Custom, name <code>Machart</code>. Programs without custom fields: <code>Machart: &lt;link&gt;</code> in the description or comment.</li>
-      <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
-    </ul>
-    <h2>Reading a statement you found</h2>
-    <ul>
-      <li>Look in the own field first; if there is none, also in description, comment, keywords and title (EXIF, IPTC, XMP, ID3 COMM, MP4 udta, Matroska tags, PDF Info, document properties): a full Machart link or a v1 code found there counts as the statement. Programs without custom fields put it there. The own field wins.</li>
-      <li>Image with the statement in its XMP: the code is in <code>machart:code</code> (namespace <code>https://machar.at/ns/v1#</code>).</li>
-      <li>PDF: <code>/Machart</code> in the document information dictionary (the link), or <code>machart:code</code> in its XMP metadata.</li>
-      <li>Document with the custom property <code>Machart</code> (Office Open XML, OpenDocument): its value is the link; the code is in it.</li>
-      <li>MP3 with the ID3v2 frame <code>TXXX</code> <code>Machart</code>: its value is the link; the code is in it.</li>
-      <li>MP4, MOV, M4A: <code>machart:code</code> in the XMP block (<code>uuid</code> box BE7ACFCB-…).</li>
-      <li>WebM, MKV: the TagString of the SimpleTag <code>MACHART</code>.</li>
-      <li>JSON-LD and XML carry the code itself: JSON-LD in <code>identifier.value</code>, XML in the attribute <code>code</code>.</li>
-      <li>Code: in a link, meta tag, trailer or header it matches <code>v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]</code> (case-insensitive); a <code>?f=…</code> before the # is not part of it.</li>
-      <li>Sentence: every statement has exactly one sentence per language, so the sentence gives back the full code. Compare it with the sentences of all statements or ask <code>api/v1/explain</code>; runs of spaces (also no-break spaces) count as one.</li>
-      <li>Short form: the four shapes give the levels, the last word gives m; the details are unknown.</li>
-      <li>PNG file from the generator: the code is in the text chunk (tEXt) with keyword <code>Machart</code>. Without it, an unchanged PNG file (808 × 124) still gives the levels and own view from its pixels; the explanation page reads PNG and SVG files in the browser, nothing is uploaded. Without a browser, read the colours of such a PNG at the points of <code>${SITE}messpunkte.json</code> and send only them: <code>GET ${SITE}api/v1/explain?pixels=RRGGBB,RRGGBB,…</code> (never the image).</li>
-      <li>In a browser: <code>${SITE}zeige.html#lesen=&lt;statement, URL-encoded&gt;</code> reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.</li>
-    </ul>
-    <h2>Storing statements in a database</h2>
-    <p>Ready-made definitions, tested on SQLite, PostgreSQL and MariaDB: <a href="schema/v1-postgresql.sql">PostgreSQL 18+</a> (12+ with STORED in variant 3), <a href="schema/v1-sqlite.sql">SQLite</a>, <a href="schema/v1-mysql.sql">MySQL 8.0.16+ and MariaDB</a>; CC BY 4.0 like this specification. Each has three variants:</p>
-    <ol>
-      <li>Only the code, with a check of its format.</li>
-      <li>Separate columns idea, research, content, polish, details, own_view, with checks for the rules above and the code as a computed column; good for queries.</li>
-      <li>Compact: the whole statement in 14 bits of one small integer (2 bytes), <code>idea&lt;&lt;12 | research&lt;&lt;10 | content&lt;&lt;8 | polish&lt;&lt;6 | details&lt;&lt;1 | own_view</code> (e.g. v1-a0333-d1-m0 = 4034), with the same checks; the code is computed on reading.</li>
-    </ol>
-    <h2>Prefer a tool?</h2>
-    <ul>
-      <li>MCP server: <code>${SITE}mcp</code> (Streamable HTTP, no sign-in) with the tools <code>machart_statement</code> and <code>machart_explain</code> (explains a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.</li>
-      <li>JSON: <code>GET ${SITE}api/v1?idea=0&amp;research=3&amp;content=3&amp;polish=3&amp;details=text&amp;own_view=false&amp;lang=en</code> or <code>GET ${SITE}api/v1/&lt;code&gt;?lang=en</code>. The first form answers with a redirect (301) to the second. Returns code, link, sentence, short form, JSON-LD, XML, SVG, markdown, HTML, meta tag, git trailer, HTTP header and the comment line for code files.</li>
-      <li>Explain a statement you found: <code>GET ${SITE}api/v1/explain?statement=&lt;code, link, sentence or short form&gt;</code>. A code or sentence redirects (301) to its code (in the language of the sentence); a short form returns its levels and own view, without details, because the short form leaves them out.</li>
-      <li>Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.</li>
-    </ul>
-    <h2>Instruction for agents, ready to paste</h2>
-    <p>General part, plus the part for the kind of work; also available in the agent as the MCP prompt <code>statement</code> (arguments lang, kind).</p>
-    ${anweisungHtml('en')}
-    <h2>Examples</h2>
-    ${bsp('en')}
-  </div>
-  <h2 data-lang="de" lang="de">Wörter in allen Sprachen</h2>
-  <h2 data-lang="en" lang="en">Words in all languages</h2>
-  ${tabelle}
-</div></main>
-
-<script src="schrift.js"></script>
-<script src="app.js"></script>
-</body>
-</html>
-`;
+// Alle Wörter, aus denen Satz und Kurzform bestehen: je Sprache eine Spalte
+const beide = (de, en) => de === en ? de : `<span data-lang="de" lang="de">${de}</span><span data-lang="en" lang="en" hidden>${en}</span>`;
+const WOERTER = [
+  ...[0, 1, 2, 3].map(i => [beide(`${i + 1}. Ziffer`, `digit ${i + 1}`), l => l.cats[i]]),
+  ...[0, 1, 2, 3].map(i => [beide(`Stufe ${i}`, `level ${i}`), l => l.lv[i]]),
+  ...SUB_KEYS.map((_, j) => [`<code>d</code> ${1 << j}`, l => l.subs[j]]),
+  [beide('Trenner', 'separator'), l => `„${l.colon}“`],
+  [beide('alle vier gleich', 'all four equal'), l => l.all],
+  [beide('alle vier 0', 'all four 0'), l => l.none],
+  ['<code>m1</code>', l => l.ok], ['<code>m0</code>', l => l.notOk],
+  [beide('Kurzform', 'short form'), l => l.ki],
+  [beide('Kurzform', 'short form') + ' <code>m1</code>', l => l.resp[1]], [beide('Kurzform', 'short form') + ' <code>m0</code>', l => l.resp[0]],
+];
+const tabelle = `<div class="scroll"><table class="spec"><thead><tr><td></td>${LANGS.map(k => `<th scope="col" lang="${k}">${esc(T[k].name)}</th>`).join('')}</tr></thead><tbody>` +
+  WOERTER.map(([was, wort]) => `<tr><th scope="row">${was}</th>${LANGS.map(k => `<td lang="${k}">${esc(wort(T[k]))}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+const html = erklaerseite({K, anweisung: anweisungHtml, woerter: tabelle});
 fs.writeFileSync(path.join(WEB, 'spec.html'), html);
 console.log(`gebaut: web/llms.txt, web/schema/v1.json, web/spec.html (Satzregel an ${geprueft} Angaben geprueft)`);
 // Die Vorlage hat einen leeren Kopf und leere data-t: gleich die festen deutschen Texte einsetzen (ohne JavaScript lesbar)

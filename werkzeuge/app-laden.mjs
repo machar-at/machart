@@ -7,6 +7,8 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 
 export const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
+export const SITE = 'https://machar.at/';
+export const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 export const stopp = text => { console.error('FEHLER ' + text); process.exit(1); };
 
 export function appLaden() {
@@ -20,7 +22,8 @@ export function appLaden() {
                    localStorage: {getItem: leer, setItem: leer}, navigator: {language: 'de'}, location: {origin: '', pathname: '/'},
                    addEventListener: leer, console};
   fenster.window = fenster;
-  try { vm.runInNewContext(ohneStart, fenster); } catch (e) { stopp('app.js laeuft im vm nicht: ' + e.message); }
+  const schrift = fs.readFileSync(path.join(WEB, 'schrift.js'), 'utf8');   // Buchstaben der Plakette, für badge()
+  try { vm.createContext(fenster); vm.runInContext(schrift, fenster); vm.runInContext(ohneStart, fenster); } catch (e) { stopp('app.js laeuft im vm nicht: ' + e.message); }
   if (!fenster.KIH || !fenster.KIH.T) stopp('window.KIH ohne T');
   return fenster.KIH;
 }

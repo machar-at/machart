@@ -1,5 +1,6 @@
 """Tests für server.py: python3 server/test_server.py"""
 import datetime
+import html
 import itertools
 import json
 import os
@@ -841,6 +842,18 @@ class Mcp(unittest.TestCase):
             self.assertIn(esc(server.mcp.ANWEISUNG[lang]), spec)
             for t in server.mcp.ART.values():
                 self.assertIn(esc(t[lang]), spec)
+
+    def test_erklaerseite_beispiele(self):
+        # Was die Erklärseite als JSON, XML und Zahl zeigt, ist dieselbe Angabe, wie sie die API liefert
+        web = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web")
+        spec = open(os.path.join(web, "spec.html"), encoding="utf-8").read()
+        bloecke = [html.unescape(b) for b in re.findall(r'<pre translate="no">(.*?)</pre>', spec, re.S)]
+        a = server.mcp.schnittstelle.antwort(server.mcp.kern.decode("v1-a0123-d1-m1"), "en")
+        self.assertIn(a["statement"], [json.loads(b) for b in bloecke if b.startswith("{")])
+        jsonld = next(json.loads(b) for b in bloecke if '"@context"' in b and b.startswith("{"))
+        self.assertEqual(jsonld["identifier"], a["jsonld"]["identifier"])
+        self.assertIn(a["xml"], [re.sub(r">\s+<", "><", b) for b in bloecke])
+        self.assertIn("v1-a0123-d1-m1 = %d" % (0 << 12 | 1 << 10 | 2 << 8 | 3 << 6 | 1 << 1 | 1), spec)
 
     def test_erklaeren(self):
         code, a = self.ruf("machart_explain", {"statement": "v1-a0003-d10-m1", "lang": "en"})

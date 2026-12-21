@@ -174,7 +174,8 @@ das Kontaktformular annimmt. In `web/app.js` oben `CFG` setzen.
   Hängt an der Domain: fällt sie weg, führen gedruckte QR-Codes ins Leere.
 - **Seiten:** Generator (`index.html`), Statistik (`statistik.html`), Kontakt
   (`kontakt.html`), Rechtliches mit Lizenz, Agenten, Datenschutz und Impressum
-  (`rechtliches.html`), Spezifikation für Agenten (`spec.html`, `llms.txt`).
+  (`rechtliches.html`), Erklärung (`spec.html`, seit 2026-12-21 im Menü: erst was
+  Machart ist, dann die Technik) und dieselben Regeln für Agenten (`llms.txt`).
   `plaketten.html` mit den Entwürfen ist seit 2026-12-18 weg (leitet auf / um).
 - **Gestaltung:** schwarz-weiß, Systemschrift, Hell/Dunkel nach System.
 - **Sprachen:** Deutsch, Englisch, Französisch, Italienisch, Spanisch,

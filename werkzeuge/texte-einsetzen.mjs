@@ -12,18 +12,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {WEB, stopp, appLaden} from './app-laden.mjs';
+import {WEB, esc, stopp, appLaden} from './app-laden.mjs';
 
 const {T} = appLaden();
 if (!T.de || !T.en) stopp('T.de oder T.en fehlt');
 
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const logo = fs.readFileSync(path.join(WEB, 'favicon.svg'), 'utf8').trim();
-const SEITEN = ['statistik.html', 'kontakt.html', 'rechtliches.html'];
+const SEITEN = ['spec.html', 'statistik.html', 'kontakt.html', 'rechtliches.html'];
 const menue = l => [...l.nav, l.legalNav];   // Beschriftungen zu SEITEN, wie in app.js
 // Wie fill() in app.js: Titel je Seite (die Startseite heißt nur „Machart“).
 // 404.html lädt kein app.js (feste Seite für jede falsche Adresse)
-const titel = (l, datei) => ({'statistik.html': l.nav[0], 'kontakt.html': l.nav[1], 'rechtliches.html': l.legalNav, 'spec.html': l.agents,
+const titel = (l, datei) => ({'spec.html': l.nav[0], 'statistik.html': l.nav[1], 'kontakt.html': l.nav[2], 'rechtliches.html': l.legalNav,
   'zeige.html': l.zeigeT, '404.html': l === T.de ? 'Seite nicht gefunden' : 'Page not found'}[datei]);
 
 // Was nicht aus T kommt: Texte für Suchmaschinen und Link-Vorschau. Schlüssel ist der deutsche Text:
@@ -35,16 +34,16 @@ const META_EN = new Map([
     'Contact page of the Machart tool with a simple form for name, email and message, and a link to privacy and legal notice. Plain black and white.'],
   ['Rechtliches zu Machart: Lizenz, Hinweise für KI-Agenten, Datenschutz und Impressum in einfachen Worten, mit Links auf die vollständigen Lizenztexte (CC BY 4.0 für die Plakette, GNU AGPL-3.0 für den Code). Deutsch, mit englischer Übersetzung.',
     'Legal information about Machart: licence, notes for AI agents, privacy and legal notice in plain words, with links to the full licences (CC BY 4.0 for the badge, GNU AGPL-3.0 for the code). In German and English.'],
-  ['Spezifikation der Machart-Angabe für Agenten und Schnittstellen: Aufbau des Codes v1-a…-d…-m…, Stufen 0 bis 3 je Bereich, Unterpunkte als Bitmaske, Regel „spricht für mich“, Satzbausteine in acht Sprachen, Einbindung als Link, Meta-Tag, Git-Trailer und HTTP-Kopf. Deutsch und Englisch; maschinenlesbar auch als llms.txt und JSON-Schema.',
-    'Specification of the Machart statement for agents and interfaces: structure of the code v1-a…-d…-m…, levels 0 to 3 per area, details as a bitmask, the “speaks for me” rule, sentence parts in eight languages, use as a link, meta tag, Git trailer and HTTP header. In German and English; machine-readable as llms.txt and JSON Schema.'],
+  ['Erklärung zu Machart: was die Plakette bedeutet, dann die Technik. Aufbau des Codes v1-a…-d…-m…, Metadaten in Bildern, PDF, Office, Ton und Video schreiben und lesen, JSON-Schema, JSON-LD, XML, Datenbank, API und MCP. Text mit Randnotizen und Inhaltsverzeichnis links, schwarz-weiß. Deutsch und Englisch; für Agenten auch als llms.txt.',
+    'Guide to Machart: what the badge means, then the technical part. Structure of the code v1-a…-d…-m…, writing and reading metadata in images, PDF, office, audio and video files, JSON Schema, JSON-LD, XML, database, API and MCP. Text with side notes and a table of contents on the left, black and white. In German and English; for agents also as llms.txt.'],
   ['Statistikseite des Werkzeugs Machart: schwarze Balken zeigen, welche KI-Stufe Menschen je Bereich (Idee, Recherche, Inhalt, Schliff) und welche Unterpunkte sie angeben, was sie kopieren, wie viele Angaben je Woche entstehen und welche Angaben am häufigsten sind. Anonym gezählt.',
     'Statistics page of the Machart tool: black bars show which AI level people state per area (idea, research, content, polish), which details, what they copy, how many statements are made per week and which are most common. Counted anonymously.'],
   ['Erklärungsseite einer KI-Plakette: zeigt die Profil-Plakette mit vier Formen (Idee, Recherche, Inhalt, Schliff), deren Füllstand 0 bis 3 angibt, wie viel KI beteiligt war, dazu eine Tabelle, die je Bereich die vier Stufen zeigt und die gewählte markiert, dazu, ob das Werk für die Person spricht. Ein Klick auf ein Feld hebt die passende Zeile hervor.',
     'Page explaining an AI badge: shows the badge with four shapes (idea, research, content, polish) whose fill level 0 to 3 says how much AI was involved, a table marking the chosen level per area, and whether the work speaks for the person. Clicking a field highlights the matching row.'],
   ['Eine Angabe, wie viel KI in einem Werk steckt: in wenigen Klicks als Plakette, Satz, Link oder QR-Code.',
     'A statement of how much AI is in a work: in a few clicks as a badge, sentence, link or QR code.'],
-  ['Spezifikation der Machart-Angabe für KI-Agenten und Schnittstellen.',
-    'Specification of the Machart statement for AI agents and interfaces.'],
+  ['Was die Machart-Plakette bedeutet und wie man sie in Dateien, Webseiten und Programme einbaut.',
+    'What the Machart badge means and how to build it into files, web pages and programs.'],
   ['Wie viel KI an diesem Werk beteiligt war. Eine Selbstauskunft; keine Garantie.',
     'How much AI was involved in this work. Self-declared; no guarantee.'],
   ['know your human – wie viel Mensch, wie viel Roboter? (hoffentlich) ehrliche Selbstauskünfte. machar.at',
@@ -74,7 +73,7 @@ function fuellen(html, datei, l) {
     return auf + esc(v) + zu;
   });
   neu = einmal(neu, datei, /(<header class="band top" id="top">)[\s\S]*?(<\/header>)/, (m, auf, zu) => auf + kopf(l, datei) + zu);
-  neu = einmal(neu, datei, /<title>[^<]*<\/title>/, () => `<title>${esc(titel(l, datei) ? 'Machart · ' + titel(l, datei) : 'Machart')}</title>`);
+  neu = einmal(neu, datei, /<title>[^<]*<\/title>(?=[\s\S]*<\/head>)/, () => `<title>${esc(titel(l, datei) ? 'Machart · ' + titel(l, datei) : 'Machart')}</title>`);
   // Elemente mit data-t, die noch Kinder haben, wären hier übersprungen worden: app.js überschriebe sie
   const rest = [...neu.matchAll(/<(\w+)\b[^>]*\bdata-t="([^"]+)"[^>]*>(?=[^<]*<(?!\/\1>))/g)].map(m => m[2]);
   if (rest.length) stopp(`${datei}: data-t mit Kindelementen (${rest.join(', ')}) -- app.js ersetzt deren Inhalt ganz`);
@@ -124,8 +123,9 @@ function englisch(ziel) {
 function deutschUebrig(html, datei) {
   const text = html.replace(/<!--[\s\S]*?-->|<(style|table|script)\b[\s\S]*?<\/\1>/g, ' ')
     .replace(/<\w+\b[^>]*\bdata-lang="de"[^>]*>[\s\S]*?(?=<\w+\b[^>]*\bdata-lang="en")/g, ' ')
+    .replace(/<(\w+)\b[^>]*\bdata-lang="(?!de|en)\w+"[^>]* hidden>[\s\S]*?<\/\1>/g, ' ')   // weitere Sprachen (kein gleiches Element darin)
     .replace(/<[^>]*>/g, tag => ' ' + (tag.match(/ (?:title|alt|placeholder|aria-label)="[^"]*"/g) || []).join(' ') + ' ').replace(/Datenschutzbehörde/g, ' ');
-  const fund = text.match(/.{0,40}(?:[äöüßÄÖÜ]|\b(?:und|der|die|das|nicht|eine?|mit|für|ist|Statistik|Kontakt|Rechtliches)\b).{0,40}/);
+  const fund = text.match(/.{0,40}(?:[äöüßÄÖÜ]|\b(?:und|der|die|das|nicht|eine?|mit|für|ist|Erklärung|Statistik|Kontakt|Rechtliches)\b).{0,40}/);
   if (fund) stopp(`${datei}: in der englischen Fassung bleibt Deutsch stehen: „${fund[0].trim()}“ -- data-t benutzen oder texte-einsetzen.mjs ergänzen`);
 }
 
