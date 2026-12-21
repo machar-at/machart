@@ -172,7 +172,7 @@ def ohne_js(b, basis):
         if name == "rechtliches.html":
             pruefe(pg.locator('[data-lang=en] h2').first.is_visible(), "ohne JS rechtliches.html: englischer Rechtstext sichtbar")
         # Was nur mit JavaScript geht, ist ohne wirklich weg (nicht nur ein Hinweis daneben)
-        weg = {"index.html": ".grid", "kontakt.html": "#cf", "statistik.html": "[data-st]"}.get(name)
+        weg = {"index.html": "#f, .out", "kontakt.html": "#cf", "statistik.html": "[data-st]"}.get(name)
         if weg:
             pruefe(not any(e.is_visible() for e in pg.locator(weg).all()), f"ohne JS {name}: {weg} ausgeblendet")
         if name in ("index.html", "zeige.html", "statistik.html", "kontakt.html"):

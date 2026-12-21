@@ -12,8 +12,12 @@
 <link rel="stylesheet" href="style.css">
 <script src="thema.js"></script>
 <style>
-.weeks{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:12px;border-bottom:1.5px solid var(--ink)}
-.weeks b{flex:1;background:var(--ink);min-height:1px}
+.weeks{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:30px;border-bottom:1.5px solid var(--ink)}
+.weeks b{flex:1;background:var(--ink);min-height:1px;position:relative}
+/* Zahl über jeder Säule; am Handy sind die Säulen zu schmal dafür, dort nur die letzte Woche */
+.weeks i{position:absolute;bottom:100%;left:-4px;right:-4px;text-align:center;font-style:normal;font-size:12px;line-height:1.6;color:var(--mute);font-variant-numeric:tabular-nums}
+@media(max-width:600px){.weeks b:not(:last-child) i{display:none}}
+.achse{display:flex;justify-content:space-between;margin-top:4px}
 .top5{list-style:none;padding:0;margin:12px 0 0;max-width:760px}
 .top5 li{display:grid;grid-template-columns:minmax(0,1fr) 3.5em;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
 .top5 .ball{width:20px;height:20px}
@@ -31,15 +35,20 @@
   <!-- Ohne JavaScript: Balken und Wochen zeichnet statistik.js -->
   <noscript><p class="lead nojs">Die Zahlen werden im Browser gezeichnet und brauchen JavaScript. Die Rohzahlen gibt es als <a href="stats.json">stats.json</a> und <a href="wochen.json">wochen.json</a>.</p>
   <p class="lead nojs" lang="en">The figures are drawn in the browser and need JavaScript. The raw numbers are in <a href="stats.json">stats.json</a> and <a href="wochen.json">wochen.json</a>.</p></noscript>
-  <div class="bars" id="bars"></div>
-
   <h2 data-t="sTop" data-st>Häufigste Angaben</h2>
   <ol class="top5" id="top5"></ol>
 
   <h2 data-t="sWeeks" data-st>Angaben je Woche</h2>
   <div class="weeks" id="weeks" aria-hidden="true" data-st></div>
+  <div class="achse small" id="achse" aria-hidden="true"></div>
   <ul class="sr" id="weeksText"></ul>
   <p class="small" id="weeksNote"></p>
+
+  <h2 data-t="q" data-st>Wobei hat KI mitgewirkt?</h2>
+  <div class="bars" id="bars"></div>
+
+  <h2 data-t="sUse" data-st>Wie die Angaben verwendet werden</h2>
+  <div class="bars" id="wege"></div>
 
 </div></main>
 

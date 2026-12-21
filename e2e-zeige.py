@@ -31,7 +31,8 @@ def lauf(p):
     ok('keine Fehler unter CSP', not pg.errs, pg.errs)
     m=marks(pg); ok('Markierung a0333 m1', m==['lg-1:1000','lg-2:0001','lg-3:0001','lg-4:0001','lg-5:10'], m)
     ok('Unterpunkt „Text“ unter Inhalt', pg.locator('#lg-3 th small:not(.st)').inner_text()=='Text')
-    ok('Kopf 0 · selbst … 3 · von KI', pg.locator('#angabe thead th').nth(0).inner_text().strip()=='0 · selbst' and pg.locator('#angabe thead th').nth(3).inner_text().strip()=='3 · von KI')
+    kopf=lambda n: pg.evaluate(f"document.querySelectorAll('#angabe thead th')[{n}].textContent")   # so liest ihn ein Screenreader
+    ok('Kopf 0 selbst … 3 von KI (Ziffer, dann Stufe, mit Leerzeichen)', kopf(0)=='0 selbst' and kopf(3)=='3 von KI', [kopf(0), kopf(3)])
     ok('Hinweis Selbstauskunft da', 'Selbstauskunft' in pg.locator('.erkl').inner_text())
     sv=pg.locator('#badge > svg'); ok('Plakette 404 × 62', sv.get_attribute('width')=='404' and sv.get_attribute('height')=='62')
     # Text der Plakette ist Pfad (feste Schrift): erkennbar am transform="matrix(…)"
@@ -42,7 +43,7 @@ def lauf(p):
     pg.locator('#badge > svg a').nth(4).click(); pg.wait_for_timeout(300)
     ok('Klick auf Feld Schliff hebt lg-4 hervor', pg.evaluate("()=>document.querySelector('#lg-4').classList.contains('hl') && location.search=='?f=4'"))
     pg.select_option('#langSel','en'); pg.wait_for_timeout(300)
-    ok('Sprache en: Kopf und Zeilen übersetzt', pg.locator('#lg-1 th').inner_text().startswith('Idea') and '3 · by AI' in pg.locator('#angabe thead').inner_text(), pg.locator('#angabe thead').inner_text())
+    ok('Sprache en: Kopf und Zeilen übersetzt', pg.locator('#lg-1 th').inner_text().startswith('Idea') and '3 by AI' in pg.locator('#angabe thead').text_content(), pg.locator('#angabe thead').inner_text())
     ok('Sprache en: Hervorhebung bleibt', pg.evaluate("()=>document.querySelector('#lg-4').classList.contains('hl')"))
     pg=page('zeige.html?f=2#v1-a1203-d15-m0')
     m=marks(pg); ok('Markierung a1203 m0', m==['lg-1:0100','lg-2:0010','lg-3:1000','lg-4:0001','lg-5:01'], m)
@@ -311,7 +312,7 @@ def lauf(p):
         pg.goto(BASE+'statistik.html')
     pg.wait_for_selector('#bars .bar')
     balken_note=pg.inner_text('#note')
-    balken=pg.evaluate("()=>Object.fromEntries([...document.querySelectorAll('#bars .bar')].map(e=>[e.querySelector('span').textContent.trim(), e.querySelector('em').textContent]))")
+    balken=pg.evaluate("()=>Object.fromEntries([...document.querySelectorAll('.bars .bar')].map(e=>[e.querySelector('span').textContent.trim(), e.querySelector('em').textContent]))")
     ok('Balken „In der Datei“ zeigt out.datei, Dateiarten nur mit Zählung', balken.get('In der Datei')=='7' and balken.get('QR')=='3' and balken.get('PDF')=='2' and 'MP3' not in balken, balken)
     # Stand aus wochen.json: Sonntag der letzten Woche, in der Sprache der Seite (Vikunja 1382)
     for loc, soll in [('de-DE', 'Stand: 13. Dezember 2026.'), ('en-US', 'As of December 13, 2026.')]:

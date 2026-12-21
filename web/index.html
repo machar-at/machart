@@ -24,7 +24,7 @@
    legend float: sonst ist sie kein Flex-/Grid-Element und order wirkt nicht */
 #cats{container-type:inline-size}
 .kopf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px;font-weight:600;line-height:1.2;text-align:center;align-items:end;padding-bottom:6px}
-.kopf>span{padding:0 1px;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.kopf>span{padding:0 1px;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;text-wrap:balance}
 /* lange Stufennamen („besprochen“, „collaboration“, „samodzielnie“) sollen schmal ganz in ihre Spalte passen */
 @media (max-width:380px){.kopf{font-size:12px}}
 @media (max-width:340px){.kopf{font-size:11px}}
@@ -51,8 +51,8 @@
 .cap{font-size:14px;line-height:1.45;color:var(--mute);margin:8px 0 0}
 .pend{border:1.5px dashed var(--ink);padding:10px 14px;margin:14px 0 0;font-size:15px}
 .pend span{display:block;font-size:14px;color:var(--mute)}
-.as{margin-top:16px}
-.as>p{margin:0 0 8px;font-weight:600;font-size:15px}
+.as{margin-top:16px}.as .chips{margin-top:16px}#dateiReinText{margin:6px 0 0;max-width:46ch}
+#asH{margin:0 0 8px;font-weight:600;font-size:15px}
 /* drei Knöpfe je Zeile, gleich breit */
 .as .seg{display:grid;grid-template-columns:repeat(6,1fr)}
 .as .seg button{font-size:15px;margin:0 -1.5px -1.5px 0;grid-column:span 2}
@@ -62,25 +62,27 @@
 @media (max-width:340px){.as .seg button{padding-left:6px;padding-right:6px}}   /* „Markdown“ passt sonst bei 320 px nicht ganz */
 </style>
 <!-- ohne JavaScript: was nur mit JavaScript geht, ausblenden -->
-<noscript><style>.grid{display:none}</style></noscript>
+<noscript><style>#f,.out{display:none}.grid{display:block}</style></noscript>
 </head>
 <body data-page="index.html">
 <header class="band top" id="top"><a class="logo" href="index.html"><span class="marke" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M6 3h20v24a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="#fff" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 6.5h16" stroke="#111" stroke-width="1" stroke-dasharray="1.6 1.2"/><g transform="translate(8.5 9.5) scale(.625)" fill="none" stroke="#111" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2" fill="#e0002b"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2" stroke="#fff"/><path d="M9 13v2" stroke="#fff"/></g></svg></span><span>Machart</span></a><nav><a href="statistik.html" id="nav0">Statistik</a><a href="kontakt.html" id="nav1">Kontakt</a><a href="rechtliches.html" id="nav2">Rechtliches</a></nav></header>
 
 <main class="band"><div class="wrap">
 
-  <h1 data-t="h1">Wie viel KI steckt drin?</h1>
-  <p class="lead" data-t="lead">Gib an, wobei KI an deinem Werk mitgewirkt hat, und kopier das als Plakette, Satz oder Link. Eine Selbstauskunft, kein Nachweis.</p>
+  <div class="grid">
+    <div>
+    <h1 data-t="h1">Wie viel KI steckt drin?</h1>
+    <p class="lead" data-t="lead">Gib an, wobei KI an deinem Werk mitgewirkt hat, und kopier das als Plakette, Satz oder Link. Eine Selbstauskunft, kein Nachweis.</p>
 
-  <!-- Ohne JavaScript: der Generator rechnet im Browser (Vikunja 1365) -->
-  <noscript><p class="lead nojs">Der Generator läuft im Browser und braucht JavaScript. Den Code kannst du auch von Hand bauen: <a href="spec.html">so geht’s</a>.</p>
-  <p class="lead nojs" lang="en">The generator runs in the browser and needs JavaScript. You can also build the code by hand: <a href="spec.html">here is how</a>.</p></noscript>
-  <div class="grid" style="margin-top:28px">
-    <form id="f" autocomplete="off">
+    <!-- Ohne JavaScript: der Generator rechnet im Browser (Vikunja 1365) -->
+    <noscript><p class="lead nojs">Der Generator läuft im Browser und braucht JavaScript. Den Code kannst du auch von Hand bauen: <a href="spec.html">so geht’s</a>.</p>
+    <p class="lead nojs" lang="en">The generator runs in the browser and needs JavaScript. You can also build the code by hand: <a href="spec.html">here is how</a>.</p></noscript>
+    <form id="f" autocomplete="off" style="margin-top:28px">
       <h2 style="font-weight:700;font-size:18px;margin:0 0 14px;letter-spacing:normal;line-height:inherit" data-t="q">Wobei hat KI mitgewirkt?</h2>
       <div id="cats"></div>
       <fieldset id="fsCheck"><legend data-t="q3">Spricht das Werk für dich?</legend><div class="chips" id="checked"></div></fieldset>
     </form>
+    </div>
 
     <section class="out">
       <div id="badge"></div>
@@ -90,8 +92,8 @@
         <div class="seg">
           <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpShort"></button><button type="button" id="cpLink"></button><button type="button" id="cpMd"></button><button type="button" id="cpTrailer"></button><button type="button" id="cpEmbed" class="halb"></button><button type="button" id="cpQr" class="halb"></button><button type="button" id="cpSvg" class="halb"></button><button type="button" id="cpPng" class="halb"></button>
         </div>
-        <p class="small" id="dateiReinText" data-t="imgWrite">Angabe in eine eigene Datei schreiben (JPEG, PNG, PDF, Word, PowerPoint, Excel, OpenDocument, MP3, MP4, WebM, MKV):</p>
-        <div class="chips"><label><input type="file" id="dateiRein" aria-describedby="dateiReinText" accept=".jpg,.jpeg,.png,.pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.mp3,.mp4,.mov,.m4a,.webm,.mkv,image/jpeg,image/png,audio/mpeg,application/pdf,video/mp4,video/quicktime,audio/mp4,video/webm,video/x-matroska"><span data-t="fileChoose">Datei wählen</span></label></div>
+        <div class="chips"><label><input type="file" id="dateiRein" aria-describedby="dateiReinText" accept=".jpg,.jpeg,.png,.pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.mp3,.mp4,.mov,.m4a,.webm,.mkv,image/jpeg,image/png,audio/mpeg,application/pdf,video/mp4,video/quicktime,audio/mp4,video/webm,video/x-matroska"><span data-t="writeFile">In Datei schreiben</span></label></div>
+        <p class="small" id="dateiReinText" data-t="imgWrite">Trägt die Angabe in eine eigene Datei ein (JPEG, PNG, PDF, Word, PowerPoint, Excel, OpenDocument, MP3, MP4, WebM, MKV).</p>
       </div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div id="copyBox" hidden><p class="small" id="copyHint" data-t="copyShown">Kopieren ging nicht – hier zum Markieren und Kopieren:</p><textarea id="copyText" readonly rows="4" aria-labelledby="copyHint"></textarea></div>

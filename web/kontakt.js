@@ -28,7 +28,9 @@ function turnstileLaden(){
   sc.async = true;
   sc.onload = () => {
     // language 'auto': Turnstile nimmt die Browsersprache (nicht jede unserer Sprachen kennt es als Kürzel)
-    tsId = window.turnstile.render('#ts', {sitekey: CFG.TURNSTILE_SITEKEY, language: 'auto',
+    // interaction-only: sichtbar nur, wenn Cloudflare wirklich nachfragt; sonst steht kein leerer Kasten im Formular
+    tsId = window.turnstile.render('#ts', {sitekey: CFG.TURNSTILE_SITEKEY, language: 'auto', appearance: 'interaction-only',
+      'before-interactive-callback': () => $('ts').classList.add('frage'),
       // Nur Turnstile-eigene Meldungen löschen, nie „Danke …“ oder einen Fehler vom Server
       callback: t => { token = t; if (tsKaputt || statusKey === 'cWait' || statusKey === 'cTsFail') status(''); tsKaputt = false; }, 'expired-callback': () => { token = ''; }, 'error-callback': () => { token = ''; tsKaputt = true; status('cTsFail'); }});
   };

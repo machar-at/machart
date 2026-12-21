@@ -8,7 +8,7 @@ const {T, $, esc, L, subsOf, decode, encode, lesen, fieldOf, shapeIcon, respIcon
 function table(st){
   const l = L(), cell = (on, icon, say, opt = {}) =>
     `<td${opt.span ? ` colspan="${opt.span}"` : ''}${opt.headers ? ` headers="${opt.headers}"` : ''} class="${on ? 'on' : 'off'}"><span aria-hidden="true">${icon}${opt.text ? ` <span class="rt">${esc(opt.text)}</span>` : ''}</span>${on ? `<span class="sr">${esc(say)}</span>` : ''}</td>`;
-  return `<table class="angabe"><thead><tr><td></td>${l.lv.map((v,j)=>`<th scope="col">${j}<span class="lvt"> · ${esc(v)}</span></th>`).join('')}</tr></thead><tbody>` +
+  return `<table class="angabe"><thead><tr><td></td>${l.lv.map((v,j)=>`<th scope="col">${j} <span class="lvt">${esc(v)}</span></th>`).join('')}</tr></thead><tbody>` +
     l.cats.map((c,i)=>{
       const v = st.c[i], subs = subsOf(st, i, l).join(', ');
       return `<tr id="lg-${i+1}"><th scope="row">${esc(c)}<small class="st" aria-hidden="true">${esc(v + ' · ' + l.lv[v])}</small>${subs ? `<small>${esc(subs)}</small>` : ''}</th>` +

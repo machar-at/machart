@@ -4,7 +4,7 @@ zeige.html
 OK    keine Fehler unter CSP
 OK    Markierung a0333 m1
 OK    Unterpunkt „Text“ unter Inhalt
-OK    Kopf 0 · selbst … 3 · von KI
+OK    Kopf 0 selbst … 3 von KI (Ziffer, dann Stufe, mit Leerzeichen)
 OK    Hinweis Selbstauskunft da
 OK    Plakette 404 × 62
 OK    Feld KI: Skala oben (4 Kästchen, 0 und 3 darin), KI darunter

@@ -43,17 +43,21 @@ nav a:focus-visible{position:relative;z-index:1}
 .ball{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 .einst{display:flex;gap:8px;align-items:center}
 #themeBtn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:8px}#themeBtn svg{width:22px;height:22px}
-button,select{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:0}
+button,select,a.knopf{font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:0}
 button.main{background:var(--ink);color:var(--bg);font-weight:600}
+/* Link, der wie ein Knopf aussieht (Ziel ist eine Seite oder ein Lesezeichen, keine Handlung hier) */
+a.knopf{display:inline-flex;align-items:center;text-decoration:none}
 .seg{display:flex}.seg button+button{border-left:0}.seg button:focus-visible{position:relative;z-index:1}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .toast{min-height:22px;font-size:14px;font-weight:600;margin-top:8px}
 .bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 48px;margin-top:12px}
-.bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) minmax(4em,1fr) 3em 3em;gap:10px;align-items:center;font-size:15px}
+.bar>span{display:flex;gap:.3em;align-items:center}.bar>span>span{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}   /* Symbol neben dem Text; umbricht nur der Text */
 .bar b{display:block;height:12px;background:var(--ink)}
 .bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
-.bars h2.gruppe{margin:16px 0 4px;color:var(--ink);font-size:14px;font-weight:600;line-height:inherit;letter-spacing:normal}
+.bars .gruppe{margin:16px 0 4px;color:var(--ink);font-size:14px;font-weight:600;line-height:inherit;letter-spacing:normal;display:grid;grid-template-columns:minmax(0,1fr) 3em 3em;gap:10px}
+.bars .gruppe em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-weight:400}   /* Gesamtzahl über der Spalte der Anzahlen */
 footer{border-top:1px solid var(--rule)}
 footer p{max-width:70ch;color:var(--mute);font-size:15px}
 .field{display:block;margin:0 0 16px}

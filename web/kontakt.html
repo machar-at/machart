@@ -12,10 +12,12 @@
 <link rel="stylesheet" href="style.css">
 <script src="thema.js"></script>
 <style>
+/* Spamschutz: nur sichtbar, wenn Cloudflare nachfragt (kontakt.js setzt dann .frage); dann mit Abstand zum Knopf */
+#ts.frage{margin-bottom:14px}
 /* Desktop: Name und E-Mail links, die Nachricht rechts so hoch wie beide; so passt alles auf einen Bildschirm */
 @media (min-width:821px){#cf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;max-width:1000px}
 #cf>*{grid-column:1/-1}#cf>.field{grid-column:1}#cf>.msg{grid-column:2;grid-row:1/span 2;display:flex;flex-direction:column}
-#cf>.msg textarea{flex:1 0 auto}}
+#cf>.msg textarea{flex:1 0 auto}#cf>.toast{margin-bottom:0}}
 </style>
 <!-- ohne JavaScript: was nur mit JavaScript geht, ausblenden (nach dem Raster oben, sonst gewänne dessen display:grid) -->
 <noscript><style>#cf{display:none}</style></noscript>
@@ -36,12 +38,12 @@
     <label class="field"><span><span data-t="cMail">E-Mail</span> <small data-t="cMailH">nur wenn du eine Antwort möchtest</small></span><input type="email" id="cMail" maxlength="200" autocomplete="email"></label>
     <label class="field msg"><span data-t="cMsg">Nachricht</span><textarea id="cMsg" maxlength="3000" required></textarea></label>
     <label class="hp" aria-hidden="true">Website <input type="text" id="cWeb" tabindex="-1" autocomplete="off"></label>
-    <div id="ts" style="margin:4px 0 14px;min-height:65px"></div>
+    <div id="ts"></div>
     <div class="row"><button type="submit" class="main" data-t="cSend">Senden</button></div>
     <p class="toast" id="cStatus" role="status"></p>
   </form>
 
-  <p class="small" style="margin-top:32px"><a href="rechtliches.html" data-t="legalH">Datenschutz und Impressum</a></p>
+  <p class="small" style="margin-top:16px"><a href="rechtliches.html" data-t="legalH">Datenschutz und Impressum</a></p>
 </div></main>
 
 <script src="schrift.js"></script>
