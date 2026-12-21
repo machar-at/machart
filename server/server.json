@@ -1,0 +1,15 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "at.machar/machart",
+  "title": "Machart",
+  "description": "State how much AI is in a work: idea, research, content, polish. Explains found statements too.",
+  "version": "1.0.0",
+  "websiteUrl": "https://machar.at/",
+  "icons": [
+    {"src": "https://machar.at/favicon.svg", "mimeType": "image/svg+xml", "sizes": ["any"]}
+  ],
+  "repository": {"url": "https://github.com/machar-at/machart", "source": "github"},
+  "remotes": [
+    {"type": "streamable-http", "url": "https://machar.at/mcp"}
+  ]
+}

@@ -38,12 +38,8 @@ wrote the code and the texts, and translated them.
 ## The code
 
 A static site (`web/`) and a small service with counter, contact form, API and MCP
-(`server/`, Python standard library). Comments and developer notes are in German; start
-with [doku/ENTWICKLUNG.md](doku/ENTWICKLUNG.md); how to contribute:
+(`server/`, Python standard library). Structure, tests and how to contribute:
 [CONTRIBUTING.md](CONTRIBUTING.md).
-
-    python3 server/test_server.py
-    python3 werkzeuge/test_ausgabe_bauen.py
 
 ## License
 

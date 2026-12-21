@@ -10,7 +10,8 @@ closed, not merged. For anything larger than a fix, please open an issue first.
 
 Comments and developer notes are in German, English is fine for yours. How the parts
 fit together and which files are generated: [doku/ENTWICKLUNG.md](doku/ENTWICKLUNG.md).
-Run the tests before you send a change:
+Run the tests before you send a change (the second one needs `node` and `esbuild` on
+the PATH):
 
     python3 server/test_server.py
     python3 werkzeuge/test_ausgabe_bauen.py

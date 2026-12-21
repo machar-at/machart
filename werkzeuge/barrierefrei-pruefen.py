@@ -83,16 +83,15 @@ def axe(b, basis, axe_js):
 
 def eigene(b, basis):
     for s in SEITEN:
-        name = s.split("#")[0]
         pg = oeffne(b, basis + s, locale="de-DE")
         titel = pg.title()
         h1 = pg.locator("h1:visible").count() + pg.locator('[role="heading"][aria-level="1"]:visible').count()
-        pruefe(name == "index.html" or titel.startswith("Machart · "), f"{s}: eigener Titel ({titel})")
+        pruefe(titel.startswith("Machart · "), f"{s}: eigener Titel ({titel})")
         pruefe(h1 >= 1, f"{s}: h1 vorhanden")
         pg.close()
         pg = oeffne(b, basis + s, viewport={"width": 320, "height": 640}, locale="de-DE")
         breite = pg.evaluate("document.documentElement.scrollWidth")
-        pruefe(breite <= 320, f"{name}: 320 px ohne waagerechtes Scrollen ({breite})")
+        pruefe(breite <= 320, f"{s}: 320 px ohne waagerechtes Scrollen ({breite})")
         pg.close()
     pg = oeffne(b, basis + "index.html", locale="de-DE")
     pg.select_option("#langSel", "fr")

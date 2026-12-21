@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Baut web/vorschau.png (1200 × 630, Vorschaubild beim Teilen: og:image, Twitter-Card).
 
-Groß der Slogan „know your human“, darunter „how much 🧑 / how much 🤖? (hopefully)
-honest self-declarations.“ (nur englisch: wer Vorschauen holt, nennt keine Sprache), rechts daneben klein das rote Logo (logo(0) aus app.js) und
-machar.at. Bewusst ohne Plakette: geteilt werden vor allem Links auf eine Angabe
+Groß der Slogan, darunter die Unterzeile (nur englisch: wer Vorschauen holt, nennt keine
+Sprache), rechts daneben klein das rote Logo (logo(0) aus app.js) und machar.at. Bewusst ohne Plakette: geteilt werden vor allem Links auf eine Angabe
 (zeige.html#v1-…), und den Teil hinter # sieht kein Server; eine Beispiel-Plakette in
 der Vorschau zeigte dann eine andere Angabe als die geteilte.
 
