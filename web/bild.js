@@ -55,7 +55,7 @@ async function bildDaten(blob){
 // KI-Feld), je Bereich drei Punkte in einheitlichen Flächen (gefüllt ab Stufe 1, 2, 3) und einer für meins.
 // Nicht von Hand ändern; das Werkzeug prüft alle Angaben in allen Sprachen gegen pixelLesen().
 // MESSPUNKTE-ANFANG
-// aus: {"app.js":"e636319556de8638","schrift.js":"a3664e762705fa86","bild.js":"3ff2652a9054abac"}
+// aus: {"app.js":"e636319556de8638","schrift.js":"a3664e762705fa86","bild.js":"7ff14a0eade7fed4"}
 const MESSPUNKTE = {"breite":808,"hoehe":124,"kontrolle":[[45,56,0,0,0],[54,59,0,0,0],[69,51,0,0,0],[73,45,0,0,0],[76,57,0,0,0],[80,51,0,0,0],[84,46,0,0,0],[93,46,0,0,0],[96,62,0,0,0],[102,61,0,0,0],[108,40,0,0,0],[110,62,0,0,0],[6,16,255,255,255],[127,9,255,255,255],[241,10,255,255,255],[352,76,255,255,255],[451,14,255,255,255],[554,17,255,255,255],[682,47,255,255,255],[801,107,255,255,255]],"bereiche":[{"unten":[203,59],"mitte":[203,48],"oben":[198,34],"farbe":[224,0,43]},{"unten":[334,57],"mitte":[332,48],"oben":[322,35],"farbe":[242,85,0]},{"unten":[454,63],"mitte":[467,48],"oben":[454,34],"farbe":[0,135,58]},{"unten":[586,63],"mitte":[599,48],"oben":[586,33],"farbe":[20,51,255]}],"meins":{"punkt":[730,28],"meins":[0,0,0],"ungeprueft":[255,255,255]}};
 // MESSPUNKTE-ENDE
 
@@ -179,9 +179,11 @@ async function xmpLesen(puffer){
   for (const k of pngBloecke(b) || []) if (k.art === 'iTXt'){ const x = await pngXmp(k.daten); if (x !== null) return x; }
   return null;
 }
-// Die Datei mit der Angabe darin; Fehler, wenn sie weder JPEG noch PNG ist oder das XMP nicht in einen Block passt
-async function angabeInBild(puffer, code, link, typ){
+// Die Datei mit der Angabe darin; Fehler, wenn sie weder JPEG noch PNG ist oder das XMP nicht in einen Block passt.
+// quelle: dieselbe Datei als Blob; dann bestehen die unveränderten Teile aus Ausschnitten davon statt aus Kopien.
+async function angabeInBild(puffer, code, link, typ, quelle){
   const b = new Uint8Array(puffer), xmp = utf8(xmpMitAngabe(await xmpLesen(puffer), code, link, typ));
+  const teil = (a, e) => quelle ? quelle.slice(a, e) : b.subarray(a, e);
   const seg = jpegSegmente(b);
   if (seg){
     const laenge = 2 + XMP_JPEG_KOPF.length + xmp.length;
@@ -190,7 +192,7 @@ async function angabeInBild(puffer, code, link, typ){
     const alt = jpegXmpSegment(b, seg);
     // ersetzen, sonst nach APP0/APP1 (JFIF, Exif) am Anfang einfügen
     const vor = alt ? alt.start : (seg.find(s => s.marker !== 0xe0 && s.marker !== 0xe1) || {start: 2}).start;
-    return new Blob([b.subarray(0, vor), neu, b.subarray(alt ? alt.ende : vor)], {type: 'image/jpeg'});
+    return new Blob([teil(0, vor), neu, teil(alt ? alt.ende : vor)], {type: 'image/jpeg'});
   }
   const bloecke = pngBloecke(b);
   if (!bloecke) throw fehler('weder JPEG noch PNG', 'format');
@@ -201,10 +203,10 @@ async function angabeInBild(puffer, code, link, typ){
   const xmpBloecke = [];
   for (const k of bloecke) if (k.art === 'iTXt' && await pngXmp(k.daten) !== null) xmpBloecke.push(k);
   // neuer Block gleich hinter IHDR (immer der erste); alte XMP-Blöcke (alle dahinter) fallen weg
-  const nachIhdr = bloecke[0].ende, teile = [b.subarray(0, nachIhdr), block];
+  const nachIhdr = bloecke[0].ende, teile = [teil(0, nachIhdr), block];
   let pos = nachIhdr;
-  for (const k of xmpBloecke){ teile.push(b.subarray(pos, k.start)); pos = k.ende; }
-  teile.push(b.subarray(pos));
+  for (const k of xmpBloecke){ teile.push(teil(pos, k.start)); pos = k.ende; }
+  teile.push(teil(pos));
   return new Blob(teile, {type: 'image/png'});
 }
 

@@ -18,6 +18,7 @@ import sys
 import tempfile
 import warnings
 import zipfile
+import zlib
 from playwright.sync_api import sync_playwright
 BASE = 'http://127.0.0.1:8765/'; OUT = sys.argv[1]
 CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
@@ -84,6 +85,24 @@ tex = os.path.join(tmp, 'tex'); os.makedirs(tex)
 open(os.path.join(tex, 't.tex'), 'w').write('\\documentclass{article}\\begin{document}Hallo Machart\\end{document}\n')
 subprocess.run(['pdflatex', '-interaction=batchmode', 't.tex'], cwd=tex, check=True, capture_output=True)
 PDF['pdflatex (Objektströme)'] = open(os.path.join(tex, 't.pdf'), 'rb').read()
+def pdf_bauen(info=b'<< /Producer (Test) >>', meta=None, extra=0, nachspann=b''):
+    # kleines gültiges PDF (Tabelle als Querverweis): meta = fertiges Metadaten-Objekt (ohne „n 0 obj“), extra = Zahl leerer Objekte
+    teile = [b'%PDF-1.7\n']; off = {}
+    def obj(n, body): off[n] = sum(len(t) for t in teile); teile.append(b'%d 0 obj\n' % n + body + b'\nendobj\n')
+    obj(1, b'<< /Type /Catalog /Pages 2 0 R' + (b' /Metadata 6 0 R' if meta else b'') + b' >>')
+    obj(2, b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>'); obj(3, b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>')
+    inh = b'0 0 m 100 100 l S'; obj(4, b'<< /Length %d >>\nstream\n' % len(inh) + inh + b'\nendstream')
+    obj(5, info)
+    if meta: obj(6, meta)
+    n = 7 + extra
+    for i in range(7, n): obj(i, b'null')
+    x = sum(len(t) for t in teile)
+    teile.append(b'xref\n0 %d\n0000000000 65535 f\r\n' % n + b''.join((b'%010d 00000 n\r\n' % off[i]) if i in off else b'0000000000 00000 f\r\n' for i in range(1, n))
+                 + b'trailer\n<< /Size %d /Root 1 0 R /Info 5 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (n, x) + nachspann)
+    return b''.join(teile)
+def xmp_alt(titel): return ('<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+    f'<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">{titel}</rdf:li></rdf:Alt></dc:title></rdf:Description>'
+    '</rdf:RDF></x:xmpmeta><?xpacket end="w"?>').encode()
 def pdf_pruefen(pfad):   # was fremde Leser sagen: Info, XMP, Text, Fehlermeldungen
     info = subprocess.run(['pdfinfo', '-custom', pfad], capture_output=True, text=True)
     meta = subprocess.run(['pdfinfo', '-meta', pfad], capture_output=True, text=True).stdout
@@ -118,7 +137,7 @@ try:
 
         def schreiben(daten):
             r = pg.evaluate("""async ([b64, link]) => { const roh = Uint8Array.from(atob(b64), z => z.charCodeAt(0));
-                try { const {blob, art} = await MACHART_DOK.schreiben(roh.buffer, link); const u = new Uint8Array(await blob.arrayBuffer());
+                try { const {blob, art} = await MACHART_DOK.schreiben(new Blob([roh]), link); const u = new Uint8Array(await blob.arrayBuffer());
                       let t = ''; for (const z of u) t += String.fromCharCode(z); return {art, typ: blob.type, b64: btoa(t)}; }
                 catch (e) { return {fehler: e.art || String(e)}; } }""", [base64.b64encode(daten).decode(), LINK])
             if 'b64' in r: r['daten'] = base64.b64decode(r.pop('b64'))
@@ -225,6 +244,22 @@ try:
             ok('zweimal geschrieben: Info und XMP je einmal Machart, ohne Fehler', n2['info'].count('Machart:') == 1 and n2['meta'].count('<machart:code>') == 1
                and n2['meta'].count('https://machar.at/ns/v1#</pdfaSchema:namespaceURI>') <= 1
                and not n2['fehler'] and lesen(zwei) == LINK and zwei[:len(r['daten'])] == r['daten'], (n2['info'].count('Machart:'), n2['meta'].count('<machart:code>'), n2['fehler'][:200]))
+        res.append('PDF groß und ungewöhnlich (Lesefenster wachsen, Ende gesucht)')
+        faelle = [('Querverweis-Tabelle über 64 KB (5000 Objekte)', pdf_bauen(extra=5000)),
+                  ('Info-Wörterbuch über 64 KB', pdf_bauen(info=b'<< /Producer (' + b'x' * 200000 + b') >>')),
+                  ('3 KB Auffüllung hinter %%EOF', pdf_bauen(nachspann=b' ' * 3000))]
+        x = zlib.compress(xmp_alt('Alt'))
+        faelle.append(('/Filter nicht als letzter Schlüssel', pdf_bauen(meta=b'<</Filter/FlateDecode/Length %d/Type/Metadata/Subtype/XML>>\nstream\n' % len(x) + x + b'\nendstream')))
+        # „stream\r“ endet genau am Rand des ersten Lesefensters (64 KB ab Objektanfang), danach \n
+        kopf = b'6 0 obj\n<< /Type /Metadata /Subtype /XML /Filter /FlateDecode /Length %d /Pad (' % len(x)
+        rest = b') >>\nstream\r'
+        pad = 65536 - len(kopf) - len(rest)
+        faelle.append(('stream\\r genau am Fensterrand, dann \\n', pdf_bauen(meta=(kopf + b'x' * pad + rest)[len(b'6 0 obj\n'):] + b'\n' + x + b'\nendstream')))
+        for name, daten in faelle:
+            r = schreiben(daten); pfad = os.path.join(tmp, 'sonder.pdf'); open(pfad, 'wb').write(r.get('daten', b'')); n6 = pdf_pruefen(pfad)
+            alt_titel = 'Alt' in n6['meta'] if b'/Metadata' in daten else True
+            ok(name + ': geschrieben, gelesen, fremde Leser ohne Fehler', 'daten' in r and lesen(r['daten']) == LINK and LINK in n6['info']
+               and not n6['fehler'] and alt_titel and r['daten'][:len(daten)] == daten, (r.get('fehler'), n6['fehler'][:200], alt_titel))
         res.append('PDF ablehnen')
         abgelehnt('verschlüsselt', PDF['verschlüsselt'], 'verschluesselt')
         lo = PDF['LibreOffice']

@@ -177,12 +177,12 @@ $('dateiRein').addEventListener('change', async e => {
   if (!datei || needChoice()) return;   // auch beim Ablegen per Ziehen, da gibt es keinen click
   const name = datei.name.replace(/(\.[a-z0-9]+)?$/i, '-machart$1');
   try {
-    const puffer = await datei.arrayBuffer(), b = new Uint8Array(puffer.slice(0, 2));
+    const b = new Uint8Array(await datei.slice(0, 2).arrayBuffer());
     if ((b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50)){   // JPEG, PNG
-      const typ = quellTyp(clean(st)), neu = await angabeInBild(puffer, encode(st), link(), typ);
+      const typ = quellTyp(clean(st)), neu = await angabeInBild(await datei.arrayBuffer(), encode(st), link(), typ, datei);
       herunterladen(neu, name); toast(typ ? L().imgWritten : L().imgWrittenCode); count('datei', neu.type.split('/')[1]);
-    } else {
-      const {blob, art} = await (await dokument()).schreiben(puffer, link());
+    } else {   // Dokumente und MP3: dokument.js liest nur, was es braucht, nie die ganze Datei
+      const {blob, art} = await (await dokument()).schreiben(datei, link());
       herunterladen(blob, name); toast(L().fileWritten); count('datei', art);
     }
   } catch (x) { console.warn('Datei schreiben:', x); toast(L()[FEHLER_TEXT[x.art] || 'imgWriteFail']); }

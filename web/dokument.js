@@ -6,33 +6,49 @@
 const {crc32, fehler} = MACHART_BILD;   // web/bild.js
 const utf8 = t => new TextEncoder().encode(t), text = b => new TextDecoder().decode(b);
 const NAME = 'Machart';
+// Alles arbeitet auf der Datei (Blob) selbst und liest nur die Stellen, die es braucht: auch ein Podcast oder eine
+// Präsentation mit Video kommt nie ganz in den Speicher. Unveränderte Teile gehen als Ausschnitt der Datei ins Ergebnis.
+const bytes = async blob => new Uint8Array(await blob.arrayBuffer());
+const lies = (datei, ab, n) => bytes(datei.slice(ab, ab + n));
 
 // ---- ZIP: lesen, einzelne Einträge ersetzen; unveränderte bleiben gepackt, wie sie sind ----
 // Packen und Entpacken macht der Browser (deflate-raw); ZIP64, verschlüsselte Einträge und fremde Packverfahren nicht.
 const strom = (b, s) => new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer().then(x => new Uint8Array(x));
-function zipLesen(b){
-  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+// Gelesen werden nur das Ende (Verzeichnis) und die lokalen Köpfe; die gepackten Daten bleiben Ausschnitte der Datei
+async function zipLesen(datei){
+  const ab = Math.max(0, datei.size - 22 - 0xffff), b = await lies(datei, ab, datei.size - ab), v = new DataView(b.buffer);
   let e = -1;
-  for (let i = b.length - 22; i >= Math.max(0, b.length - 22 - 0xffff); i--) if (v.getUint32(i, true) === 0x06054b50){ e = i; break; }
+  for (let i = b.length - 22; i >= 0; i--) if (v.getUint32(i, true) === 0x06054b50){ e = i; break; }
   if (e < 0) throw fehler('kein ZIP', 'format');
   if (e >= 20 && v.getUint32(e - 20, true) === 0x07064b50) throw fehler('ZIP64', 'format');
-  const anzahl = v.getUint16(e + 10, true), eintraege = [], namen = new Set();
-  let p = v.getUint32(e + 16, true);
+  const anzahl = v.getUint16(e + 10, true), vg = v.getUint32(e + 12, true), vo = v.getUint32(e + 16, true);
+  if (vo + vg > ab + e) throw fehler('ZIP-Verzeichnis kaputt', 'format');
+  const vb = await lies(datei, vo, vg), vv = new DataView(vb.buffer), eintraege = [], namen = new Set();
+  let p = 0;
   for (let i = 0; i < anzahl; i++){
-    if (p + 46 > e || v.getUint32(p, true) !== 0x02014b50) throw fehler('ZIP-Verzeichnis kaputt', 'format');
-    const n = v.getUint16(p + 28, true), x = v.getUint16(p + 30, true), k = v.getUint16(p + 32, true), lh = v.getUint32(p + 42, true);
-    if (lh + 30 > b.length || v.getUint32(lh, true) !== 0x04034b50) throw fehler('ZIP-Eintrag kaputt', 'format');
-    const daten = lh + 30 + v.getUint16(lh + 26, true) + v.getUint16(lh + 28, true), groesse = v.getUint32(p + 20, true);
-    if (daten + groesse > b.length) throw fehler('ZIP-Eintrag kaputt', 'format');
-    const name = text(b.subarray(p + 46, p + 46 + n));
+    if (p + 46 > vb.length || vv.getUint32(p, true) !== 0x02014b50) throw fehler('ZIP-Verzeichnis kaputt', 'format');
+    const n = vv.getUint16(p + 28, true), x = vv.getUint16(p + 30, true), k = vv.getUint16(p + 32, true);
+    const name = text(vb.subarray(p + 46, p + 46 + n));
     // doppelt (ohne Groß und klein, wie zipSuchen): Leser wären sich uneins, welcher gilt
     if (namen.has(name.toLowerCase())) throw fehler('Eintrag doppelt: ' + name, 'format');
     namen.add(name.toLowerCase());
-    eintraege.push({name, flags: v.getUint16(p + 8, true), methode: v.getUint16(p + 10, true),
-                    gepackt: b.subarray(daten, daten + groesse), verz: b.subarray(p, p + 46 + n + x + k)});
+    eintraege.push({name, flags: vv.getUint16(p + 8, true), methode: vv.getUint16(p + 10, true), lh: vv.getUint32(p + 42, true),
+                    groesse: vv.getUint32(p + 20, true), verz: vb.subarray(p, p + 46 + n + x + k)});
     p += 46 + n + x + k;
   }
-  return {eintraege, kommentar: b.subarray(e + 22, e + 22 + v.getUint16(e + 20, true))};
+  return {datei, eintraege, kommentar: b.subarray(e + 22, e + 22 + v.getUint16(e + 20, true))};
+}
+// Gepackte Daten eines Eintrags als Ausschnitt der Datei; der lokale Kopf (30 Byte) sagt, wo sie anfangen. Erst bei Bedarf
+// gelesen: erkannt und gelesen werden nur wenige Einträge, auch wenn das ZIP Tausende hat.
+async function gepackt(zip, e){
+  if (!e.gepackt){
+    const k = await lies(zip.datei, e.lh, 30), kv = new DataView(k.buffer);
+    if (k.length < 30 || kv.getUint32(0, true) !== 0x04034b50) throw fehler('ZIP-Eintrag kaputt', 'format');
+    const daten = e.lh + 30 + kv.getUint16(26, true) + kv.getUint16(28, true);
+    if (daten + e.groesse > zip.datei.size) throw fehler('ZIP-Eintrag kaputt', 'format');
+    e.gepackt = zip.datei.slice(daten, daten + e.groesse);
+  }
+  return e.gepackt;
 }
 // Eintrag nach Namen, ohne Groß und klein (OPC-Teilnamen sind es auch); der echte Name steht in e.name
 const zipSuchen = (zip, name) => zip.eintraege.find(e => e.name.toLowerCase() === name.toLowerCase());
@@ -40,8 +56,8 @@ async function zipEintrag(zip, name){
   const e = zipSuchen(zip, name);
   if (!e) return null;
   if (e.flags & 1) throw fehler('verschlüsselt', 'verschluesselt');
-  if (e.methode === 0) return e.gepackt;
-  if (e.methode === 8) return strom(e.gepackt, new DecompressionStream('deflate-raw'));
+  if (e.methode === 0) return bytes(await gepackt(zip, e));
+  if (e.methode === 8) return strom(await gepackt(zip, e), new DecompressionStream('deflate-raw'));
   throw fehler('Packverfahren ' + e.methode, 'format');
 }
 // Neue ZIP-Datei: neu = {name: Uint8Array}; ersetzt gleichnamige Einträge (ohne Groß und klein) an ihrer Stelle, neue ans Ende.
@@ -56,7 +72,7 @@ async function zipSchreiben(zip, neu, typ){
     const k = new Uint8Array(30 + n), kv = new DataView(k.buffer);
     k.set(d.subarray(6, 30), 4); k.set(d.subarray(46, 46 + n), 30);
     kv.setUint32(0, 0x04034b50, true); kv.setUint16(4, 20, true);
-    teile.push(k, gepackt); verz.push(d); pos += k.length + gepackt.length;
+    teile.push(k, gepackt); verz.push(d); pos += k.length + (gepackt.size ?? gepackt.length);   // Blob-Ausschnitt oder neu gepackt
   };
   const jetzt = new Date(), zeit = jetzt.getHours() << 11 | jetzt.getMinutes() << 5 | jetzt.getSeconds() >> 1,
         datum = (jetzt.getFullYear() - 1980) << 9 | (jetzt.getMonth() + 1) << 5 | jetzt.getDate();
@@ -71,6 +87,8 @@ async function zipSchreiben(zip, neu, typ){
   };
   // ohne Groß und klein wie zipSuchen: ersetzt wird unter dem Namen, den der Eintrag schon hat (sonst gäbe es ihn doppelt)
   const offen = new Map(Object.entries(neu).map(([n, d]) => [n.toLowerCase(), [n, d]]));
+  // lokale Köpfe in Gruppen zu 256 lesen: schnell, aber nie Zehntausende Lesevorgänge auf einmal
+  for (let i = 0; i < zip.eintraege.length; i += 256) await Promise.all(zip.eintraege.slice(i, i + 256).map(e => gepackt(zip, e)));
   for (const e of zip.eintraege){
     const k = e.name.toLowerCase();
     if (offen.has(k)){ await eintrag(e.name, offen.get(k)[1]); offen.delete(k); }
@@ -249,9 +267,11 @@ function txxx(f){
 }
 // gepackte oder verschlüsselte Frames (Formatflags im unteren Byte) sind nie unsere
 const istMachartTxxx = f => f.id === 'TXXX' && !(f.flags & 0xff) && txxx(f).beschreibung.toLowerCase() === NAME.toLowerCase();
-function mp3Schreiben(b, link){
-  const kopf = id3Kopf(b), frames = kopf ? id3Frames(b, kopf) : [], version = kopf ? kopf.version : 3, ton = kopf ? kopf.ende : 0;
-  if (!tonAb(b, ton)) throw fehler('keine MP3-Tondaten', 'format');
+// Gelesen wird nur das Tag und der Anfang der Tondaten; die Tondaten gehen als Ausschnitt der Datei ins Ergebnis
+async function mp3Schreiben(datei, link){
+  const kopf = id3Kopf(await lies(datei, 0, 10)), frames = kopf ? id3Frames(await lies(datei, 0, kopf.ende), kopf) : [];
+  const version = kopf ? kopf.version : 3, ton = kopf ? kopf.ende : 0;
+  if (!tonAb(await lies(datei, ton, 1 << 16), 0)) throw fehler('keine MP3-Tondaten', 'format');   // Nullen dazwischen bis 64 KB
   const inhalt = utf8('\0' + NAME + '\0' + link);   // Kodierung 0: Name und Link sind ASCII
   const frame = new Uint8Array(10 + inhalt.length);
   frame.set(utf8('TXXX')); frame.set(inhalt, 10);
@@ -260,7 +280,7 @@ function mp3Schreiben(b, link){
   // reicht die alte Auffüllung, bleibt das Tag so groß wie vorher (der Ton dann an derselben Stelle, außer es gab eine Fußzeile)
   const laenge = behalten.reduce((s, r) => s + r.length, 0) + frame.length, groesse = Math.max(laenge, kopf ? kopf.groesse : 0);
   const tagKopf = new Uint8Array([0x49, 0x44, 0x33, version, 0, 0, ...syncsafeBytes(groesse)]);
-  return new Blob([tagKopf, ...behalten, frame, new Uint8Array(groesse - laenge), b.subarray(ton)], {type: 'audio/mpeg'});
+  return new Blob([tagKopf, ...behalten, frame, new Uint8Array(groesse - laenge), datei.slice(ton)], {type: 'audio/mpeg'});
 }
 function mp3Lesen(b){
   const kopf = id3Kopf(b), f = kopf && id3Frames(b, kopf).find(istMachartTxxx);
@@ -277,10 +297,33 @@ const latin = b => new TextDecoder('latin1').decode(b), ascii = t => Uint8Array.
 const zahl = (d, k) => { const m = new RegExp('/' + k + '\\s+(\\d+)(?![\\d\\s]*R\\b)').exec(d); return m ? +m[1] : null; };
 const liste = (d, k) => { const m = new RegExp('/' + k + '\\s*\\[([^\\]]*)\\]').exec(d); return m ? m[1].trim().split(/\s+/).map(Number) : null; };
 const verweis = (d, k) => { const m = new RegExp('/' + k + '\\s+(\\d+)\\s+(\\d+)\\s+R').exec(d); return m ? {num: +m[1], gen: +m[2]} : null; };
+// Fehlt ein Ende im gelesenen Ausschnitt, liest fenster() mehr; erst am Dateiende ist es ein Formatfehler
+const ohneEnde = t => Object.assign(fehler(t, 'format'), {ende: true});
+// Text ab Versatz ab, so lang, dass f(text, bytes, amEnde) ihn auswerten kann (wächst ab 64 KB, nie die ganze Datei)
+async function fenster(datei, ab, f){
+  for (let n = 1 << 16; ; n *= 4){
+    const b = await lies(datei, ab, n), amEnde = ab + n >= datei.size;
+    try { return f(latin(b), b, amEnde); }
+    catch (x) { if (!x.ende || amEnde) throw x; }
+  }
+}
+// ASCII-Wort in der Datei suchen, in Stücken zu 4 MB und direkt in den Bytes (ohne Text daraus): Versatz oder -1
+async function suchen(datei, wort, ab = 0){
+  const w = ascii(wort), STUECK = 1 << 22;
+  for (let i = ab; i < datei.size; i += STUECK - w.length){
+    const b = await lies(datei, i, STUECK);
+    for (let j = b.indexOf(w[0]); j >= 0 && j <= b.length - w.length; j = b.indexOf(w[0], j + 1)){
+      let k = 1;
+      while (k < w.length && b[j + k] === w[k]) k++;
+      if (k === w.length) return i + j;
+    }
+  }
+  return -1;
+}
 // Ende der Zeichenkette, die bei t[i] mit ( beginnt (Klammern darin paarweise, \ maskiert)
 function klammerEnde(t, i){
   for (let k = 0, j = i; j < t.length; j++){ if (t[j] === '\\') j++; else if (t[j] === '(') k++; else if (t[j] === ')' && --k === 0) return j + 1; }
-  throw fehler('Zeichenkette ohne Ende', 'format');
+  throw ohneEnde('Zeichenkette ohne Ende');
 }
 // Ende des Wörterbuchs, das bei t[i] mit << beginnt (Zeichenketten, <hex> und %-Kommentare übersprungen)
 function dictEnde(t, i){
@@ -293,7 +336,7 @@ function dictEnde(t, i){
     else if (t[i] === '%') while (i < t.length && t[i] !== '\r' && t[i] !== '\n') i++;
     else i++;
   }
-  throw fehler('Wörterbuch ohne Ende', 'format');
+  throw ohneEnde('Wörterbuch ohne Ende');
 }
 // PNG-Prädiktoren rückgängig machen (je Zeile ein Filterbyte; 1 Byte je Pixel wie in Querverweis-Strömen)
 function praediktor(d, spalten){
@@ -308,9 +351,10 @@ function praediktor(d, spalten){
   }
   return aus;
 }
+// Strom (Blob-Ausschnitt) entpacken
 async function dekodieren(dict, daten){
-  const filter = (/\/Filter\s*\[?\s*((?:\/\w+\s*)*)\]?/.exec(dict) || [, ''])[1].trim();
-  if (!filter) return daten;
+  const filter = (/\/Filter\s*(\[[^\]]*\]|\/\w+)/.exec(dict) || [, ''])[1].replace(/[[\]]/g, '').trim();
+  if (!filter) return bytes(daten);
   if (filter !== '/FlateDecode') throw fehler('PDF-Filter ' + filter, 'format');
   let d = await strom(daten, new DecompressionStream('deflate'));
   const pr = zahl(dict, 'Predictor');
@@ -318,24 +362,35 @@ async function dekodieren(dict, daten){
   else if (pr > 1) throw fehler('TIFF-Prädiktor', 'format');
   return d;
 }
-async function pdfOeffnen(b, t = latin(b)){
-  const sx = t.lastIndexOf('startxref');
-  if (sx < 0) throw fehler('ohne startxref', 'format');
-  const start = parseInt(t.slice(sx + 9, sx + 40).trim(), 10), xref = new Map(), gesehen = new Set(), objStroeme = new Map();
+async function pdfOeffnen(datei){
+  // startxref von hinten: meist in den letzten 2 KB, nach Auffüllung (Scanner, Archive) auch weiter vorn
+  let schluss = '', sx = -1;
+  for (let n = 2048; sx < 0; n = Math.min(datei.size, Math.max(1 << 20, n * 4))){
+    schluss = latin(await lies(datei, Math.max(0, datei.size - n), n)); sx = schluss.lastIndexOf('startxref');
+    if (sx < 0 && n >= datei.size) throw fehler('ohne startxref', 'format');
+  }
+  const start = parseInt(schluss.slice(sx + 9, sx + 40).trim(), 10), xref = new Map(), gesehen = new Set(), objStroeme = new Map();
   let trailer = null, trailerRoh = null, klassisch;
-  // Objekt ab Versatz: {dict (Text, leer, wenn kein Wörterbuch), roh (Bytes des Wörterbuchs oder Werts), daten (Strom, roh)}
+  // Objekt ab Versatz: {dict (Text, leer, wenn kein Wörterbuch), roh (Bytes des Wörterbuchs oder Werts), daten (Strom als Blob-Ausschnitt)}
   const objekt = async (off, num) => {
-    const m = /^\s*(\d+)\s+(\d+)\s+obj\b\s*/.exec(t.slice(off, off + 64));
-    if (!m || (num !== undefined && +m[1] !== num)) throw fehler('Querverweis zeigt daneben', 'format');
-    const a = off + m[0].length;
-    if (!t.startsWith('<<', a)){ const e = t.indexOf('endobj', a); return {dict: '', roh: b.subarray(a, e < 0 ? b.length : e)}; }
-    const e = dictEnde(t, a), dict = t.slice(a, e), o = {dict, roh: b.subarray(a, e)}, s = /^\s*stream[ \t]*(\r\n|\n|\r)/.exec(t.slice(e, e + 20));
-    if (!s) return o;
-    const d0 = e + s[0].length, lr = verweis(dict, 'Length');
-    let laenge = lr ? +latin((await wert(lr.num)).roh).trim() : zahl(dict, 'Length');
-    if (!(laenge >= 0) || d0 + laenge > b.length) laenge = t.indexOf('endstream', d0) - d0;
-    o.daten = b.subarray(d0, d0 + laenge);
-    return o;
+    const o = await fenster(datei, off, (t, b, amEnde) => {
+      const m = /^\s*(\d+)\s+(\d+)\s+obj\b\s*/.exec(t.slice(0, 64));
+      if (!m || (num !== undefined && +m[1] !== num)) throw fehler('Querverweis zeigt daneben', 'format');
+      const a = m[0].length;
+      if (!t.startsWith('<<', a)){ const e = t.indexOf('endobj', a); if (e < 0) throw ohneEnde('ohne endobj'); return {dict: '', roh: b.subarray(a, e)}; }
+      const e = dictEnde(t, a), s = /^\s*stream[ \t]*(\r\n|\n|\r)/.exec(t.slice(e, e + 20));
+      if (t.length - e < 20 && !amEnde) throw ohneEnde('Strom?');   // ob (und wie, \r oder \r\n) ein Strom folgt, steht erst dahinter
+      return {dict: t.slice(a, e), roh: b.subarray(a, e), d0: s ? off + e + s[0].length : -1};
+    });
+    if (o.d0 < 0) return {dict: o.dict, roh: o.roh};
+    const lr = verweis(o.dict, 'Length');
+    let laenge = lr ? +latin((await wert(lr.num)).roh).trim() : zahl(o.dict, 'Length');
+    if (!(laenge >= 0) || o.d0 + laenge > datei.size){
+      const e = await suchen(datei, 'endstream', o.d0);
+      if (e < 0) throw fehler('Strom ohne Ende', 'format');
+      laenge = e - o.d0;
+    }
+    return {dict: o.dict, roh: o.roh, daten: datei.slice(o.d0, o.d0 + laenge)};
   };
   // Objekt nach Nummer, auch aus Objektströmen
   const wert = async num => {
@@ -357,21 +412,25 @@ async function pdfOeffnen(b, t = latin(b)){
   };
   // Querverweis-Abschnitte von hinten nach vorn; das jüngste Vorkommen einer Nummer gilt
   const abschnitt = async off => {
-    if (!(off >= 0 && off < b.length) || gesehen.has(off)) return;
+    if (!(off >= 0 && off < datei.size) || gesehen.has(off)) return;
     gesehen.add(off);
     let dict, roh;
-    const x = t.indexOf('xref', off), tabelle = x >= 0 && !t.slice(off, x).trim();
+    const tabelle = await fenster(datei, off, (t, b) => {
+      const x = t.indexOf('xref');
+      if (x < 0 || t.slice(0, x).trim()) return null;   // kein „xref“ am Anfang: ein Querverweis-Strom
+      const tr = t.indexOf('trailer', x), a = tr < 0 ? -1 : t.indexOf('<<', tr);
+      if (a < 0) throw ohneEnde('ohne trailer');
+      const e = dictEnde(t, a);
+      return {w: t.slice(x + 4, tr).trim().split(/\s+/), dict: t.slice(a, e), roh: b.subarray(a, e)};
+    });
     if (tabelle){
-      const tr = t.indexOf('trailer', x);
-      if (tr < 0) throw fehler('ohne trailer', 'format');
-      const w = t.slice(x + 4, tr).trim().split(/\s+/);
+      const w = tabelle.w;
       for (let i = 0; i + 1 < w.length;){
         const erst = +w[i], n = +w[i + 1];
         i += 2;
         for (let j = 0; j < n; j++, i += 3) if (w[i + 2] === 'n' && !xref.has(erst + j)) xref.set(erst + j, {off: +w[i], gen: +w[i + 1]});
       }
-      const a = t.indexOf('<<', tr), e = dictEnde(t, a);
-      dict = t.slice(a, e); roh = b.subarray(a, e);
+      ({dict, roh} = tabelle);
     } else {
       const o = await objekt(off);
       if (!/\/Type\s*\/XRef\b/.test(o.dict) || !o.daten) throw fehler('Querverweis nicht gefunden', 'format');
@@ -386,7 +445,7 @@ async function pdfOeffnen(b, t = latin(b)){
       }
       dict = o.dict; roh = o.roh;
     }
-    if (!trailer){ trailer = dict; trailerRoh = roh; klassisch = tabelle; }   // der jüngste Abschnitt bestimmt
+    if (!trailer){ trailer = dict; trailerRoh = roh; klassisch = !!tabelle; }   // der jüngste Abschnitt bestimmt
     const stm = zahl(dict, 'XRefStm'), prev = zahl(dict, 'Prev');
     if (stm !== null) await abschnitt(stm);
     if (prev !== null) await abschnitt(prev);
@@ -452,10 +511,9 @@ function idBytes(tr, roh){
   }
   return new Uint8Array(0);
 }
-async function pdfNeu(b, link){
-  const t = latin(b);   // einmal: bei großen Dateien teuer
-  if (t.includes('/ByteRange')) throw fehler('signiert', 'signiert');
-  const pdf = await pdfOeffnen(b, t), tr = pdf.trailer, root = verweis(tr, 'Root');
+async function pdfNeu(datei, link){
+  if (await suchen(datei, '/ByteRange') >= 0) throw fehler('signiert', 'signiert');
+  const pdf = await pdfOeffnen(datei), tr = pdf.trailer, root = verweis(tr, 'Root');
   if (/\/Encrypt\b/.test(tr)) throw fehler('verschlüsselt', 'verschluesselt');
   if (!root || !pdf.groesse) throw fehler('ohne Katalog', 'format');
   const katalog = await pdf.wert(root.num), neu = [], code = link.slice(link.indexOf('#') + 1);
@@ -485,11 +543,11 @@ async function pdfNeu(b, link){
     infoObj = {...info, teile: einfuegen(m ? new Uint8Array([...alt.roh.subarray(0, m.anfang), ...alt.roh.subarray(m.ende)]) : alt.roh, eintrag)};
   } else infoObj = {num: groesse++, gen: 0, teile: [ascii(`<< ${eintrag} >>`)]};   // fehlt oder kein Wörterbuch
   neu.push(infoObj);
-  // anhängen: Objekte, dann Querverweis derselben Art wie bisher
-  const teile = [b], lage = [];
-  let pos = b.length;
+  // anhängen: Objekte, dann Querverweis derselben Art wie bisher; das Original geht als Ganzes (Blob) vorne mit
+  const teile = [datei], lage = [], letztes = (await lies(datei, datei.size - 1, 1))[0];
+  let pos = datei.size;
   const dazu = u => { teile.push(u); pos += u.length; };
-  if (b[b.length - 1] !== 0x0a && b[b.length - 1] !== 0x0d) dazu(ascii('\n'));
+  if (letztes !== 0x0a && letztes !== 0x0d) dazu(ascii('\n'));
   for (const o of neu){
     lage.push({num: o.num, gen: o.gen, off: pos});
     dazu(ascii(`${o.num} ${o.gen} obj\n`)); o.teile.forEach(dazu); dazu(ascii('\nendobj\n'));
@@ -513,8 +571,8 @@ async function pdfNeu(b, link){
   return new Blob(teile, {type: 'application/pdf'});
 }
 // Angabe lesen: /Machart im Info-Wörterbuch, sonst machart:link oder machart:code im XMP der Metadaten; oder null
-async function pdfLesen(b){
-  const pdf = await pdfOeffnen(b), info = verweis(pdf.trailer, 'Info');
+async function pdfLesen(datei){
+  const pdf = await pdfOeffnen(datei), info = verweis(pdf.trailer, 'Info');
   if (/\/Encrypt\b/.test(pdf.trailer)) return null;   // verschlüsselt: Zeichenketten und meist auch XMP sind Geheimtext
   if (info){
     const m = machartInfo((await pdf.wert(info.num)).dict);
@@ -530,12 +588,13 @@ const istPdf = b => latin(b.subarray(0, 5)) === '%PDF-';   // wie die Erklärung
 
 // ---- Weiche ----
 // Welche Datei ist das? {art, zip, mime} oder null. Office-Verschlüsselung steckt in einer OLE-Datei, kein ZIP.
-async function erkennen(b){
+async function erkennen(datei){
+  const b = await lies(datei, 0, 4096);
   if (id3Kopf(b) || tonAb(b, 0)) return {art: 'mp3', mp3: true};
   if (istPdf(b)) return {art: 'pdf', pdf: true};
   if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) throw fehler('OLE: verschlüsselt oder altes Office-Format', 'verschluesselt');
   if (b[0] !== 0x50 || b[1] !== 0x4b) return null;
-  const zip = zipLesen(b);
+  const zip = await zipLesen(datei);
   const mt = zip.eintraege[0] && zip.eintraege[0].name === 'mimetype' && text(await zipEintrag(zip, 'mimetype')).trim();
   const od = mt && /^application\/vnd\.oasis\.opendocument\.(text|presentation|spreadsheet)(-template)?$/.exec(mt);
   if (od) return {art: OD_ART[od[1]], zip, mime: mt, odf: true};
@@ -543,23 +602,23 @@ async function erkennen(b){
   if (haupt && zip.eintraege.some(e => e.name === '[Content_Types].xml')){ const [art, mime] = OOXML[haupt]; return {art, zip, mime}; }
   return null;
 }
-// Angabe hineinschreiben: {blob, art}; Fehler mit art 'format', 'signiert' oder 'verschluesselt'
-async function schreiben(puffer, link){
-  const b = new Uint8Array(puffer), d = await erkennen(b);
+// Angabe in die Datei (Blob) schreiben: {blob, art}; Fehler mit art 'format', 'signiert', 'verschluesselt' oder 'xmpDatei'
+async function schreiben(datei, link){
+  const d = await erkennen(datei);
   if (!d) throw fehler('unbekanntes Format', 'format');
-  if (d.mp3) return {art: 'mp3', blob: mp3Schreiben(b, link)};
-  if (d.pdf) return {art: 'pdf', blob: await pdfNeu(b, link)};
+  if (d.mp3) return {art: 'mp3', blob: await mp3Schreiben(datei, link)};
+  if (d.pdf) return {art: 'pdf', blob: await pdfNeu(datei, link)};
   const neu = await (d.odf ? odfNeu(d.zip, link) : ooxmlNeu(d.zip, link));
   return {art: d.art, blob: await zipSchreiben(d.zip, neu, d.mime)};
 }
-// Angabe lesen aus einer Datei (Blob): der Wert des Felds (Link) oder null. MP3: nur das Tag am Anfang (Podcasts sind groß)
+// Angabe lesen aus einer Datei (Blob): der Wert des Felds (Link) oder null
 async function lesen(datei){
-  const kopf = new Uint8Array(await datei.slice(0, 10).arrayBuffer()), id3 = id3Kopf(kopf);
-  if (id3) return mp3Lesen(new Uint8Array(await datei.slice(0, id3.ende).arrayBuffer()));
-  if (tonAb(kopf, 0)) return null;   // MP3 ohne Tag: nichts zu lesen, und nicht die ganze Datei laden
-  const b = new Uint8Array(await datei.arrayBuffer()), d = await erkennen(b);
+  const kopf = await lies(datei, 0, 10), id3 = id3Kopf(kopf);
+  if (id3) return mp3Lesen(await lies(datei, 0, id3.ende));
+  if (tonAb(kopf, 0)) return null;   // MP3 ohne Tag: nichts zu lesen
+  const d = await erkennen(datei);
   if (!d || d.mp3) return null;
-  if (d.pdf) return pdfLesen(b);
+  if (d.pdf) return pdfLesen(datei);
   return d.odf ? odfLesen(d.zip) : ooxmlLesen(d.zip);
 }
 

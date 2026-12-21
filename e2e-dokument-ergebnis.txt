@@ -212,6 +212,12 @@ OK    exiftool liest Machart
 OK    keine Fehlermeldungen (pdfinfo, pdftotext, Ghostscript)
 OK    lesen() findet den Link
 OK    zweimal geschrieben: Info und XMP je einmal Machart, ohne Fehler
+PDF groß und ungewöhnlich (Lesefenster wachsen, Ende gesucht)
+OK    Querverweis-Tabelle über 64 KB (5000 Objekte): geschrieben, gelesen, fremde Leser ohne Fehler
+OK    Info-Wörterbuch über 64 KB: geschrieben, gelesen, fremde Leser ohne Fehler
+OK    3 KB Auffüllung hinter %%EOF: geschrieben, gelesen, fremde Leser ohne Fehler
+OK    /Filter nicht als letzter Schlüssel: geschrieben, gelesen, fremde Leser ohne Fehler
+OK    stream\r genau am Fensterrand, dann \n: geschrieben, gelesen, fremde Leser ohne Fehler
 PDF ablehnen
 OK    verschlüsselt: abgelehnt (verschluesselt)
 OK    signiert (/ByteRange): abgelehnt (signiert)
