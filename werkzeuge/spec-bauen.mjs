@@ -120,6 +120,7 @@ ${beispiele}
 
 **Reading a statement you found**
 
+- Look in the own field first; if there is none, also in description, comment, keywords and title (EXIF, IPTC, XMP, ID3 COMM, MP4 udta, Matroska tags, PDF Info, document properties): a full Machart link or a v1 code found there counts as the statement. Programs without custom fields put it there. The own field wins.
 - Image with the statement in its XMP: the code is in \`machart:code\` (namespace \`https://machar.at/ns/v1#\`).
 - PDF: \`/Machart\` in the document information dictionary (the link), or \`machart:code\` in its XMP metadata.
 - Document with the custom property \`Machart\` (Office Open XML, OpenDocument): its value is the link; the code is in it.
@@ -251,6 +252,7 @@ ${ARTEN.map(a => `- ${artName.en[a]} (kind ${a}): ${AN.art[a].en}`).join('\n')}
 - Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator; it carries the code in a PNG text chunk (tEXt, keyword \`Machart\`); many platforms strip that on upload, so add the link next to it.
 - Bio, byline, subtitle, where the sentence is too long: \`<short form> <link>\` (what the generator copies as "short form").
 - Podcast, video, credits: speak or show \`Machart: <sentence>\` without the link (nobody can read out or click a link there); the statement with the link goes into the show notes or the description.
+- With your own tools, without the generator: ffmpeg for MP3, MKV and WebM: \`ffmpeg -i in.mp3 -c copy -metadata MACHART=<link> out.mp3\`; for MP4, MOV and M4A add \`-movflags use_metadata_tags\` (without it ffmpeg drops the tag). exiftool for photos and PDF: \`exiftool -XMP-dc:Description="Machart: <link>" file\`. Word, LibreOffice: File › Properties › Custom, name \`Machart\`. Programs without custom fields: \`Machart: <link>\` in the description or comment.
 - Anything else: \`Machart: <sentence> <link>\` (what the generator copies as "sentence").
 
 ## Docs
@@ -363,10 +365,12 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Bild, wo SVG nicht geht (Mail, Newsletter, Office, soziale Netzwerke): die PNG-Datei aus dem Generator. Sie trägt den Code in einem Textblock der Datei (tEXt, Schlüssel <code>Machart</code>); viele Plattformen entfernen ihn beim Hochladen, deshalb den Link daneben schreiben.</li>
       <li>Bio, Byline, Untertitel, wo der Satz zu lang ist: Kurzform und Link, etwa <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'de'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. Die Formen sind die der Plakette (■ Idee, ▲ Recherche, ◆ Inhalt, ● Schliff), dahinter die Stufe; Unterpunkte fallen weg. Die Kurzform ist eine lesbare Alternative zum Code und braucht Unicode; wo es das nicht gibt, den Code nehmen. Screenreader lesen die Formen wörtlich vor; wo das zählt, lieber den Satz.</li>
       <li>Podcast, Video, Abspann: <code>Machart: &lt;Satz&gt;</code> ohne Link sprechen oder einblenden (einen Link kann dort niemand vorlesen oder anklicken); die Angabe mit Link gehört in Shownotes oder Beschreibung.</li>
+      <li>Mit eigenen Werkzeugen, ohne den Generator: ffmpeg für MP3, MKV und WebM: <code>ffmpeg -i ein.mp3 -c copy -metadata MACHART=&lt;Link&gt; aus.mp3</code>; für MP4, MOV und M4A dazu <code>-movflags use_metadata_tags</code> (sonst lässt ffmpeg den Tag weg). exiftool für Fotos und PDF: <code>exiftool -XMP-dc:Description="Machart: &lt;Link&gt;" datei</code>. Word, LibreOffice: Datei › Eigenschaften › Benutzerdefiniert, Name <code>Machart</code>. Programme ohne eigene Felder: <code>Machart: &lt;Link&gt;</code> in die Beschreibung oder den Kommentar.</li>
       <li>Sonst überall: <code>Machart: &lt;Satz&gt; &lt;Link&gt;</code> (so kopiert der Generator den Satz).</li>
     </ul>
     <h2>Gefundene Angabe lesen</h2>
     <ul>
+      <li>Zuerst im eigenen Feld lesen; fehlt es, auch in Beschreibung, Kommentar, Stichwörtern und Titel (EXIF, IPTC, XMP, ID3 COMM, MP4 udta, Matroska-Tags, PDF-Info, Dokumenteigenschaften): Ein voller Machart-Link oder ein v1-Code dort gilt als Angabe. Programme ohne eigene Felder legen sie dort ab. Das eigene Feld hat Vorrang.</li>
       <li>Bild mit der Angabe im XMP: Der Code steht in <code>machart:code</code> (Namensraum <code>https://machar.at/ns/v1#</code>).</li>
       <li>PDF: <code>/Machart</code> im Info-Wörterbuch (der Link) oder <code>machart:code</code> im XMP.</li>
       <li>Dokument mit der benutzerdefinierten Eigenschaft <code>Machart</code> (Office Open XML, OpenDocument): Ihr Wert ist der Link, der Code steht darin.</li>
@@ -435,10 +439,12 @@ ${SITE}zeige.html#v1-a0333-d1-m0</pre>
       <li>Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator. It carries the code in a text chunk of the file (tEXt, keyword <code>Machart</code>); many platforms strip it on upload, so add the link next to it.</li>
       <li>Bio, byline, subtitle, where the sentence is too long: short form and link, e.g. <code>${esc(K.short({c: [0, 3, 3, 3], k: 1, p: 0}, 'en'))} ${SITE}zeige.html#v1-a0333-d1-m0</code>. The shapes are those of the badge (■ idea, ▲ research, ◆ content, ● polish), each followed by its level; details are left out. The short form is a readable alternative to the code and needs Unicode; where that is not available, use the code. Screen readers read the shapes aloud, so where that matters, prefer the sentence.</li>
       <li>Podcast, video, credits: speak or show <code>Machart: &lt;sentence&gt;</code> without the link (nobody can read out or click a link there); the statement with the link goes into the show notes or the description.</li>
+      <li>With your own tools, without the generator: ffmpeg for MP3, MKV and WebM: <code>ffmpeg -i in.mp3 -c copy -metadata MACHART=&lt;link&gt; out.mp3</code>; for MP4, MOV and M4A add <code>-movflags use_metadata_tags</code> (without it ffmpeg drops the tag). exiftool for photos and PDF: <code>exiftool -XMP-dc:Description="Machart: &lt;link&gt;" file</code>. Word, LibreOffice: File › Properties › Custom, name <code>Machart</code>. Programs without custom fields: <code>Machart: &lt;link&gt;</code> in the description or comment.</li>
       <li>Anywhere else: <code>Machart: &lt;sentence&gt; &lt;link&gt;</code> (what the generator copies as sentence).</li>
     </ul>
     <h2>Reading a statement you found</h2>
     <ul>
+      <li>Look in the own field first; if there is none, also in description, comment, keywords and title (EXIF, IPTC, XMP, ID3 COMM, MP4 udta, Matroska tags, PDF Info, document properties): a full Machart link or a v1 code found there counts as the statement. Programs without custom fields put it there. The own field wins.</li>
       <li>Image with the statement in its XMP: the code is in <code>machart:code</code> (namespace <code>https://machar.at/ns/v1#</code>).</li>
       <li>PDF: <code>/Machart</code> in the document information dictionary (the link), or <code>machart:code</code> in its XMP metadata.</li>
       <li>Document with the custom property <code>Machart</code> (Office Open XML, OpenDocument): its value is the link; the code is in it.</li>

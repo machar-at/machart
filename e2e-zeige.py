@@ -1,10 +1,12 @@
 # E2E der Erklärungsseite (zeige.html), der Plakette und des Farbschema-Knopfs, unter der CSP von csp-eigen.
 # Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-zeige.py e2e-zeige-ergebnis.txt
 # Braucht python-playwright und /usr/bin/chromium.
+import atexit
 import base64
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -201,7 +203,7 @@ def lauf(p):
         x.fillStyle='#3a7'; x.fillRect(0,0,40,30); x.fillStyle='#fff'; x.fillRect(5,5,10,10);
         const b64=async t=>{ const bl=await new Promise(r=>c.toBlob(r,t,0.9)); const u=new Uint8Array(await bl.arrayBuffer()); let s=''; for(const z of u) s+=String.fromCharCode(z); return btoa(s); };
         return {jpg: await b64('image/jpeg'), png: await b64('image/png')}; }""")
-    tmp=tempfile.mkdtemp()
+    tmp=tempfile.mkdtemp(); atexit.register(shutil.rmtree, tmp, True)   # auch nach einem Abbruch weg
     vorher={}
     for art in ('jpg','png'):
         pfad=os.path.join(tmp,'bild.'+art); open(pfad,'wb').write(base64.b64decode(roh[art]))

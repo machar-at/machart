@@ -10,6 +10,11 @@ const NAME = 'Machart';
 // Präsentation mit Video kommt nie ganz in den Speicher. Unveränderte Teile gehen als Ausschnitt der Datei ins Ergebnis.
 const bytes = async blob => new Uint8Array(await blob.arrayBuffer());
 const lies = (datei, ab, n) => bytes(datei.slice(ab, ab + n));
+// Wer kein eigenes Feld setzen kann (Lightroom, GIMP, viele Tag-Editoren), schreibt den Link in Beschreibung, Kommentar
+// oder Stichwörter. Gelesen wird darum, wenn das eigene Feld fehlt, auch dort: nur der volle Link oder der genaue Code
+// (so eindeutig, dass ein Treffer kein Zufall ist). Andere Werkzeuge legen auch das eigene Feld anderswo ab (ffmpeg, iTunes).
+const CODE_TEXT = /https:\/\/machar\.at\/zeige\.html#v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])|(?<![0-9a-z])v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])/i;
+const imText = (...texte) => { for (const t of texte){ const m = t && CODE_TEXT.exec(t); if (m) return m[0]; } return null; };
 
 // ---- ZIP: lesen, einzelne Einträge ersetzen; unveränderte bleiben gepackt, wie sie sind ----
 // Packen und Entpacken macht der Browser (deflate-raw); ZIP64, verschlüsselte Einträge und fremde Packverfahren nicht.
@@ -175,9 +180,11 @@ async function ooxmlNeu(zip, link){
 }
 async function ooxmlLesen(zip){
   const custom = await zipEintrag(zip, (await ooxmlPaket(zip)).pfad);
-  if (!custom) return null;
-  const p = [...xml(text(custom)).getElementsByTagNameNS(OX.cp, 'property')].find(istMachart);
-  return p ? p.textContent.trim() : null;
+  const p = custom && [...xml(text(custom)).getElementsByTagNameNS(OX.cp, 'property')].find(istMachart);
+  if (p) return p.textContent.trim();
+  // sonst in Titel, Thema, Beschreibung, Stichwörtern (docProps/core.xml) und den übrigen eigenen Eigenschaften
+  const core = await zipEintrag(zip, 'docProps/core.xml');
+  return imText(core && text(core), custom && text(custom));
 }
 
 // ---- OpenDocument (odt, odp, ods): meta.xml, meta:user-defined ----
@@ -213,7 +220,7 @@ async function odfLesen(zip){
   const meta = await zipEintrag(zip, 'meta.xml');
   if (!meta) return null;
   const u = [...xml(text(meta)).getElementsByTagNameNS(OD.meta, 'user-defined')].find(istMachartOd);
-  return u ? u.textContent.trim() : null;
+  return u ? u.textContent.trim() : imText(text(meta));   // sonst Beschreibung, Stichwörter, andere eigene Eigenschaften
 }
 
 // ---- MP3: ID3v2-Tag, Frame TXXX mit der Beschreibung „Machart“ ----
@@ -256,13 +263,14 @@ function id3Frames(b, kopf){
   if (!frames) throw fehler('ID3-Frames nicht lesbar', 'format');
   return frames;
 }
-// TXXX: Kodierung (0 ISO-8859-1, 1 UTF-16 mit BOM, 2 UTF-16BE, 3 UTF-8), Beschreibung, Null(en), Wert
+// Kodierung (0 ISO-8859-1, 1 UTF-16 mit BOM, auch big-endian, 2 UTF-16BE, 3 UTF-8)
+const id3Dekoder = (k, d) => new TextDecoder(k === 1 && d[0] === 0xfe && d[1] === 0xff ? 'utf-16be' : ['latin1', 'utf-16le', 'utf-16be', 'utf-8'][k] || 'latin1');
+// TXXX: Kodierung, Beschreibung, Null(en), Wert
 function txxx(f){
   const k = f.daten[0], d = f.daten.subarray(1), breit = k === 1 || k === 2;
   let i = 0;
   while (i < d.length && (d[i] || (breit && d[i + 1]))) i += breit ? 2 : 1;
-  // UTF-16 mit BOM: auch big-endian möglich
-  const dekoder = new TextDecoder(k === 1 && d[0] === 0xfe && d[1] === 0xff ? 'utf-16be' : ['latin1', 'utf-16le', 'utf-16be', 'utf-8'][k] || 'latin1');
+  const dekoder = id3Dekoder(k, d);
   return {beschreibung: dekoder.decode(d.subarray(0, i)), wert: dekoder.decode(d.subarray(i + (breit ? 2 : 1))).replace(/\0+$/, '')};
 }
 // gepackte oder verschlüsselte Frames (Formatflags im unteren Byte) sind nie unsere
@@ -282,9 +290,17 @@ async function mp3Schreiben(datei, link){
   const tagKopf = new Uint8Array([0x49, 0x44, 0x33, version, 0, 0, ...syncsafeBytes(groesse)]);
   return new Blob([tagKopf, ...behalten, frame, new Uint8Array(groesse - laenge), datei.slice(ton)], {type: 'audio/mpeg'});
 }
+// Text eines Frames: T… und TXXX, COMM (Kommentar), W… (Adressen); andere Frames leer
+function id3Text(f){
+  if (f.flags & 0xff) return '';   // gepackt oder verschlüsselt
+  if (f.id[0] === 'W') return latin(f.daten);   // Adressen sind immer ISO-8859-1 (bei WXXX nur die Beschreibung nicht)
+  if (f.id[0] !== 'T' && f.id !== 'COMM') return '';
+  const k = f.daten[0], d = f.daten.subarray(f.id === 'COMM' ? 4 : 1);   // COMM: dazwischen 3 Byte Sprache
+  return id3Dekoder(k, d).decode(d);
+}
 function mp3Lesen(b){
-  const kopf = id3Kopf(b), f = kopf && id3Frames(b, kopf).find(istMachartTxxx);
-  return f ? txxx(f).wert.trim() : null;
+  const kopf = id3Kopf(b), frames = kopf ? id3Frames(b, kopf) : [], f = frames.find(istMachartTxxx);
+  return f ? txxx(f).wert.trim() : imText(...frames.map(id3Text));   // sonst Kommentar, Adressen, andere Textfelder
 }
 
 // ---- PDF: angehängtes Update (inkrementell): Info-Eintrag /Machart und XMP (machart:code, machart:link) ----
@@ -579,14 +595,25 @@ async function pdfNeu(datei, link){
 async function pdfLesen(datei){
   const pdf = await pdfOeffnen(datei), info = verweis(pdf.trailer, 'Info');
   if (/\/Encrypt\b/.test(pdf.trailer)) return null;   // verschlüsselt: Zeichenketten und meist auch XMP sind Geheimtext
-  if (info){
-    const m = machartInfo((await pdf.wert(info.num)).dict);
-    if (m) return m.wert;
-  }
+  const infoDict = info ? (await pdf.wert(info.num)).dict : '', m = machartInfo(infoDict);
+  if (m) return m.wert;
   const root = verweis(pdf.trailer, 'Root'), meta = root && verweis((await pdf.wert(root.num)).dict, 'Metadata');
-  if (!meta) return null;
-  const m = await pdf.wert(meta.num);
-  return m.daten ? ausXmp(text(await dekodieren(m.dict, m.daten))) : null;
+  const mo = meta && await pdf.wert(meta.num), xmp = mo && mo.daten ? text(await dekodieren(mo.dict, mo.daten)) : '';
+  // sonst in Titel, Thema, Stichwörtern, Kommentar des Info-Wörterbuchs (auch UTF-16) oder sonstwo im XMP (dc:description …)
+  return ausXmp(xmp) || imText(...pdfZeichenketten(infoDict), xmp);
+}
+// alle Zeichenketten eines Wörterbuchs, gelesen: (…) mit Escapes, <hex>; beide als PDFDocEncoding oder UTF-16 (FEFF davor)
+const u16 = z => z.startsWith('\xFE\xFF') ? new TextDecoder('utf-16be').decode(ascii(z.slice(2))) : z;
+function pdfZeichenketten(t){
+  const aus = [];
+  for (let i = 0; i < t.length; i++){
+    if (t[i] === '('){ const e = klammerEnde(t, i); aus.push(u16(pdfText(t.slice(i + 1, e - 1)))); i = e - 1; }
+    else if (t[i] === '<' && t[i + 1] !== '<' && t[i - 1] !== '<'){
+      const e = t.indexOf('>', i), hex = t.slice(i + 1, e).replace(/\s/g, '');
+      aus.push(u16(latin(Uint8Array.from((hex.length % 2 ? hex + '0' : hex).match(/../g) || [], x => parseInt(x, 16))))); i = e;
+    }
+  }
+  return aus;
 }
 const istPdf = b => latin(b.subarray(0, 5)) === '%PDF-';   // wie die Erklärungsseite: am Anfang
 
@@ -682,8 +709,37 @@ async function mp4Neu(datei, link, typ, mime){
 }
 // Angabe lesen: machart:link oder machart:code im (letzten) XMP-Block; oder null
 async function mp4Lesen(datei){
-  const b = (await mp4Bloecke(datei)).filter(b => b.xmp).pop();
-  return b ? ausXmp(await mp4Xmp(datei, b)) : null;
+  const bloecke = await mp4Bloecke(datei), b = bloecke.filter(b => b.xmp).pop(), eigen = b && ausXmp(await mp4Xmp(datei, b));
+  if (eigen) return eigen;
+  // sonst die Metadaten im moov: udta und meta (ffmpeg -metadata mit use_metadata_tags, iTunes ----, Kommentar ©cmt,
+  // XMP_ von Adobe in MOV); gelesen werden nur diese Kinder, nie die Spuren
+  const moov = bloecke.find(x => x.typ === 'moov');
+  if (!moov) return null;
+  const texte = [];
+  for (let p = moov.start + moov.kopf; p + 8 <= moov.start + moov.groesse;){
+    const k = await lies(datei, p, 8), n = new DataView(k.buffer).getUint32(0), typ = latin(k.subarray(4, 8));
+    if (n < 8 || p + n > moov.start + moov.groesse) break;
+    if (typ === 'udta' || typ === 'meta') mp4Texte(await lies(datei, p, Math.min(n, 1 << 24)), texte);
+    p += n;
+  }
+  return imText(...texte);
+}
+// Texte aus Metadaten-Blöcken (udta, meta, ilst und ihre Einträge), ohne das Titelbild (covr): eine Angabe darin gehört
+// zum Bild, nicht zum Film. meta hat bei ISO 4 Byte Version davor, bei QuickTime nicht (dann folgt gleich hdlr).
+function mp4Texte(b, aus){
+  for (let p = 0; p + 8 <= b.length;){
+    const n = new DataView(b.buffer, b.byteOffset + p, 4).getUint32(0), typ = latin(b.subarray(p + 4, p + 8));
+    if (n < 8 || p + n > b.length){ aus.push(latin(b.subarray(p))); break; }   // nicht zerlegbar: als Ganzes
+    const inhalt = b.subarray(p + 8, p + n);
+    if (typ === 'meta') mp4Texte(latin(inhalt.subarray(4, 8)) === 'hdlr' ? inhalt : inhalt.subarray(4), aus);
+    else if (typ === 'udta' || typ === 'ilst') mp4Texte(inhalt, aus);
+    else if (typ !== 'covr'){
+      aus.push(latin(inhalt));
+      // klassischer QuickTime-Text (©cmt, ©des …): Länge und Sprache davor; der Text auch für sich (sonst Buchstabe davor)
+      if (b[p + 4] === 0xa9 && latin(inhalt.subarray(4, 8)) !== 'data') aus.push(latin(inhalt.subarray(4)));
+    }
+    p += n;
+  }
 }
 
 // ---- WebM, MKV (Matroska): Tag MACHART (SimpleTag für die ganze Datei) mit dem Link ----
@@ -695,7 +751,7 @@ async function mp4Lesen(datei){
 // Tags weiter hinten werden Void.
 const EB = {ebml: 0x1A45DFA3, doctype: 0x4282, segment: 0x18538067, seekhead: 0x114D9B74, seek: 0x4DBB, seekId: 0x53AB,
             seekPos: 0x53AC, tags: 0x1254C367, tag: 0x7373, targets: 0x63C0, simple: 0x67C8, tagName: 0x45A3, tagString: 0x4487,
-            cluster: 0x1F43B675, cues: 0x1C53BB6B, void: 0xEC, crc: 0xBF};
+            cluster: 0x1F43B675, cues: 0x1C53BB6B, void: 0xEC, crc: 0xBF, info: 0x1549A966, title: 0x7BA9};
 const istMkv = b => b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3;
 // variable Zahl ab i: {wert, laenge, offen (Größe „unbekannt“)}; als ID mit Markierungsbit
 function vint(b, i, id = false){
@@ -855,12 +911,80 @@ async function mkvNeu(datei, link){
 }
 // Angabe lesen: TagString des SimpleTag MACHART in den Tags (vorn oder über die SeekHeads); oder null
 async function mkvLesen(datei){
-  for await (const tb of mkvTagInhalte(datei, (await mkvOeffnen(datei)).tags))
+  const m = await mkvOeffnen(datei), texte = [];
+  for await (const tb of mkvTagInhalte(datei, m.tags)){
     for (const s of kinder(tb)) if (s.id === EB.simple && istMachartTag(s.inhalt)){
       const w = kinder(s.inhalt).find(x => x.id === EB.tagString);
       if (w) return text(w.inhalt).trim();
     }
-  return null;
+    tagStrings(tb, texte);
+  }
+  // sonst in anderen Tags (COMMENT, DESCRIPTION …) oder im Titel (Info)
+  for (const i of m.vorn.filter(e => e.id === EB.info))
+    for (const k of kinder(await lies(datei, i.daten, i.ende - i.daten))) if (k.id === EB.title) texte.push(text(k.inhalt));
+  return imText(...texte);
+}
+// alle TagString-Werte eines Tag (auch verschachtelter SimpleTags), als Text: rohe Bytes hätten Element-IDs am Rand
+function tagStrings(b, aus){
+  for (const k of kinder(b)){
+    if (k.id === EB.simple) tagStrings(k.inhalt, aus);
+    else if (k.id === EB.tagString) aus.push(text(k.inhalt));
+  }
+}
+
+// ---- Fotos (JPEG, PNG): Link oder Code in Beschreibung, Kommentar, Bildunterschrift ----
+// Die Erklärungsseite liest erst machart:code im XMP (bild.js); fehlt der, sucht sie hier in allen Metadaten: JPEG alle
+// APP-Segmente (EXIF mit Beschreibung und UserComment, auch Windows-XPComment in UTF-16, IPTC, XMP) und Kommentare,
+// PNG die Textblöcke (tEXt, zTXt, iTXt, auch gepackt) und eXIf. Gelesen werden nur diese, nie die Bilddaten.
+async function bildText(datei){
+  const kopf = await lies(datei, 0, 8), texte = [];
+  // ASCII und UTF-16 beider Byte-Reihenfolgen, auch um ein Byte versetzt (EXIF XP*: UTF-16LE; UserComment „UNICODE“: wie die EXIF-Daten)
+  const u = (art, b) => new TextDecoder(art).decode(b.subarray(0, b.length & ~1));
+  const beide = b => texte.push(latin(b), u('utf-16le', b), u('utf-16be', b), u('utf-16le', b.subarray(1)), u('utf-16be', b.subarray(1)));
+  // gepackter Text, höchstens 16 MB (gegen „Zip-Bomben“); kaputt: auslassen, nicht das ganze Bild verwerfen
+  const entpackt = async b => {
+    try {
+      const r = new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), teile = [];
+      for (let n = 0; ;){ const {value, done} = await r.read(); if (done) break; teile.push(value); if ((n += value.length) > 1 << 24){ r.cancel(); break; } }
+      return text(await bytes(new Blob(teile)));
+    } catch { return ''; }
+  };
+  if (kopf[0] === 0xff && kopf[1] === 0xd8){
+    for (let p = 2; p + 4 <= datei.size;){
+      const k = await lies(datei, p, 4);
+      if (k[0] !== 0xff) break;
+      if (k[1] === 0xff){ p++; continue; }   // Füllbytes vor einer Marke
+      if (k[1] === 0xd8 || (k[1] >= 0xd0 && k[1] <= 0xd7) || k[1] === 0x01){ p += 2; continue; }
+      if (k[1] === 0xda || k[1] === 0xd9) break;   // ab hier Bilddaten
+      const n = k[2] << 8 | k[3];
+      if ((k[1] >= 0xe1 && k[1] <= 0xef) || k[1] === 0xfe){
+        const d = await lies(datei, p + 4, n - 2);
+        beide(d);
+        // IPTC (APP13): jeden Wert für sich, sonst stünde das Längenbyte als Buchstabe direkt vor einem Code am Anfang
+        if (k[1] === 0xed) for (let i = 0; i + 5 <= d.length; i++) if (d[i] === 0x1c && d[i + 1] === 2) texte.push(latin(d.subarray(i + 5, i + 5 + (d[i + 3] << 8 | d[i + 4]))));
+      }
+      p += 2 + n;
+    }
+  } else if (kopf[0] === 0x89 && latin(kopf.subarray(1, 4)) === 'PNG'){
+    // viele kleine Bildblöcke (IDAT): Köpfe aus einem 64-KB-Fenster, nach großen Blöcken nur den nächsten Kopf lesen
+    let fenster = new Uint8Array(0), fAb = 0, klein = true;
+    for (let p = 8; p + 12 <= datei.size;){
+      if (p < fAb || p + 8 > fAb + fenster.length){ fAb = p; fenster = await lies(datei, p, klein ? 1 << 16 : 8); }
+      const k = fenster.subarray(p - fAb, p - fAb + 8), n = new DataView(k.buffer, k.byteOffset, 8).getUint32(0), typ = latin(k.subarray(4, 8));
+      klein = n < 1 << 14;
+      if (typ === 'IEND') break;
+      if (['tEXt', 'zTXt', 'iTXt', 'eXIf'].includes(typ) && n < 1 << 24){
+        const d = await lies(datei, p + 8, n), null1 = d.indexOf(0);
+        if (typ === 'zTXt') texte.push(latin(d.subarray(0, null1)), await entpackt(d.subarray(null1 + 2)));
+        else if (typ === 'iTXt' && d[null1 + 1] === 1){   // gepackt: hinter Schlüssel, Flag, Methode, Sprache, Übersetzung
+          let i = d.indexOf(0, null1 + 3); i = d.indexOf(0, i + 1);
+          texte.push(latin(d.subarray(0, null1)), await entpackt(d.subarray(i + 1)));
+        } else beide(d);
+      }
+      p += 12 + n;
+    }
+  }
+  return imText(...texte);
 }
 
 // ---- Weiche ----
@@ -909,5 +1033,5 @@ async function lesen(datei){
   return d.odf ? odfLesen(d.zip) : ooxmlLesen(d.zip);
 }
 
-window.MACHART_DOK = {schreiben, lesen};
+window.MACHART_DOK = {schreiben, lesen, bildText};
 })();

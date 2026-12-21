@@ -348,6 +348,30 @@ OK    zweimal geschrieben: MACHART genau einmal, Länge gleich
 WebM/MKV ablehnen
 OK    ohne SeekHead, aber feste Länge (Versätze ungewiss): abgelehnt (platz)
 OK    EBML, aber kein Matroska: abgelehnt (format)
+Fremde Stellen (Werkzeuge ohne eigenes Feld)
+OK    MP4: ffmpeg -metadata MACHART (use_metadata_tags)
+OK    MP4: Kommentar (ffmpeg comment)
+OK    MOV: XMP dc:description (exiftool, udta/XMP_)
+OK    MP3: Kommentar (ffmpeg comment, COMM)
+OK    MKV: Kommentar (ffmpeg comment)
+OK    WebM: Titel (ffmpeg title)
+OK    PDF: Stichwörter (exiftool Keywords)
+OK    PDF: XMP dc:description (exiftool)
+OK    DOCX: Beschreibung (LibreOffice)
+OK    ODT: Beschreibung (LibreOffice)
+OK    JPEG: EXIF-Beschreibung
+OK    JPEG: Windows-Kommentar (XPComment, UTF-16)
+OK    JPEG: IPTC-Bildunterschrift
+OK    JPEG: Kommentar (COM)
+OK    PNG: Kommentar (tEXt)
+OK    PNG: Beschreibung gepackt (zTXt)
+OK    Gegenprobe: Beschreibung ohne Link oder Code → keine Angabe
+OK    M4A: Angabe im Titelbild gilt nicht für den Ton
+OK    MP3: Adresse in WXXX mit UTF-16-Beschreibung
+OK    PDF: Stichwörter UTF-16 in Klammern
+OK    JPEG: IPTC-Bildunterschrift beginnt mit dem Code
+OK    Code mitten in einem Wort zählt nicht
+OK    eigenes Feld hat Vorrang vor dem Kommentar
 ODT ganz ohne meta.xml
 OK    geschrieben, Manifest nennt meta.xml, LibreOffice sieht Machart
 Generator und Erklärungsseite
@@ -361,6 +385,7 @@ OK    MP3 ohne Tag: „keine lesbare Angabe“, dokument.js nicht nötig
 OK    Erklärungsseite liest die Angabe aus dem PDF
 OK    Erklärungsseite liest die Angabe aus dem MP4
 OK    Erklärungsseite liest die Angabe aus dem WebM
+OK    Erklärungsseite liest den Link aus der Bildbeschreibung
 OK    Dokument ohne Angabe: Hinweis „keine lesbare Angabe“
 OOXML-Sonderfälle
 OK    custom.xml ohne Verweis: Eigenschaften bleiben, ein Verweis, ein Override

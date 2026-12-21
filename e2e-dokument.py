@@ -12,11 +12,13 @@
 # WebM, MKV (Tag MACHART): Testdateien aus ffmpeg (mit reserviertem Platz), eine Aufnahme aus MediaRecorder (ohne
 # SeekHead) und eine mit Tags hinter den Clustern; geprüft mit ffprobe, exiftool, ffmpeg und eigener SeekHead-Prüfung.
 # Braucht python-playwright, /usr/bin/chromium, soffice, ffmpeg, ffprobe, exiftool, pdflatex, poppler (pdfinfo, pdftotext), gs.
+import atexit
 import base64
 import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,6 +32,7 @@ CODE = 'v1-a0333-d1-m0'; LINK = 'https://machar.at/zeige.html#' + CODE
 res = []
 def ok(name, cond, info=''): res.append(('OK  ' if cond else 'FEHL') + '  ' + name + (' — ' + str(info) if info and not cond else ''))
 tmp = tempfile.mkdtemp()
+atexit.register(shutil.rmtree, tmp, True)   # Testdateien auch nach einem Abbruch weg
 
 # Flache OpenDocument-Dateien als Quelle; mit_eigenschaft: schon eine eigene Eigenschaft (muss erhalten bleiben)
 def flach(art, mit_eigenschaft):
@@ -192,6 +195,19 @@ def wie_firefox(b):
     cl = b''.join(b[e[1]:e[3]] for e in el if e[0] == 0x1F43B675)
     return b[:s] + bytes.fromhex('18538067 01ffffffffffffff 114d9b74 0100000000000000') + vorn + cl
 MKV['WebM wie Firefox (leerer SeekHead, offene Länge)'] = wie_firefox(MKV['WebM (ffmpeg)'])
+
+# Fremde Stellen: Angaben, die gängige Werkzeuge anderswo ablegen (ffmpeg, exiftool, LibreOffice), sollen gelesen werden
+def testbild(pfad): subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=s=64x48', '-frames:v', '1', pfad], check=True)
+def mit_exif(quelle, ziel, *befehl):   # Kopie mit exiftool-Änderung, als Bytes
+    shutil.copy(quelle, ziel); subprocess.run(['exiftool', '-q', '-overwrite_original', *befehl, ziel], check=True, capture_output=True); return open(ziel, 'rb').read()
+def fremd(name, quelle, endung, befehl):
+    ein = os.path.join(tmp, 'fq.' + endung); aus = os.path.join(tmp, 'fz-' + str(len(FREMD)) + '.' + endung); open(ein, 'wb').write(quelle)
+    if befehl[0] == 'exiftool':
+        shutil.copy(ein, aus); subprocess.run([*befehl, '-q', '-overwrite_original', aus], check=True, capture_output=True)
+    else: subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', ein, '-c', 'copy', *befehl, aus], check=True, capture_output=True)
+    FREMD[name] = open(aus, 'rb').read()
+FREMD = {}
+TEXT = 'Machart: ' + LINK
 
 FLACH = {'docx': 'fodt', 'odt': 'fodt', 'xlsx': 'fods', 'ods': 'fods', 'pptx': 'fodp', 'odp': 'fodp'}
 def libreoffice(pfad, endung):   # LibreOffice liest die Datei und schreibt sie als flaches XML: das, was es darin sieht
@@ -441,6 +457,57 @@ try:
         abgelehnt('ohne SeekHead, aber feste Länge (Versätze ungewiss)', bytes(fest), 'platz')
         abgelehnt('EBML, aber kein Matroska', bytes([0x1a, 0x45, 0xdf, 0xa3, 0x84, 0x42, 0x82, 0x81, 0x78]) + bytes(20), 'format')
 
+        res.append('Fremde Stellen (Werkzeuge ohne eigenes Feld)')
+        mp4q, mp3q, mkvq, webmq = MP4['MP4 (moov hinten)'][1], MP3['v2.4'], MKV['MKV (ffmpeg)'], MKV['WebM (ffmpeg)']
+        fremd('MP4: ffmpeg -metadata MACHART (use_metadata_tags)', mp4q, 'mp4', ['-metadata', 'MACHART=' + LINK, '-movflags', 'use_metadata_tags'])
+        fremd('MP4: Kommentar (ffmpeg comment)', mp4q, 'mp4', ['-metadata', 'comment=' + TEXT])
+        fremd('MOV: XMP dc:description (exiftool, udta/XMP_)', MP4['MOV'][1], 'mov', ['exiftool', '-XMP-dc:Description=' + TEXT])
+        fremd('MP3: Kommentar (ffmpeg comment, COMM)', mp3q, 'mp3', ['-metadata', 'comment=' + TEXT])
+        fremd('MKV: Kommentar (ffmpeg comment)', mkvq, 'mkv', ['-metadata', 'comment=' + TEXT])
+        fremd('WebM: Titel (ffmpeg title)', webmq, 'webm', ['-metadata', 'title=Film ' + TEXT])
+        fremd('PDF: Stichwörter (exiftool Keywords)', PDF['LibreOffice'], 'pdf', ['exiftool', '-PDF:Keywords=' + TEXT])
+        fremd('PDF: XMP dc:description (exiftool)', PDF['LibreOffice'], 'pdf', ['exiftool', '-XMP-dc:Description=' + TEXT])
+        for name, daten in FREMD.items():
+            w = lesen(daten)
+            ok(name, w is not None and CODE in w, w)
+        # Word und ODT mit Beschreibung aus LibreOffice (Datei › Eigenschaften › Beschreibung)
+        beschr = flach('text', False).replace('<office:body>', f'<office:meta><dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Gemacht mit KI. {TEXT}</dc:description></office:meta><office:body>')
+        q = os.path.join(tmp, 'beschr.fodt'); open(q, 'w').write(beschr)
+        for z in ('docx', 'odt'):
+            subprocess.run(['soffice', '--headless', '--convert-to', z, '--outdir', tmp, q], check=True, capture_output=True)
+            w = lesen(open(os.path.join(tmp, 'beschr.' + z), 'rb').read())
+            ok(f'{z.upper()}: Beschreibung (LibreOffice)', w is not None and CODE in w, w)
+        # Fotos: Beschreibung, Windows-Kommentar (UTF-16), IPTC-Bildunterschrift, JPEG-Kommentar; PNG tEXt und gepackt (zTXt)
+        foto, png = os.path.join(tmp, 'foto.jpg'), os.path.join(tmp, 'foto.png'); testbild(foto); testbild(png)
+        def bild_text(daten):
+            return pg.evaluate("""async b64 => { const roh = Uint8Array.from(atob(b64), z => z.charCodeAt(0)); return MACHART_DOK.bildText(new Blob([roh])); }""", base64.b64encode(daten).decode())
+        for name, q, befehl in [('JPEG: EXIF-Beschreibung', foto, ['-EXIF:ImageDescription=' + TEXT]), ('JPEG: Windows-Kommentar (XPComment, UTF-16)', foto, ['-XPComment=' + TEXT]),
+                                ('JPEG: IPTC-Bildunterschrift', foto, ['-IPTC:Caption-Abstract=' + TEXT]), ('JPEG: Kommentar (COM)', foto, ['-Comment=' + TEXT]),
+                                ('PNG: Kommentar (tEXt)', png, ['-PNG:Comment=' + TEXT]), ('PNG: Beschreibung gepackt (zTXt)', png, ['-z', '-PNG:Description=' + TEXT])]:
+            w = bild_text(mit_exif(q, os.path.join(tmp, 'fb' + os.path.splitext(q)[1]), *befehl))
+            ok(name, w is not None and CODE in w, w)
+        ok('Gegenprobe: Beschreibung ohne Link oder Code → keine Angabe', bild_text(mit_exif(foto, os.path.join(tmp, 'ohne.jpg'), '-EXIF:ImageDescription=Urlaub am Meer, machar.at ist toll')) is None)
+        # MP4/M4A mit Titelbild, das selbst eine Angabe trägt (eigenes Foto mit dem Generator gekennzeichnet): gilt nicht für den Ton
+        mitbild = os.path.join(tmp, 'mitbild.m4a'); cov = os.path.join(tmp, 'cov.jpg')
+        testbild(cov)
+        subprocess.run(['exiftool', '-q', '-overwrite_original', '-Comment=' + TEXT, cov], check=True)
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', os.path.join(tmp, 'v-4.m4a'), '-i', cov, '-map', '0', '-map', '1', '-c', 'copy', '-disposition:v', 'attached_pic', mitbild], check=True)
+        ok('M4A: Angabe im Titelbild gilt nicht für den Ton', CODE.encode() in open(mitbild, 'rb').read() and lesen(open(mitbild, 'rb').read()) is None, lesen(open(mitbild, 'rb').read()))
+        # MP3: WXXX mit UTF-16-Beschreibung (Adresse bleibt ISO-8859-1)
+        inh = b'\x01' + b'\xff\xfeQ\x00u\x00\x00\x00' + LINK.encode()
+        f = b'WXXX' + len(inh).to_bytes(4, 'big') + b'\0\0' + inh; n = len(f)
+        ok('MP3: Adresse in WXXX mit UTF-16-Beschreibung', lesen(b'ID3\x03\0\0' + bytes([n >> 21 & 127, n >> 14 & 127, n >> 7 & 127, n & 127]) + f + MP3['ohne Tag']) == LINK)
+        # PDF: Stichwörter als UTF-16 in Klammern (Acrobat, Word, hyperref)
+        u = '\\376\\377' + ''.join('\\000' + c for c in TEXT)
+        kw = pdf_bauen(info=f'<< /Producer (Test) /Keywords ({u}) >>'.encode())
+        w = lesen(kw); ok('PDF: Stichwörter UTF-16 in Klammern', w is not None and CODE in w, w)
+        # IPTC-Bildunterschrift, die mit dem Code beginnt und deren Längenbyte ein Buchstabe ist (65 Byte = „A“)
+        bu = (CODE + ' Text mit KI überarbeitet, Bild selbst fotografiert').encode('latin1').ljust(65, b'.').decode('latin1')
+        w = bild_text(mit_exif(foto, os.path.join(tmp, 'iptc.jpg'), '-IPTC:Caption-Abstract=' + bu))
+        ok('JPEG: IPTC-Bildunterschrift beginnt mit dem Code', w is not None and CODE in w, w)
+        ok('Code mitten in einem Wort zählt nicht', lesen(pdf_bauen(info=b'<< /Keywords (xv1-a0333-d1-m0 v1-a0333-d1-m01) >>')) is None)
+        ok('eigenes Feld hat Vorrang vor dem Kommentar', lesen(schreiben(FREMD['MP3: Kommentar (ffmpeg comment, COMM)'].replace(CODE.encode(), b'v1-a0000-d0-m1'))['daten']) == LINK)
+
         res.append('ODT ganz ohne meta.xml')
         odt = zipfile.ZipFile(io.BytesIO(dateien[('odt', False)]))
         buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w')
@@ -496,6 +563,10 @@ try:
         pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
         pg3.set_input_files('#bild', files=[{'name': 'film.webm', 'mimeType': 'video/webm', 'buffer': schreiben(MKV['WebM (ffmpeg)'])['daten']}]); pg3.wait_for_timeout(900)
         ok('Erklärungsseite liest die Angabe aus dem WebM', pg3.evaluate('() => location.hash') == '#' + CODE, pg3.evaluate('() => location.hash'))
+
+        pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
+        pg3.set_input_files('#bild', files=[{'name': 'foto.jpg', 'mimeType': 'image/jpeg', 'buffer': mit_exif(os.path.join(tmp, 'foto.jpg'), os.path.join(tmp, 'zfoto.jpg'), '-EXIF:ImageDescription=' + TEXT)}]); pg3.wait_for_timeout(900)
+        ok('Erklärungsseite liest den Link aus der Bildbeschreibung', pg3.evaluate('() => location.hash') == '#' + CODE, pg3.evaluate('() => location.hash'))
 
         pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
         pg3.set_input_files('#bild', files=[{'name': 'x.docx', 'mimeType': 'application/octet-stream', 'buffer': dateien[('docx', False)]}]); pg3.wait_for_timeout(900)

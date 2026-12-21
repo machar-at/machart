@@ -52,15 +52,25 @@ function draw(scroll){
 // Ergebnis als Adresse dieser Seite.
 const {pngText, bildDaten, pixelLesen, xmpLesen, dokument} = MACHART_BILD;
 const CODE_IM = /v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]/i;
+// Zuerst die eigenen Stellen; bei Fotos ohne Treffer zuletzt Link oder Code in Beschreibung, Kommentar, Bildunterschrift
+// (dokument.js, erst dann geladen: das übliche Prüfen der Plakette braucht es nicht)
 async function bildLesen(datei){
+  const eigen = await bildLesenEigen(datei);
+  if (eigen) return eigen;
+  const k = new Uint8Array(await datei.slice(0, 2).arrayBuffer());
+  if (!((k[0] === 0xff && k[1] === 0xd8) || (k[0] === 0x89 && k[1] === 0x50))) return null;
+  return ausWert(await (await dokument()).bildText(datei));
+}
+// Code in einem gelesenen Wert (Link, Text) → Adresse dieser Seite; oder null
+function ausWert(w){ const c = w && CODE_IM.exec(w), st = c && decode(c[0].toLowerCase()); return st ? encode(st) : null; }
+async function bildLesenEigen(datei){
   // Dokumente (ZIP, PDF), MP3 mit ID3-Tag, MP4, WebM/MKV, jede Größe: dokument.js liest nur, was es braucht
   const k = new Uint8Array(await datei.slice(0, 8).arrayBuffer());
   if (k[0] === 0xff && (k[1] & 0xe6) === 0xe2) return null;   // MP3 ohne Tag: keine Angabe möglich
   const zip = k[0] === 0x50 && k[1] === 0x4b, pdf = String.fromCharCode(...k.subarray(0, 5)) === '%PDF-', id3 = k[0] === 0x49 && k[1] === 0x44 && k[2] === 0x33;
   const mp4 = String.fromCharCode(...k.subarray(4, 8)) === 'ftyp', mkv = k[0] === 0x1a && k[1] === 0x45 && k[2] === 0xdf && k[3] === 0xa3;
   if (zip || pdf || id3 || mp4 || mkv){
-    const wert = await (await dokument()).lesen(datei), code = wert && CODE_IM.exec(wert), st = code && decode(code[0].toLowerCase());
-    return st ? encode(st) : null;
+    return ausWert(await (await dokument()).lesen(datei));
   }
   if (datei.size > 50e6) return null;   // Fotos mit Angabe im XMP sind oft groß; gelesen wird nur lokal
   const puffer = await datei.arrayBuffer();
