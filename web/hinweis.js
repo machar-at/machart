@@ -77,10 +77,10 @@ async function copyImage(svg, out, withHtml){
   }
 }
 // Zählen: nur beim Kopieren, Teilen oder Speichern, nur die Auswahl
-function count(out){
+function count(out, art){   // art: Dateiart bei out=datei (jpeg, pdf, …)
   if (!CFG.STATS_URL) return;
   const t = clean(st);
-  const body = JSON.stringify({v:3, c:t.c, k:t.k, p:t.p, lang:lang(), out});
+  const body = JSON.stringify({v:3, c:t.c, k:t.k, p:t.p, lang:lang(), out, ...(art && {art})});
   if (!navigator.sendBeacon || !navigator.sendBeacon(CFG.STATS_URL, new Blob([body], {type:'text/plain'}))) console.debug('Zählen nicht eingereiht');
 }
 
@@ -176,7 +176,7 @@ $('bildRein').addEventListener('change', async e => {
   try {
     const neu = await angabeInBild(await datei.arrayBuffer(), encode(st), link(), typ);
     herunterladen(neu, datei.name.replace(/(\.[a-z0-9]+)?$/i, '-machart$1'));
-    toast(typ ? L().imgWritten : L().imgWrittenCode); count('bild');
+    toast(typ ? L().imgWritten : L().imgWrittenCode); count('datei', neu.type.split('/')[1]);
   } catch (x) { console.warn('Bild schreiben:', x); toast(x.art === 'xmp' ? L().imgWriteXmp : L().imgWriteFail); }
 });
 // ohne Wahl bei „spricht für mich“ den Dateidialog gar nicht erst öffnen (sonst müsste man die Datei nochmal wählen)

@@ -33,11 +33,22 @@ class Validierung(unittest.TestCase):
         self.assertTrue(server.valid(GUT))
 
     def test_ausgaben(self):
-        # bild: Angabe ins eigene Bild geschrieben (Vikunja 1402); mcp zählt nur server.mcp(), nie /zaehle
-        for out in ["satz", "kurz", "link", "plakette", "qr", "bild"]:
+        # mcp zählt nur server.mcp(), nie /zaehle; datei hieß bild, bevor es Dokumente gab (nie ausgeliefert, daher abgewiesen)
+        for out in ["satz", "kurz", "link", "plakette", "qr"]:
             with self.subTest(out=out):
                 self.assertTrue(server.valid({**GUT, "out": out}))
-        self.assertFalse(server.valid({**GUT, "out": "mcp"}))
+        for out in ["mcp", "bild"]:
+            self.assertFalse(server.valid({**GUT, "out": out}))
+
+    def test_datei_mit_art(self):
+        # Angabe in eine eigene Datei geschrieben (Vikunja 1393): art genau bei datei
+        for art in ["jpeg", "png", "pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "mp3"]:
+            with self.subTest(art=art):
+                self.assertTrue(server.valid({**GUT, "out": "datei", "art": art}))
+        for falsch in [{"out": "datei"}, {"out": "datei", "art": "exe"}, {"out": "datei", "art": 1},
+                       {"out": "datei", "art": None}, {"out": "satz", "art": "pdf"}]:
+            with self.subTest(falsch=falsch):
+                self.assertFalse(server.valid({**GUT, **falsch}))
 
     def test_ungueltig(self):
         for aenderung in [{"v": 2}, {"c": [1, 0, 0]}, {"c": [1, 0, 0, 4]}, {"c": [1, 0, 0, True]},
@@ -143,6 +154,16 @@ class Zaehler(unittest.TestCase):
         server.bump(db, {"v": 3, "c": [0, 0, 2, 0], "k": 17, "p": 0, "lang": "de", "out": "satz"})
         subs = {w for (f, w), n in dict(((f, w), n) for f, w, n in db.execute("SELECT feld, wert, n FROM z")).items() if f == "sub"}
         self.assertEqual(subs, {"0"})  # Text ja, Übersetzung nicht (Schliff ist 0)
+
+    def test_art_gezaehlt(self):
+        db = sqlite3.connect(":memory:")
+        server.setup(db)
+        server.bump(db, {**GUT, "out": "datei", "art": "pdf"})
+        server.bump(db, {**GUT, "out": "satz"})
+        felder = dict(((f, w), n) for f, w, n in db.execute("SELECT feld, wert, n FROM z"))
+        self.assertEqual((felder.get(("out", "datei")), felder.get(("art", "pdf"))), (1, 1))
+        self.assertEqual(sum(n for (f, _), n in felder.items() if f == "art"), 1)  # satz zählt keine Art
+        self.assertEqual(set(server.stats(db)["art"]), server.ARTEN)  # stats.json: immer alle Arten, mit 0
 
 
 class Http(unittest.TestCase):

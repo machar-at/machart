@@ -266,7 +266,7 @@ def lauf(p):
         pg.set_input_files('#bildRein', files=[{'name':'foto.jpg','mimeType':'image/jpeg','buffer':vorher['jpg']}])
     ok('Generator: Feld lädt das Bild mit Angabe herunter (foto-machart.jpg)', d.value.suggested_filename=='foto-machart.jpg' and not pg.errs, (d.value.suggested_filename, pg.errs))
     pg.wait_for_timeout(300)   # nur für „genau einmal“; die Zählung selbst ist oben schon abgewartet
-    ok('Generator: Schreiben ins Bild zählt einmal als out=bild (Vikunja 1402)', [z.get('out') for z in gezaehlt]==['bild'], gezaehlt)
+    ok('Generator: Schreiben ins Bild zählt einmal als out=datei, art=jpeg', [(z.get('out'), z.get('art')) for z in gezaehlt]==[('datei', 'jpeg')], gezaehlt)
     gezaehlt.clear()
     # erst den Fehlerhinweis abwarten: so ist sicher, dass der catch-Zweig lief und nicht nur nichts passierte
     pg.set_input_files('#bildRein', files=[{'name':'kaputt.jpg','mimeType':'image/jpeg','buffer':kaputt}])
@@ -277,14 +277,14 @@ def lauf(p):
     ok('keine Skriptfehler', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
     # Zahlen wie vom Dienst (server.stats), damit „Verwendet als“ gezeichnet wird
     stats={'n':40,'c':[[10,10,10,10]]*4,'k':[1,2,3,4,5],'p':[6,34],'lang':{'de':40},'kombi':[],
-           'out':{'satz':20,'kurz':1,'link':6,'plakette':9,'qr':3,'bild':7,'mcp':2}}
+           'out':{'satz':20,'kurz':1,'link':6,'plakette':9,'qr':3,'datei':7,'mcp':2}, 'art':{'jpeg':5,'pdf':2}}
     ctx=b.new_context(locale='de-DE'); ctx.route('**/stats.json', lambda r: r.fulfill(json=stats)); pg=ctx.new_page()
     with pg.expect_response('**/wochen.json'):   # erst die (fehlende) wochen.json abwarten, sonst prüfte „ohne Stand“ nur „noch nicht geladen“
         pg.goto(BASE+'statistik.html')
     pg.wait_for_selector('#bars .bar')
     balken_note=pg.inner_text('#note')
     balken=pg.evaluate("()=>Object.fromEntries([...document.querySelectorAll('#bars .bar')].map(e=>[e.querySelector('span').textContent.trim(), e.querySelector('em').textContent]))")
-    ok('Balken „Im Bild (XMP)“ zeigt out.bild', balken.get('Im Bild (XMP)')=='7' and balken.get('QR')=='3', balken)
+    ok('Balken „In der Datei“ zeigt out.datei, Dateiarten nur mit Zählung', balken.get('In der Datei')=='7' and balken.get('QR')=='3' and balken.get('PDF')=='2' and 'MP3' not in balken, balken)
     # Stand aus wochen.json: Sonntag der letzten Woche, in der Sprache der Seite (Vikunja 1382)
     for loc, soll in [('de-DE', 'Stand: 13. Dezember 2026.'), ('en-US', 'As of December 13, 2026.')]:
         ctx=b.new_context(locale=loc); ctx.route('**/stats.json', lambda r: r.fulfill(json=stats))

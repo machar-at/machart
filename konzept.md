@@ -144,7 +144,7 @@ Seite an dem ausrichten, was Menschen wirklich wählen.
 - **Wann:** nur beim Kopieren, also wenn ein Hinweis tatsächlich benutzt wird.
   Aufrufe der Seite zählen nicht.
 - **Was:** Anteil, Tätigkeiten, geprüft, Sprache, was kopiert wurde (Satz,
-  Kurzform, Link, Plakette, QR, ins eigene Bild geschrieben; Einbettcode und SVG-Datei zählen als Plakette). Nie der Freitext „Womit?“.
+  Kurzform, Link, Plakette, QR, in eine eigene Datei geschrieben samt Dateiart; Einbettcode und SVG-Datei zählen als Plakette). Nie der Freitext „Womit?“.
 - **Wie gespeichert:** Summen je Kalenderwoche, keine Einzeleinträge, keine
   IP-Adresse, kein Cookie. Kombinationen erscheinen öffentlich erst ab fünf
   Nennungen.

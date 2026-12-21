@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Server für Machart: anonymer Zähler und Kontaktformular.
 
-Zähler: nimmt POST /zaehle mit {"v":3,"c":[0-3,0-3,0-3,0-3],"k":0-31,"p":0|1,"lang":...,"out":...}
+Zähler: nimmt POST /zaehle mit {"v":3,"c":[0-3,0-3,0-3,0-3],"k":0-31,"p":0|1,"lang":...,"out":...[,"art":...]}
 an und erhöht Zähler je Kalenderwoche. Speichert keine IP-Adresse, keinen
 Zeitpunkt genauer als die Woche, keinen Freitext. Die Zahlen für die
 Statistikseite rechnet der Dienst nicht bei jedem Abruf: --zahlen DIR schreibt
@@ -57,7 +57,9 @@ except Exception as e:  # noqa: BLE001
     schnittstelle = mcp = None
     print(f"<3>FEHLER API aus: schnittstelle/kern nicht ladbar ({e!r}) -- setup-server.sh machart", file=sys.stderr, flush=True)
 
-OUTS = {"satz", "kurz", "link", "plakette", "qr", "bild"}  # mcp zählt server.mcp() selbst, nur als eigener Balken
+OUTS = {"satz", "kurz", "link", "plakette", "qr", "datei"}  # mcp zählt server.mcp() selbst, nur als eigener Balken
+# Dateiarten bei out=datei (Angabe in eine eigene Datei geschrieben, Vikunja 1393)
+ARTEN = {"jpeg", "png", "pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "mp3"}
 LANGS = {"de", "en", "fr", "it", "es", "pt", "nl", "pl"}
 KEEP_DAYS = 90
 MAX_PER_DAY = 50
@@ -102,7 +104,9 @@ def valid(d):
             and is_int(d.get("k"), 0, (1 << KINDS) - 1)
             and is_int(d.get("p"), 0, 1)
             and type(d.get("lang")) is str and d["lang"] in LANGS
-            and type(d.get("out")) is str and d["out"] in OUTS)
+            and type(d.get("out")) is str and d["out"] in OUTS
+            # art genau bei datei, sonst fehlt sie
+            and ((type(d.get("art")) is str and d["art"] in ARTEN) if d["out"] == "datei" else "art" not in d))
 
 
 def setup(db):
@@ -324,6 +328,8 @@ def bump(db, d):
     rows += [("p", str(p)), ("lang", d["lang"]), ("out", d["out"]),
              ("kombi", "".join(map(str, c)) + f"-{p}")]
     rows += [("sub", str(i)) for i in range(KINDS) if k >> i & 1]
+    if d["out"] == "datei":
+        rows.append(("art", d["art"]))
     w = week()
     with lock, db:
         db.executemany("INSERT INTO z VALUES (?,?,?,1) ON CONFLICT(woche, feld, wert) DO UPDATE SET n = n + 1",
@@ -385,6 +391,7 @@ def stats(db, min_kombi=5):
         "p": [g("p", 0), g("p", 1)],
         "lang": {l: g("lang", l) for l in sorted(LANGS)},
         "out": {o: g("out", o) for o in sorted(OUTS | {"mcp"})},
+        "art": {a: g("art", a) for a in sorted(ARTEN)},
         "kombi": kombi,  # nur Kombinationen mit mindestens min_kombi Nennungen
         "seit": seit,
     }

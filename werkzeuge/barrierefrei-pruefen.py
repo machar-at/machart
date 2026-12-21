@@ -39,7 +39,7 @@ SEITEN = ["index.html", "zeige.html#v1-a1203-d1-m1", "zeige.html?f=2#v1-a1203-d1
 # Beispielzahlen für die Statistik: die gebaute Ausgabe hat keine (die schreibt der Timer auf dem Server),
 # ohne sie blieben Balken, Liste und Wochen leer und ungeprüft
 STATS = {"n": 40, "c": [[20, 10, 6, 4], [25, 9, 4, 2], [18, 12, 6, 4], [10, 9, 8, 13]], "k": [9, 4, 3, 1, 8],
-         "p": [6, 34], "lang": {"de": 30, "en": 10}, "out": {"satz": 20, "link": 6, "plakette": 9, "qr": 3, "bild": 2, "mcp": 2},
+         "p": [6, 34], "lang": {"de": 30, "en": 10}, "out": {"satz": 20, "link": 6, "plakette": 9, "qr": 3, "datei": 2, "mcp": 2}, "art": {"jpeg": 1, "pdf": 1},
          "kombi": [["1003-1", 6], ["0003-1", 5]], "seit": "2025-W51"}
 WOCHEN = {f"2026-W{i:02d}": (i * 7) % 11 for i in range(25, 51)}
 REGELN = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
