@@ -34,6 +34,17 @@ def bauen():
     teile.append(b'xref\n0 7\n0000000000 65535 f\r\n' + b''.join(b'%010d 00000 n\r\n' % off[i] for i in range(1, 7))
                  + b'trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n%d\n%%%%EOF\n' % x)
     open(os.path.join(D, 'gross.pdf'), 'wb').write(b''.join(teile))
+    # MP4, zerstückelt wie eine Bildschirmaufnahme: ~6000 oberste Blöcke (je moof und mdat mit 100 KB), 300 MB
+    klein4 = os.path.join(D, 'klein.mp4')
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=d=2:s=160x120', '-c:v', 'libx264',
+                    '-movflags', 'frag_keyframe+empty_moov', klein4], check=True)
+    b = open(klein4, 'rb').read(); p, bloecke = 0, []
+    while p < len(b): n = int.from_bytes(b[p:p + 4], 'big'); bloecke.append(b[p:p + n]); p += n
+    kopf = b''.join(x for x in bloecke if x[4:8] in (b'ftyp', b'moov')); moof = next(x for x in bloecke if x[4:8] == b'moof')
+    mdat = (100_008).to_bytes(4, 'big') + b'mdat' + os.urandom(100_000)
+    with open(os.path.join(D, 'gross.mp4'), 'wb') as f:
+        f.write(kopf)
+        for _ in range(3000): f.write(moof); f.write(mdat)
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=8000x6000', '-vf', 'noise=alls=25:allf=t',
                     '-frames:v', '1', '-q:v', '3', os.path.join(D, 'gross.jpg')], check=True)
 def rss():
@@ -56,7 +67,7 @@ class Spitze:
 res = []
 try:
     bauen()
-    dateien = ['gross.mp3', 'gross.pptx', 'gross.pdf', 'gross.jpg']
+    dateien = ['gross.mp3', 'gross.pptx', 'gross.pdf', 'gross.mp4', 'gross.jpg']
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/chromium')
         for name in dateien:

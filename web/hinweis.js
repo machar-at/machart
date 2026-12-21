@@ -167,7 +167,8 @@ $('cpPng').addEventListener('click', async ()=>{
   catch(e){ console.warn('PNG:', e); toast(L().pngMissing); }
 });
 // Angabe in eine eigene Datei schreiben, nur im Browser. Bild (JPEG, PNG): XMP mit Code und, wenn KI an den Pixeln
-// war, dem IPTC-Quelltyp (bild.js). Dokumente: Eigenschaft „Machart“ mit dem Link (PDF: Info und XMP), MP3: ID3-Frame TXXX „Machart“
+// war, dem IPTC-Quelltyp (bild.js). Dokumente: Eigenschaft „Machart“ mit dem Link (PDF: Info und XMP), MP3: ID3-Frame TXXX „Machart“,
+// MP4/MOV/M4A: XMP-Block, mit IPTC-Quelltyp, wenn KI an Bild oder Ton war
 // (dokument.js, erst jetzt geladen).
 // Name: wie das Original, mit „-machart“ davor.
 const FEHLER_TEXT = {xmp: 'imgWriteXmp', xmpDatei: 'fileWriteXmp', signiert: 'fileSigned', verschluesselt: 'fileLocked', laden: 'fileLoad'};
@@ -181,9 +182,9 @@ $('dateiRein').addEventListener('change', async e => {
     if ((b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50)){   // JPEG, PNG
       const typ = quellTyp(clean(st)), neu = await angabeInBild(await datei.arrayBuffer(), encode(st), link(), typ, datei);
       herunterladen(neu, name); toast(typ ? L().imgWritten : L().imgWrittenCode); count('datei', neu.type.split('/')[1]);
-    } else {   // Dokumente und MP3: dokument.js liest nur, was es braucht, nie die ganze Datei
-      const {blob, art} = await (await dokument()).schreiben(datei, link());
-      herunterladen(blob, name); toast(L().fileWritten); count('datei', art);
+    } else {   // Dokumente, MP3, MP4: dokument.js liest nur, was es braucht, nie die ganze Datei
+      const {blob, art, iptc} = await (await dokument()).schreiben(datei, link(), clean(st));
+      herunterladen(blob, name); toast(iptc ? L().fileWrittenIptc : L().fileWritten); count('datei', art);
     }
   } catch (x) { console.warn('Datei schreiben:', x); toast(L()[FEHLER_TEXT[x.art] || 'imgWriteFail']); }
 });

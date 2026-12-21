@@ -53,11 +53,12 @@ function draw(scroll){
 const {pngText, bildDaten, pixelLesen, xmpLesen, dokument} = MACHART_BILD;
 const CODE_IM = /v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]/i;
 async function bildLesen(datei){
-  // Dokumente (ZIP, PDF) und MP3 mit ID3-Tag, jede Größe: dokument.js liest nur, was es braucht
-  const k = new Uint8Array(await datei.slice(0, 5).arrayBuffer());
+  // Dokumente (ZIP, PDF), MP3 mit ID3-Tag und MP4, jede Größe: dokument.js liest nur, was es braucht
+  const k = new Uint8Array(await datei.slice(0, 8).arrayBuffer());
   if (k[0] === 0xff && (k[1] & 0xe6) === 0xe2) return null;   // MP3 ohne Tag: keine Angabe möglich
-  const zip = k[0] === 0x50 && k[1] === 0x4b, pdf = String.fromCharCode(...k) === '%PDF-', id3 = k[0] === 0x49 && k[1] === 0x44 && k[2] === 0x33;
-  if (zip || pdf || id3){
+  const zip = k[0] === 0x50 && k[1] === 0x4b, pdf = String.fromCharCode(...k.subarray(0, 5)) === '%PDF-', id3 = k[0] === 0x49 && k[1] === 0x44 && k[2] === 0x33;
+  const mp4 = String.fromCharCode(...k.subarray(4, 8)) === 'ftyp';
+  if (zip || pdf || id3 || mp4){
     const wert = await (await dokument()).lesen(datei), code = wert && CODE_IM.exec(wert), st = code && decode(code[0].toLowerCase());
     return st ? encode(st) : null;
   }

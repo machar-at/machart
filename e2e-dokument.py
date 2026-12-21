@@ -7,6 +7,8 @@
 # PDF (angehängtes Update: /Machart im Info-Wörterbuch und XMP): Testdateien aus LibreOffice (auch PDF/A mit XMP und
 # verschlüsselt), pdflatex (Objektströme, Querverweis-Strom) und Chromium; geprüft mit pdfinfo, pdftotext, exiftool und
 # Ghostscript; das Original bleibt Byte für Byte vorn.
+# MP4, MOV, M4A (XMP-Block am Dateiende): Testdateien aus ffmpeg (Metadaten hinten, vorn, zerstückelt), dazu eins mit
+# XMP von exiftool; geprüft mit exiftool, ffprobe und ffmpeg (dekodiert ohne Fehler).
 # Braucht python-playwright, /usr/bin/chromium, soffice, ffmpeg, ffprobe, exiftool, pdflatex, poppler (pdfinfo, pdftotext), gs.
 import base64
 import io
@@ -110,6 +112,24 @@ def pdf_pruefen(pfad):   # was fremde Leser sagen: Info, XMP, Text, Fehlermeldun
     gs = subprocess.run(['gs', '-q', '-dNOPAUSE', '-dBATCH', '-dSAFER', '-sDEVICE=nullpage', pfad], capture_output=True, text=True)
     ex = subprocess.run(['exiftool', '-s3', '-Machart', pfad], capture_output=True, text=True).stdout.strip()
     return {'info': info.stdout, 'meta': meta, 'text': txt.stdout, 'fehler': (info.stderr + txt.stderr + gs.stdout + gs.stderr).strip(), 'exif': ex}
+
+# MP4-Testdateien: zwei Sekunden Testbild und Ton
+MP4 = {}
+for name, endung, args in [('MP4 (moov hinten)', 'mp4', ['-c:v', 'libx264', '-c:a', 'aac']),
+                           ('MP4 faststart (moov vorn)', 'mp4', ['-c:v', 'libx264', '-c:a', 'aac', '-movflags', '+faststart']),
+                           ('MP4 zerstückelt', 'mp4', ['-c:v', 'libx264', '-c:a', 'aac', '-movflags', 'frag_keyframe+empty_moov']),
+                           ('MOV', 'mov', ['-c:v', 'libx264', '-c:a', 'aac']),
+                           ('M4A', 'm4a', ['-vn', '-c:a', 'aac'])]:
+    pfad = os.path.join(tmp, 'v-' + str(len(MP4)) + '.' + endung)
+    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=d=2:s=160x120', '-f', 'lavfi', '-i', 'sine=d=2', *args, '-shortest', pfad], check=True)
+    MP4[name] = (endung, open(pfad, 'rb').read())
+alt_xmp = os.path.join(tmp, 'v-alt.mp4'); open(alt_xmp, 'wb').write(MP4['MP4 (moov hinten)'][1])
+subprocess.run(['exiftool', '-q', '-overwrite_original', '-XMP-dc:Title=Alt', alt_xmp], check=True)
+MP4['MP4 mit XMP von exiftool'] = ('mp4', open(alt_xmp, 'rb').read())
+def mp4_pruefen(pfad):
+    j = json.loads(subprocess.run(['exiftool', '-j', '-XMP:all', pfad], capture_output=True, text=True).stdout or '[{}]')[0]
+    dek = subprocess.run(['ffmpeg', '-v', 'error', '-i', pfad, '-f', 'null', '-'], capture_output=True, text=True)
+    return j, dek.stderr.strip() or (f'Rückgabe {dek.returncode}' if dek.returncode else '')
 
 FLACH = {'docx': 'fodt', 'odt': 'fodt', 'xlsx': 'fods', 'ods': 'fods', 'pptx': 'fodp', 'odp': 'fodp'}
 def libreoffice(pfad, endung):   # LibreOffice liest die Datei und schreibt sie als flaches XML: das, was es darin sieht
@@ -286,6 +306,44 @@ try:
         ok('verschlüsseltes PDF lesen: keine Angabe, kein Fehler', lesen(PDF['verschlüsselt']) is None, lesen(PDF['verschlüsselt']))
         ok('alte /Machart mit Klammern darin wird ganz ersetzt', f'Machart:         {LINK}' in n3['info'] and 'y)' not in n3['info'] and not n3['fehler'], (r.get('fehler'), n3['info'], n3['fehler'][:200]))
 
+        for name, (endung, daten) in MP4.items():
+            res.append(name)
+            ok('vorher keine Angabe', lesen(daten) is None)
+            r = schreiben(daten)
+            if 'fehler' in r: ok('geschrieben', False, r['fehler']); continue
+            ok(f'Art {endung}', r['art'] == endung, r['art'])
+            pfad = os.path.join(tmp, 'neu.' + endung); open(pfad, 'wb').write(r['daten'])
+            j, fehl = mp4_pruefen(pfad)
+            ok('exiftool liest machart:code und machart:link', j.get('Code') == CODE and j.get('Link') == LINK, {k: v for k, v in j.items() if k in ('Code', 'Link', 'Title')})
+            if 'exiftool' in name: ok('vorhandenes XMP bleibt (dc:title)', j.get('Title') == 'Alt', j.get('Title'))
+            elif 'zerstückelt' in name:   # mfra bleibt letzter Block, mfro in den letzten Bytes (Sprungindex für Player)
+                ok('mfra bleibt am Ende (mfro in den letzten 12 Byte), XMP davor', r['daten'][-12:-8] == b'mfro' and daten[-12:-8] == b'mfro'
+                   and r['daten'].index(b'<machart:code>') < len(r['daten']) - 12, r['daten'][-12:-8])
+            else: ok('nur angehängt: Original Byte für Byte vorn', r['daten'][:len(daten)] == daten)
+            ok('ffmpeg dekodiert ohne Fehler', not fehl, fehl[:200])
+            ok('lesen() findet den Link', lesen(r['daten']) == LINK, lesen(r['daten']))
+            zwei = schreiben(r['daten']).get('daten', b'')
+            ok('zweimal geschrieben: ein XMP-Block, Datei nicht größer', zwei.count(b'<machart:code>') == 1 and len(zwei) == len(r['daten']) and lesen(zwei) == LINK, (zwei.count(b'<machart:code>'), len(zwei) - len(r['daten'])))
+        res.append('MP4 mit KI-Kennzeichnung (IPTC)')
+        r = pg.evaluate("""async ([b64, link]) => { const roh = Uint8Array.from(atob(b64), z => z.charCodeAt(0));
+            const {blob, iptc} = await MACHART_DOK.schreiben(new Blob([roh]), link, KIH.clean({c: [0, 3, 3, 3], k: 0, p: 0}));
+            const u = new Uint8Array(await blob.arrayBuffer()); let t = ''; for (const z of u) t += String.fromCharCode(z); return {iptc, b64: btoa(t)}; }""",
+            [base64.b64encode(MP4['MP4 (moov hinten)'][1]).decode(), LINK])
+        pfad = os.path.join(tmp, 'iptc.mp4'); open(pfad, 'wb').write(base64.b64decode(r['b64']))
+        j, _ = mp4_pruefen(pfad)
+        ok('IPTC-Quelltyp trainedAlgorithmicMedia, iptc gemeldet', r['iptc'] and str(j.get('DigitalSourceType', '')).endswith('trainedAlgorithmicMedia'), (r['iptc'], j.get('DigitalSourceType')))
+        # M4A: nur Ton zählt (Unterpunkt 8); „nur Bilder von KI“ bekommt keinen KI-Quelltyp, „Ton von KI“ schon
+        def m4a_typ(k):
+            return pg.evaluate("""async ([b64, link, k]) => { const roh = Uint8Array.from(atob(b64), z => z.charCodeAt(0));
+                return (await MACHART_DOK.schreiben(new Blob([roh]), link, KIH.clean({c: [0, 0, 3, 0], k, p: 0}))).iptc; }""",
+                [base64.b64encode(MP4['M4A'][1]).decode(), LINK, k])
+        ok('M4A: Ton von KI → IPTC, nur Bilder von KI → kein IPTC', m4a_typ(8) is True and m4a_typ(2) is False, (m4a_typ(8), m4a_typ(2)))
+        res.append('MP4 ablehnen')
+        m = MP4['MP4 (moov hinten)'][1]
+        abgelehnt('Block länger als die Datei', m[:-100], 'format')
+        abgelehnt('Rest hinter dem letzten Block', m + b'xyz', 'format')
+        abgelehnt('HEIC (ftyp heic) ist kein MP4', b'\0\0\0\x18ftypheic\0\0\0\0mif1heic' + bytes(100), 'format')
+
         res.append('ODT ganz ohne meta.xml')
         odt = zipfile.ZipFile(io.BytesIO(dateien[('odt', False)]))
         buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w')
@@ -333,6 +391,10 @@ try:
         pdf_neu = schreiben(PDF['pdflatex (Objektströme)'])['daten']
         pg3.set_input_files('#bild', files=[{'name': 'artikel.pdf', 'mimeType': 'application/pdf', 'buffer': pdf_neu}]); pg3.wait_for_timeout(900)
         ok('Erklärungsseite liest die Angabe aus dem PDF', pg3.evaluate('() => location.hash') == '#' + CODE, pg3.evaluate('() => location.hash'))
+
+        pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
+        pg3.set_input_files('#bild', files=[{'name': 'film.mp4', 'mimeType': 'video/mp4', 'buffer': schreiben(MP4['MP4 faststart (moov vorn)'][1])['daten']}]); pg3.wait_for_timeout(900)
+        ok('Erklärungsseite liest die Angabe aus dem MP4', pg3.evaluate('() => location.hash') == '#' + CODE, pg3.evaluate('() => location.hash'))
 
         pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
         pg3.set_input_files('#bild', files=[{'name': 'x.docx', 'mimeType': 'application/octet-stream', 'buffer': dateien[('docx', False)]}]); pg3.wait_for_timeout(900)

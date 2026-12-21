@@ -42,7 +42,7 @@ class Validierung(unittest.TestCase):
 
     def test_datei_mit_art(self):
         # Angabe in eine eigene Datei geschrieben (Vikunja 1393): art genau bei datei
-        for art in ["jpeg", "png", "pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "mp3"]:
+        for art in ["jpeg", "png", "pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "mp3", "mp4", "mov", "m4a"]:
             with self.subTest(art=art):
                 self.assertTrue(server.valid({**GUT, "out": "datei", "art": art}))
         for falsch in [{"out": "datei"}, {"out": "datei", "art": "exe"}, {"out": "datei", "art": 1},

@@ -230,6 +230,61 @@ OK    /ID als Zeichenkette mit ] darin wird Byte für Byte übernommen
 OK    /Size zu klein: neue Objekte überschreiben keine vorhandenen
 OK    verschlüsseltes PDF lesen: keine Angabe, kein Fehler
 OK    alte /Machart mit Klammern darin wird ganz ersetzt
+MP4 (moov hinten)
+OK    vorher keine Angabe
+OK    Art mp4
+OK    exiftool liest machart:code und machart:link
+OK    nur angehängt: Original Byte für Byte vorn
+OK    ffmpeg dekodiert ohne Fehler
+OK    lesen() findet den Link
+OK    zweimal geschrieben: ein XMP-Block, Datei nicht größer
+MP4 faststart (moov vorn)
+OK    vorher keine Angabe
+OK    Art mp4
+OK    exiftool liest machart:code und machart:link
+OK    nur angehängt: Original Byte für Byte vorn
+OK    ffmpeg dekodiert ohne Fehler
+OK    lesen() findet den Link
+OK    zweimal geschrieben: ein XMP-Block, Datei nicht größer
+MP4 zerstückelt
+OK    vorher keine Angabe
+OK    Art mp4
+OK    exiftool liest machart:code und machart:link
+OK    mfra bleibt am Ende (mfro in den letzten 12 Byte), XMP davor
+OK    ffmpeg dekodiert ohne Fehler
+OK    lesen() findet den Link
+OK    zweimal geschrieben: ein XMP-Block, Datei nicht größer
+MOV
+OK    vorher keine Angabe
+OK    Art mov
+OK    exiftool liest machart:code und machart:link
+OK    nur angehängt: Original Byte für Byte vorn
+OK    ffmpeg dekodiert ohne Fehler
+OK    lesen() findet den Link
+OK    zweimal geschrieben: ein XMP-Block, Datei nicht größer
+M4A
+OK    vorher keine Angabe
+OK    Art m4a
+OK    exiftool liest machart:code und machart:link
+OK    nur angehängt: Original Byte für Byte vorn
+OK    ffmpeg dekodiert ohne Fehler
+OK    lesen() findet den Link
+OK    zweimal geschrieben: ein XMP-Block, Datei nicht größer
+MP4 mit XMP von exiftool
+OK    vorher keine Angabe
+OK    Art mp4
+OK    exiftool liest machart:code und machart:link
+OK    vorhandenes XMP bleibt (dc:title)
+OK    ffmpeg dekodiert ohne Fehler
+OK    lesen() findet den Link
+OK    zweimal geschrieben: ein XMP-Block, Datei nicht größer
+MP4 mit KI-Kennzeichnung (IPTC)
+OK    IPTC-Quelltyp trainedAlgorithmicMedia, iptc gemeldet
+OK    M4A: Ton von KI → IPTC, nur Bilder von KI → kein IPTC
+MP4 ablehnen
+OK    Block länger als die Datei: abgelehnt (format)
+OK    Rest hinter dem letzten Block: abgelehnt (format)
+OK    HEIC (ftyp heic) ist kein MP4: abgelehnt (format)
 ODT ganz ohne meta.xml
 OK    geschrieben, Manifest nennt meta.xml, LibreOffice sieht Machart
 Generator und Erklärungsseite
@@ -241,6 +296,7 @@ OK    Erklärungsseite liest die Angabe aus dem ODT
 OK    Erklärungsseite liest die Angabe aus dem MP3
 OK    MP3 ohne Tag: „keine lesbare Angabe“, dokument.js nicht nötig
 OK    Erklärungsseite liest die Angabe aus dem PDF
+OK    Erklärungsseite liest die Angabe aus dem MP4
 OK    Dokument ohne Angabe: Hinweis „keine lesbare Angabe“
 OOXML-Sonderfälle
 OK    custom.xml ohne Verweis: Eigenschaften bleiben, ein Verweis, ein Override

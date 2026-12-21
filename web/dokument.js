@@ -1,7 +1,7 @@
 // Angabe in Dokumente und Ton schreiben und daraus lesen (Vikunja 1393): PDF, Word, PowerPoint, Excel (Office Open
-// XML), OpenDocument und MP3. Wird erst geladen, wenn jemand eine solche Datei wählt (bild.js: dokument()). Alles im Browser.
+// XML), OpenDocument, MP3 und MP4 (auch MOV, M4A). Wird erst geladen, wenn jemand eine solche Datei wählt (bild.js: dokument()). Alles im Browser.
 // Feld: benutzerdefinierte Eigenschaft „Machart“ (MP3: ID3-Frame TXXX „Machart“, PDF: /Machart im Info-Wörterbuch
-// und XMP wie beim Bild) mit dem Link (trägt den Code und erklärt sich selbst).
+// und XMP wie beim Bild; MP4: XMP-Block) mit dem Link (trägt den Code und erklärt sich selbst).
 (() => {
 const {crc32, fehler} = MACHART_BILD;   // web/bild.js
 const utf8 = t => new TextEncoder().encode(t), text = b => new TextDecoder().decode(b);
@@ -456,6 +456,11 @@ async function pdfOeffnen(datei){
   for (const n of xref.keys()) if (n >= groesse) groesse = n + 1;
   return {trailer, trailerRoh, klassisch, start, wert, groesse};
 }
+// Angabe aus XMP: machart:link, sonst machart:code; anderes XMP (Titel, PDF/A-Kennung) ist keine Angabe
+function ausXmp(xmp){
+  const w = /<machart:link>([^<]+)</.exec(xmp) || /<machart:code>([^<]+)</.exec(xmp);
+  return w ? w[1].trim() : null;
+}
 // PDF-Zeichenkette (Klammern) lesen, nur was hier vorkommt: Escapes \\ \( \) und \ooo
 const pdfText = s => s.replace(/\\([0-7]{1,3}|.)/g, (_, z) => /^[0-7]/.test(z) ? String.fromCharCode(parseInt(z, 8)) : ({n: '\n', r: '\r', t: '\t'})[z] || z);
 // /Machart im Info-Wörterbuch: {anfang, ende, wert (gelesen)} oder null
@@ -580,11 +585,106 @@ async function pdfLesen(datei){
   }
   const root = verweis(pdf.trailer, 'Root'), meta = root && verweis((await pdf.wert(root.num)).dict, 'Metadata');
   if (!meta) return null;
-  const m = await pdf.wert(meta.num), xmp = m.daten && text(await dekodieren(m.dict, m.daten));
-  const w = xmp && /<machart:(?:link|code)>([^<]+)</.exec(xmp);   // anderes XMP (Titel, PDF/A-Kennung) ist keine Angabe
-  return w ? w[1].trim() : null;
+  const m = await pdf.wert(meta.num);
+  return m.daten ? ausXmp(text(await dekodieren(m.dict, m.daten))) : null;
 }
 const istPdf = b => latin(b.subarray(0, 5)) === '%PDF-';   // wie die Erklärungsseite: am Anfang
+
+// ---- MP4, MOV, M4A: XMP in einem eigenen Block (uuid BE7ACFCB-…) am Dateiende, wie Adobe ----
+// Gelesen werden nur die Köpfe der obersten Blöcke und ein vorhandener XMP-Block; Video und Ton bleiben Byte für
+// Byte, kein Versatz in den Spuren ändert sich. Ein alter XMP-Block am Ende wird ersetzt, ältere weiter vorn werden
+// „free“ (übernommen wird das XMP des letzten). XMP an anderen Stellen (MOV: udta/XMP_) bleibt, wie es ist.
+// Mit KI an den Bildern auch der IPTC-Quelltyp, wie beim Foto.
+const XMP_UUID = [0xbe, 0x7a, 0xcf, 0xcb, 0x97, 0xa9, 0x42, 0xe8, 0x9c, 0x71, 0x99, 0x94, 0x91, 0xe3, 0xaf, 0xac];
+const MOV = ['mov', 'video/quicktime'], M4A = ['m4a', 'audio/mp4'], MP4 = ['mp4', 'video/mp4'];
+// Bilder und Rohdaten haben auch „ftyp“ (HEIC, AVIF, Canon CR3): kein MP4, ihr XMP gehört woandershin
+const BILD_MARKEN = new Set(['mif1', 'msf1', 'heic', 'heix', 'hevc', 'hevx', 'avif', 'avis', 'crx ']);
+// Marken aus ftyp: Hauptmarke, dann die kompatiblen (die Nebenversion dazwischen zählt nicht)
+function mp4Marken(b){
+  const n = Math.min(b.length, new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(0)), m = [];
+  for (let i = 8; i + 4 <= n; i += 4) if (i !== 12) m.push(latin(b.subarray(i, i + 4)));
+  return m;
+}
+const istMp4 = b => latin(b.subarray(4, 8)) === 'ftyp' && !BILD_MARKEN.has(latin(b.subarray(8, 12)));
+function mp4Art(b){
+  const m = mp4Marken(b);
+  if (m[0] === 'qt  ') return MOV;
+  return m.some(x => x === 'M4A ' || x === 'M4B ') ? M4A : MP4;
+}
+// oberste Blöcke: [{typ, start, groesse, kopf (8 oder 16), bisEnde (Größe 0), xmp}]. Ein übliches MP4 hat eine Handvoll
+// Blöcke: deren Köpfe einzeln lesen. Ein zerstückeltes (Bildschirmaufnahmen) hat Tausende: dann den Rest einmal
+// durchströmen und die Köpfe unterwegs auslesen (jeder Lesevorgang kostet sonst eigene Zeit); gehalten wird nur ein Stück.
+async function mp4Bloecke(datei){
+  const bloecke = [];
+  const kopf = (k, p) => {   // Kopf ab p auswerten, Block merken, Anfang des nächsten zurück
+    const v = new DataView(k.buffer, k.byteOffset, k.byteLength);
+    if (k.length < 8) throw fehler('MP4: Rest hinter dem letzten Block', 'format');
+    const roh = v.getUint32(0);
+    let groesse = roh, lang = 8;
+    if (groesse === 1){ if (k.length < 16) throw fehler('MP4-Block kaputt', 'format'); groesse = Number(v.getBigUint64(8)); lang = 16; }
+    else if (groesse === 0) groesse = datei.size - p;   // reicht bis zum Dateiende
+    if (groesse < lang || p + groesse > datei.size) throw fehler('MP4-Block kaputt', 'format');
+    const typ = latin(k.subarray(4, 8));
+    bloecke.push({typ, start: p, groesse, kopf: lang, bisEnde: roh === 0,
+                  xmp: typ === 'uuid' && groesse >= lang + 16 && XMP_UUID.every((x, i) => k[lang + i] === x)});
+    return p + groesse;
+  };
+  let p = 0;
+  while (p < datei.size && bloecke.length < 64) p = kopf(await lies(datei, p, 32), p);
+  if (p >= datei.size) return bloecke;
+  const leser = datei.slice(p).stream().getReader();
+  let stueck = new Uint8Array(0), stueckAb = p;   // gelesenes Stück und sein Versatz in der Datei
+  try {
+    while (p < datei.size){
+      const bis = Math.min(p + 32, datei.size);
+      while (stueckAb + stueck.length < bis){   // bis der Kopf ganz da ist; Übersprungenes fällt weg
+        const {value, done} = await leser.read();
+        if (done) break;
+        const weg = Math.min(p - stueckAb, stueck.length), rest = stueck.subarray(weg);
+        stueckAb += weg;
+        if (rest.length){ const z = new Uint8Array(rest.length + value.length); z.set(rest); z.set(value, rest.length); stueck = z; }
+        else stueck = value;
+      }
+      p = kopf(stueck.subarray(p - stueckAb, bis - stueckAb), p);
+    }
+  } finally { leser.cancel().catch(() => {}); }
+  return bloecke;
+}
+const mp4Xmp = async (datei, b) => text(await lies(datei, b.start + b.kopf + 16, b.groesse - b.kopf - 16));
+async function mp4Neu(datei, link, typ, mime){
+  const bloecke = await mp4Bloecke(datei), xmpBloecke = bloecke.filter(b => b.xmp), letzter = bloecke[bloecke.length - 1];
+  const altXmp = xmpBloecke.length ? await mp4Xmp(datei, xmpBloecke[xmpBloecke.length - 1]) : null;
+  let xmp;
+  try { xmp = utf8(MACHART_BILD.xmpMitAngabe(altXmp, link.slice(link.indexOf('#') + 1), link, typ)); }
+  catch (x) { throw x.art === 'xmp' ? fehler(x.message, 'xmpDatei') : x; }
+  // Der neue Block kommt ans Ende, bei zerstückelten MP4 aber vor „mfra“: dessen letzte Bytes (mfro) sucht ein Player am
+  // Dateiende, um den Sprungindex zu finden; seine Versätze zeigen nach vorn und bleiben richtig.
+  const mfra = letzter.typ === 'mfra' ? letzter : null, ende = mfra ? mfra.start : datei.size;
+  const davor = bloecke.filter(b => b.start < ende), zuletzt = davor[davor.length - 1];
+  // unveränderte Blöcke am Stück als ein Ausschnitt (ein zerstückeltes MP4 hätte sonst Tausende Teile)
+  const teile = [];
+  let von = 0;
+  for (const b of davor){
+    if (!b.xmp && !b.bisEnde) continue;
+    if (b.start > von) teile.push(datei.slice(von, b.start));
+    von = b.start + b.groesse;
+    if (b.xmp && b === zuletzt) continue;   // alter XMP-Block am Ende: fällt weg, der neue kommt an seine Stelle
+    // Kopf neu: alter XMP-Block weiter vorn wird „free“; Größe 0 („bis zum Ende“) wird ausdrücklich, sonst gehörte der neue Block dazu
+    const kopf = await lies(datei, b.start, b.kopf), v = new DataView(kopf.buffer);
+    if (b.xmp) kopf.set(ascii('free'), 4);
+    if (b.bisEnde){ if (b.groesse > 0xffffffff) throw fehler('MP4: letzter Block über 4 GB ohne Größe', 'format'); v.setUint32(0, b.groesse); }
+    teile.push(kopf, datei.slice(b.start + b.kopf, b.start + b.groesse));
+  }
+  if (von < ende) teile.push(datei.slice(von, ende));
+  const block = new Uint8Array(24 + xmp.length);
+  new DataView(block.buffer).setUint32(0, block.length); block.set(ascii('uuid'), 4); block.set(XMP_UUID, 8); block.set(xmp, 24);
+  return new Blob([...teile, block, ...(mfra ? [datei.slice(mfra.start)] : [])], {type: mime});
+}
+// Angabe lesen: machart:link oder machart:code im (letzten) XMP-Block; oder null
+async function mp4Lesen(datei){
+  const b = (await mp4Bloecke(datei)).filter(b => b.xmp).pop();
+  return b ? ausXmp(await mp4Xmp(datei, b)) : null;
+}
 
 // ---- Weiche ----
 // Welche Datei ist das? {art, zip, mime} oder null. Office-Verschlüsselung steckt in einer OLE-Datei, kein ZIP.
@@ -592,6 +692,7 @@ async function erkennen(datei){
   const b = await lies(datei, 0, 4096);
   if (id3Kopf(b) || tonAb(b, 0)) return {art: 'mp3', mp3: true};
   if (istPdf(b)) return {art: 'pdf', pdf: true};
+  if (istMp4(b)){ const [art, mime] = mp4Art(b); return {art, mime, mp4: true}; }
   if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) throw fehler('OLE: verschlüsselt oder altes Office-Format', 'verschluesselt');
   if (b[0] !== 0x50 || b[1] !== 0x4b) return null;
   const zip = await zipLesen(datei);
@@ -602,12 +703,17 @@ async function erkennen(datei){
   if (haupt && zip.eintraege.some(e => e.name === '[Content_Types].xml')){ const [art, mime] = OOXML[haupt]; return {art, zip, mime}; }
   return null;
 }
-// Angabe in die Datei (Blob) schreiben: {blob, art}; Fehler mit art 'format', 'signiert', 'verschluesselt' oder 'xmpDatei'
-async function schreiben(datei, link){
+// Angabe in die Datei (Blob) schreiben: {blob, art, iptc}; Fehler mit art 'format', 'signiert', 'verschluesselt' oder 'xmpDatei'.
+// st: die Auswahl (clean), für den IPTC-Quelltyp in MP4 (Video: Bilder oder Ton zählen, M4A: nur Ton)
+async function schreiben(datei, link, st){
   const d = await erkennen(datei);
   if (!d) throw fehler('unbekanntes Format', 'format');
   if (d.mp3) return {art: 'mp3', blob: await mp3Schreiben(datei, link)};
   if (d.pdf) return {art: 'pdf', blob: await pdfNeu(datei, link)};
+  if (d.mp4){
+    const typ = st && MACHART_BILD.quellTyp(st, d.art === 'm4a' ? 8 : (2 | 8));
+    return {art: d.art, blob: await mp4Neu(datei, link, typ, d.mime), iptc: !!typ};
+  }
   const neu = await (d.odf ? odfNeu(d.zip, link) : ooxmlNeu(d.zip, link));
   return {art: d.art, blob: await zipSchreiben(d.zip, neu, d.mime)};
 }
@@ -619,6 +725,7 @@ async function lesen(datei){
   const d = await erkennen(datei);
   if (!d || d.mp3) return null;
   if (d.pdf) return pdfLesen(datei);
+  if (d.mp4) return mp4Lesen(datei);
   return d.odf ? odfLesen(d.zip) : ooxmlLesen(d.zip);
 }
 

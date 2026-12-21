@@ -55,7 +55,7 @@ async function bildDaten(blob){
 // KI-Feld), je Bereich drei Punkte in einheitlichen Flächen (gefüllt ab Stufe 1, 2, 3) und einer für meins.
 // Nicht von Hand ändern; das Werkzeug prüft alle Angaben in allen Sprachen gegen pixelLesen().
 // MESSPUNKTE-ANFANG
-// aus: {"app.js":"e636319556de8638","schrift.js":"a3664e762705fa86","bild.js":"7ff14a0eade7fed4"}
+// aus: {"app.js":"d9f6c3baf5aedba6","schrift.js":"a3664e762705fa86","bild.js":"315d7d3a563763c2"}
 const MESSPUNKTE = {"breite":808,"hoehe":124,"kontrolle":[[45,56,0,0,0],[54,59,0,0,0],[69,51,0,0,0],[73,45,0,0,0],[76,57,0,0,0],[80,51,0,0,0],[84,46,0,0,0],[93,46,0,0,0],[96,62,0,0,0],[102,61,0,0,0],[108,40,0,0,0],[110,62,0,0,0],[6,16,255,255,255],[127,9,255,255,255],[241,10,255,255,255],[352,76,255,255,255],[451,14,255,255,255],[554,17,255,255,255],[682,47,255,255,255],[801,107,255,255,255]],"bereiche":[{"unten":[203,59],"mitte":[203,48],"oben":[198,34],"farbe":[224,0,43]},{"unten":[334,57],"mitte":[332,48],"oben":[322,35],"farbe":[242,85,0]},{"unten":[454,63],"mitte":[467,48],"oben":[454,34],"farbe":[0,135,58]},{"unten":[586,63],"mitte":[599,48],"oben":[586,33],"farbe":[20,51,255]}],"meins":{"punkt":[730,28],"meins":[0,0,0],"ungeprueft":[255,255,255]}};
 // MESSPUNKTE-ENDE
 
@@ -91,8 +91,9 @@ const EIGENE_TYPEN = ['trainedAlgorithmicMedia', 'compositeWithTrainedAlgorithmi
 // IPTC-Quelltyp aus der Angabe (Spezifikation „Images“): Inhalt zählt fürs Bild, wenn der Unterpunkt Bilder
 // gesetzt ist oder gar keiner bei Inhalt; Schliff 2–3 zählt fürs Bild, außer der Unterpunkt Übersetzung zeigt
 // auf Text. Ohne KI an den Pixeln: null, der vorhandene Wert (Kamera, Zeichnung) bleibt.
-function quellTyp(st){
-  const inhalt = st.c[2], schliff = st.c[3], bild = (st.k & 15) === 0 || (st.k & 2);
+// medien: welche Unterpunkte des Inhalts zählen (2 Bilder; für Video 2|8 Bilder oder Ton, für reinen Ton 8)
+function quellTyp(st, medien = 2){
+  const inhalt = st.c[2], schliff = st.c[3], bild = (st.k & 15) === 0 || (st.k & medien);
   if (bild && inhalt === 3) return QUELLTYP + 'trainedAlgorithmicMedia';
   if (bild && inhalt === 2) return QUELLTYP + 'compositeWithTrainedAlgorithmicMedia';
   if (schliff >= 2 && !(st.k & 16)) return QUELLTYP + 'algorithmicallyEnhanced';
