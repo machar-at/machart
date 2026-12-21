@@ -7,7 +7,11 @@
   Jahr aus, Browser fragen sie so lange nicht nach. Die Namen ohne Prüfsumme
   bleiben (no-cache) für alle, die sie direkt abrufen (machart-pruefen.py
   --live, Agenten, alte Links).
-- Jede Textdatei (.html .js .css .svg .txt .json .sql .xsd) liegt daneben
+- Die Skripte unter diesen Namen sind verkleinert (esbuild). Daneben liegt je eine
+  Source Map mit dem Original samt Kommentaren (app.3fa2c1d94b.js.map); Browser holen
+  sie nur, wenn die Entwicklertools offen sind. Unter dem Namen ohne Prüfsumme bleibt
+  das Original (die Prüfskripte vergleichen es mit den Bausteinen der API).
+- Jede Textdatei (.html .js .css .svg .txt .json .sql .xsd .map) liegt daneben
   gzip-komprimiert (.gz) für gzip_static: nginx komprimiert dann nicht bei
   jedem Abruf neu.
 - en/ enthält dieselben Seiten auf Englisch (texte-einsetzen.mjs --englisch). nginx
@@ -25,16 +29,18 @@ Aufruf: python3 -I werkzeuge/ausgabe-bauen.py ZIEL   (ZIEL muss leer sein oder f
 """
 import gzip
 import hashlib
+import json
 import os
 import pathlib
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 WEB = pathlib.Path(__file__).resolve().parent.parent / "web"
 WEG = {"archiv"}
-TEXT = {".html", ".js", ".css", ".svg", ".txt", ".json", ".sql", ".xsd"}
+TEXT = {".html", ".js", ".css", ".svg", ".txt", ".json", ".sql", ".xsd", ".map"}
 # Relative Verweise auf Dateien, die einen Namen mit Prüfsumme bekommen
 VERWEIS = re.compile(r'(\b(?:src|href)=")([^":?#]+\.(?:js|css|svg))(")')
 # Alle lokalen Verweise (ohne Schema, ohne reinen Anker), nur auf Vorhandensein geprüft
@@ -44,9 +50,39 @@ VOM_SERVER = {"stats.json", "wochen.json"}
 PRUEFSUMME = 10  # Hex-Zeichen; nginx erkennt die Namen am Muster .[0-9a-f]{10}.(js|css|svg)
 
 
-def gehasht(pfad):
-    h = hashlib.sha256(pfad.read_bytes()).hexdigest()[:PRUEFSUMME]
+def gehasht(pfad, inhalt):
+    h = hashlib.sha256(inhalt).hexdigest()[:PRUEFSUMME]
     return pfad.with_name(f"{pfad.stem}.{h}{pfad.suffix}")
+
+
+def verkleinert(pfad):
+    """(Skript, Source Map) aus esbuild. Jede Warnung bricht ab: lieber kein Bau als ein kaputtes Skript."""
+    with tempfile.TemporaryDirectory() as t:
+        aus = pathlib.Path(t) / pfad.name
+        # es2020: esbuild soll beim Kürzen keine neuere Schreibweise einführen, als ältere Browser können
+        lauf = subprocess.run(["esbuild", str(pfad), "--minify", "--target=es2020", "--charset=utf8", "--sourcemap=external",
+                               "--log-level=warning", f"--outfile={aus}"], capture_output=True, text=True)
+        if lauf.returncode or lauf.stderr.strip():
+            sys.exit(f"FEHLER: esbuild {pfad.name}: {lauf.stderr.strip()}")
+        karte = json.loads(aus.with_name(aus.name + ".map").read_text(encoding="utf-8"))
+        karte["sources"] = [pfad.name]  # sonst stünde der Pfad des Bauordners darin
+        return aus.read_bytes(), json.dumps(karte, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def ablegen(quelle):
+    """Legt quelle unter ihrem Namen mit Prüfsumme ab (Skripte verkleinert, mit Source Map) und gibt ihn zurück."""
+    if quelle.suffix != ".js" or quelle.name.endswith(".min.js"):
+        ziel = gehasht(quelle, quelle.read_bytes())
+        shutil.copy2(quelle, ziel)
+        return ziel
+    skript, karte = verkleinert(quelle)
+    ziel = gehasht(quelle, skript)  # ohne die Map: ein neuer Kommentar soll niemanden neu laden lassen (die Map ist no-cache)
+    map_datei = ziel.with_name(ziel.name + ".map")
+    map_datei.write_bytes(karte)
+    ziel.write_bytes(skript.rstrip(b"\n") + f"\n//# sourceMappingURL={map_datei.name}\n".encode())
+    for datei in (ziel, map_datei):
+        shutil.copystat(quelle, datei)
+    return ziel
 
 
 def englisch(ziel):
@@ -80,8 +116,7 @@ def bauen(ziel):
     def ersetzen(ordner, seite, m, juengste):
         quelle = quelle_von(ziel, ordner, seite, m.group(2))
         if quelle not in namen:
-            namen[quelle] = gehasht(quelle)
-            shutil.copy2(quelle, namen[quelle])
+            namen[quelle] = ablegen(quelle)
         juengste.append(quelle.stat().st_mtime)
         return m.group(1) + os.path.relpath(namen[quelle], ordner) + m.group(3)
 

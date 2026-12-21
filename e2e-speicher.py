@@ -3,7 +3,8 @@
 # Spitzen-Speicher aller Chromium-Prozesse (RSS) über dem Stand davor. Dokumente und MP3 dürfen nie ganz in den Speicher:
 # Fehlschlag, wenn ein Schreiben oder Lesen mehr als GRENZE MB dazu braucht. Nicht gleichzeitig mit anderen
 # Playwright-Läufen starten: deren Speicher zählte mit (nur falscher Alarm möglich, nie ein falsches OK).
-# Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-speicher.py e2e-speicher-ergebnis.txt
+# Geprüft wird, was ausgerollt wird (verkleinerte Skripte): erst python3 -I werkzeuge/ausgabe-bauen.py /tmp/machart-aus
+# Aufruf: (cd /tmp/machart-aus && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-speicher.py e2e-speicher-ergebnis.txt
 # Braucht python-playwright, /usr/bin/chromium, ffmpeg, soffice; baut ~700 MB Testdateien in einem Temp-Ordner.
 import os, subprocess, sys, tempfile, time, threading, glob, zipfile, shutil
 from playwright.sync_api import sync_playwright

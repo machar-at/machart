@@ -1,7 +1,8 @@
 # E2E: Angabe in Dokumente schreiben und lesen (web/dokument.js, Vikunja 1393), im Browser unter der CSP von csp-eigen.
 # Testdateien baut LibreOffice (mit und ohne vorhandene eigene Eigenschaft); geprüft wird mit fremden Werkzeugen:
 # Python zipfile (CRC) und LibreOffice (öffnet die Datei, sieht die Eigenschaft Machart, Text und andere Eigenschaften bleiben).
-# Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-dokument.py e2e-dokument-ergebnis.txt
+# Geprüft wird, was ausgerollt wird (verkleinerte Skripte): erst python3 -I werkzeuge/ausgabe-bauen.py /tmp/machart-aus
+# Aufruf: (cd /tmp/machart-aus && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-dokument.py e2e-dokument-ergebnis.txt
 # MP3 (ID3-Frame TXXX „Machart“): Testdateien aus ffmpeg (ID3v2.3 mit Cover, v2.4, ohne Tag); geprüft mit ffprobe,
 # exiftool und ffmpeg (dekodiert ohne Fehler); die Tondaten bleiben Byte für Byte.
 # PDF (angehängtes Update: /Machart im Info-Wörterbuch und XMP): Testdateien aus LibreOffice (auch PDF/A mit XMP und

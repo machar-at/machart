@@ -32,7 +32,7 @@ python3 -I werkzeuge/ausgabe-bauen.py "$aus/web" >/dev/null
 # laenger als einen Tag auf dem Server liegen und zur neuen Ausgabe nicht gehoeren.
 # Punktdateien auf dem Server bleiben unangetastet (--exclude schuetzt vor --delete).
 ziel=server.example.org:/srv/http/machar.at/
-gehasht='.*\.[0-9a-f]{10}\.(js|css|svg)(\.gz)?'
+gehasht='.*\.[0-9a-f]{10}\.(js|css|svg)(\.map)?(\.gz)?'
 rsync -rltc --chmod=D2750,F640 --exclude='.*' --exclude='*.html' --exclude='*.html.gz' "$aus/web/" "$ziel"
 rsync -rltc --delete --chmod=D2750,F640 --exclude='.*' \
     --filter='P *.[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].*' \

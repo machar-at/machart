@@ -6,6 +6,7 @@ so lange bei den Besuchern. Deshalb wird gegen das echte web/ gebaut.
 import gzip
 import hashlib
 import importlib.util
+import json
 import os
 import pathlib
 import re
@@ -36,8 +37,22 @@ class Echt(unittest.TestCase):
         self.assertTrue(self.namen)
         for alt, neu in self.namen.items():
             with self.subTest(neu=neu):
-                inhalt = (self.aus / neu).read_bytes()
-                self.assertEqual(inhalt, (WEB / alt).read_bytes())  # byte-gleich mit der Quelle
+                inhalt, quelle = (self.aus / neu).read_bytes(), (WEB / alt).read_bytes()
+                self.assertEqual((self.aus / alt).read_bytes(), quelle)  # ohne Prüfsumme: immer das Original
+                if alt.endswith(".js") and not alt.endswith(".min.js"):
+                    karte = (self.aus / (neu + ".map")).read_bytes()
+                    skript, verweis = inhalt.rstrip(b"\n").rsplit(b"\n", 1)
+                    self.assertEqual(verweis.decode(), "//# sourceMappingURL=" + pathlib.Path(neu).name + ".map")
+                    self.assertLess(len(skript), len(quelle))
+                    daten = json.loads(karte)
+                    self.assertEqual(daten["sources"], [pathlib.Path(alt).name])
+                    self.assertEqual(daten["sourcesContent"], [quelle.decode()])  # Original samt Kommentaren
+                    # Hilfsfunktionen von esbuild (Syntax neuer als es2020) wären globale var: Kollision zwischen
+                    # den Skripten, und dem Lesezeichen „Machart finden“ fehlten sie
+                    self.assertNotRegex(skript, rb'^(?:"use strict";)?var \w+=(?:Object\.|\()')
+                    inhalt = skript + b"\n"
+                else:
+                    self.assertEqual(inhalt, quelle)
                 self.assertEqual(GEHASHT.search(neu).group(0)[1:11], hashlib.sha256(inhalt).hexdigest()[:10])
                 self.assertTrue((self.aus / alt).is_file())  # Name ohne Prüfsumme bleibt
 
@@ -184,6 +199,23 @@ class Kaputt(unittest.TestCase):
             (self.web / "index.html").write_text('<base href="/"><a href="fehlt.html">x</a>')
             with self.assertRaises(SystemExit):
                 ausgabe.bauen(pathlib.Path(t) / "aus")
+
+    def test_kaputtes_skript(self):
+        (self.web / "app.js").write_text("const x = ;")
+        with self.assertRaises(SystemExit) as e:
+            self.bauen('<script src="app.js"></script>')
+        self.assertIn("esbuild app.js", str(e.exception.code))
+
+    def test_neuer_kommentar_gleicher_name(self):
+        # Nur die Source Map ändert sich (nginx: no-cache); das Skript bleibt ein Jahr im Browser
+        namen, karten = set(), set()
+        for i, text in enumerate(("// eins\nalert(1)", "// zwei\nalert(1)")):
+            (self.web / "app.js").write_text(text)
+            (self.web / "index.html").write_text('<script src="app.js"></script>')
+            aus = pathlib.Path(self.tmp.name) / f"aus{i}"
+            namen.add(ausgabe.bauen(aus)["app.js"])
+            karten.add(next(aus.glob("*.map")).read_text())
+        self.assertEqual((len(namen), len(karten)), (1, 2))
 
     def test_ziel_nicht_leer(self):
         aus = pathlib.Path(self.tmp.name) / "aus"

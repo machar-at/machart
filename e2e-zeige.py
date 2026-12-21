@@ -1,5 +1,6 @@
 # E2E der Erklärungsseite (zeige.html), der Plakette und des Farbschema-Knopfs, unter der CSP von csp-eigen.
-# Aufruf: (cd web && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-zeige.py e2e-zeige-ergebnis.txt
+# Geprüft wird, was ausgerollt wird (verkleinerte Skripte): erst python3 -I werkzeuge/ausgabe-bauen.py /tmp/machart-aus
+# Aufruf: (cd /tmp/machart-aus && python3 -m http.server 8765 --bind 127.0.0.1) & python3 -I e2e-zeige.py e2e-zeige-ergebnis.txt
 # Braucht python-playwright und /usr/bin/chromium.
 import atexit
 import base64
@@ -150,7 +151,7 @@ def lauf(p):
     def haengend(url, locale, gespeichert=None):
         ctx=b.new_context(locale=locale); wartet=[]
         if gespeichert: ctx.add_init_script(f"localStorage.setItem('kih-lang','{gespeichert}')")
-        ctx.route('**/app.js', wartet.append); pg=ctx.new_page(); pg.goto(BASE+url, wait_until='commit')
+        ctx.route(re.compile(r'/app(\.[0-9a-f]{10})?\.js$'), wartet.append); pg=ctx.new_page(); pg.goto(BASE+url, wait_until='commit')
         pg.wait_for_selector('h1, #file', state='attached'); return pg, wartet
     sicht=lambda pg: pg.evaluate("()=>getComputedStyle(document.body).visibility")
     for u in ['index.html','zeige.html','statistik.html','kontakt.html','rechtliches.html','spec.html']:
