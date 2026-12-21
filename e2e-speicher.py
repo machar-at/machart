@@ -1,5 +1,5 @@
 # Speicher und Zeit mit großen Dateien (Vikunja 1393): der Generator schreibt die Angabe in ein MP3 (300 MB), eine
-# PowerPoint mit Video (200 MB), ein PDF (200 MB) und ein Foto; die Erklärungsseite liest sie wieder. Gemessen wird der
+# PowerPoint mit Video (200 MB), ein PDF (200 MB), ein MP4 und ein MKV (je 300 MB) und ein Foto; die Erklärungsseite liest sie wieder. Gemessen wird der
 # Spitzen-Speicher aller Chromium-Prozesse (RSS) über dem Stand davor. Dokumente und MP3 dürfen nie ganz in den Speicher:
 # Fehlschlag, wenn ein Schreiben oder Lesen mehr als GRENZE MB dazu braucht. Nicht gleichzeitig mit anderen
 # Playwright-Läufen starten: deren Speicher zählte mit (nur falscher Alarm möglich, nie ein falsches OK).
@@ -45,6 +45,17 @@ def bauen():
     with open(os.path.join(D, 'gross.mp4'), 'wb') as f:
         f.write(kopf)
         for _ in range(3000): f.write(moof); f.write(mdat)
+    # MKV 300 MB: kleines MKV aus ffmpeg, dahinter 300 MB Füllung (Void) im Segment; Segmentgröße (8 Byte) angepasst
+    klein_mkv = os.path.join(D, 'klein.mkv')
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=d=2:s=160x120', '-c:v', 'libx264', klein_mkv], check=True)
+    b = bytearray(open(klein_mkv, 'rb').read()); kopf = 5 + (b[4] & 0x7f)   # EBML-Kopf: 4 Byte ID, 1 Byte Größe
+    assert b[kopf:kopf + 4] == bytes.fromhex('18538067') and b[kopf + 4] == 0x01
+    alt = int.from_bytes(b[kopf + 5:kopf + 12], 'big'); fuell = 300_000_000
+    b[kopf + 5:kopf + 12] = (alt + 9 + fuell).to_bytes(7, 'big')
+    with open(os.path.join(D, 'gross.mkv'), 'wb') as f:
+        f.write(b); f.write(bytes([0xEC, 0x01]) + fuell.to_bytes(7, 'big'))
+        for _ in range(fuell // (1 << 24)): f.write(bytes(1 << 24))
+        f.write(bytes(fuell % (1 << 24)))
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=8000x6000', '-vf', 'noise=alls=25:allf=t',
                     '-frames:v', '1', '-q:v', '3', os.path.join(D, 'gross.jpg')], check=True)
 def rss():
@@ -67,7 +78,7 @@ class Spitze:
 res = []
 try:
     bauen()
-    dateien = ['gross.mp3', 'gross.pptx', 'gross.pdf', 'gross.mp4', 'gross.jpg']
+    dateien = ['gross.mp3', 'gross.pptx', 'gross.pdf', 'gross.mp4', 'gross.mkv', 'gross.jpg']
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path='/usr/bin/chromium')
         for name in dateien:

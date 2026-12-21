@@ -91,12 +91,12 @@ ART = {
         "en": "For audio: idea = concept, research = sources and research for the script, content = recording, voice or "
               "music, polish = editing, mixing and mastering. Put the sentence with the link into the show notes or the "
               "description; in an MP3 file also the ID3 frame TXXX Machart with the link, in MP4, MOV or M4A the XMP block "
-              "with machart:code and machart:link. If the statement is spoken in the "
+              "with machart:code and machart:link, in WebM or MKV the tag MACHART. If the statement is spoken in the "
               "audio or shown in a video, use Machart: <sentence> without the link.",
         "de": "Bei Ton: Idee = Konzept, Recherche = Quellen und Recherche fürs Skript, Inhalt = Aufnahme, Stimme oder Musik, "
               "Schliff = Schnitt, Mischung und Mastering. Setze den Satz mit Link in die Shownotes oder die Beschreibung, in einer "
               "MP3-Datei zusätzlich den ID3-Frame TXXX Machart mit dem Link, in MP4, MOV oder M4A den XMP-Block mit "
-              "machart:code und machart:link. Wird "
+              "machart:code und machart:link, in WebM oder MKV den Tag MACHART. Wird "
               "die Angabe im Ton gesprochen oder im Video eingeblendet, nimm Machart: <Satz> ohne Link.",
     },
 }

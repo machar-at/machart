@@ -1,12 +1,14 @@
 E2E Speicher, lokal, Chromium (Playwright); Grenze +150 MB je Vorgang
 
-OK    gross.mp3    286 MB schreiben:   0.5 s, Speicher +5 MB
-OK                        lesen:       0.2 s, Speicher +14 MB
-OK    gross.pptx   190 MB schreiben:   0.4 s, Speicher +8 MB
-OK                        lesen:       0.1 s, Speicher +13 MB
-OK    gross.pdf    190 MB schreiben:   1.3 s, Speicher +69 MB
-OK                        lesen:       0.1 s, Speicher +15 MB
-OK    gross.mp4    287 MB schreiben:   0.9 s, Speicher +46 MB
-OK                        lesen:       0.6 s, Speicher +78 MB
+OK    gross.mp3    286 MB schreiben:   0.7 s, Speicher +6 MB
+OK                        lesen:       0.2 s, Speicher +18 MB
+OK    gross.pptx   190 MB schreiben:   0.6 s, Speicher +7 MB
+OK                        lesen:       0.2 s, Speicher +13 MB
+OK    gross.pdf    190 MB schreiben:   1.8 s, Speicher +65 MB
+OK                        lesen:       0.2 s, Speicher +13 MB
+OK    gross.mp4    287 MB schreiben:   1.1 s, Speicher +49 MB
+OK                        lesen:       0.9 s, Speicher +70 MB
+OK    gross.mkv    286 MB schreiben:   0.7 s, Speicher +6 MB
+OK                        lesen:       0.2 s, Speicher +12 MB
 OK    gross.jpg     23 MB schreiben:   0.2 s, Speicher +28 MB
-OK                        lesen:       0.2 s, Speicher +32 MB
+OK                        lesen:       0.3 s, Speicher +36 MB

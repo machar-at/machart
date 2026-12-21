@@ -285,6 +285,69 @@ MP4 ablehnen
 OK    Block länger als die Datei: abgelehnt (format)
 OK    Rest hinter dem letzten Block: abgelehnt (format)
 OK    HEIC (ftyp heic) ist kein MP4: abgelehnt (format)
+MKV (ffmpeg)
+OK    vorher keine Angabe
+OK    Art mkv
+OK    ffprobe liest MACHART, vorhandene Tags bleiben
+OK    exiftool liest Machart
+OK    ffmpeg dekodiert ohne Fehler
+OK    SeekHead: jeder Eintrag zeigt auf das richtige Element
+OK    gleiche Länge, Cluster an derselben Stelle, ab dort Byte für Byte
+OK    lesen() findet den Link
+OK    zweimal geschrieben: MACHART genau einmal, Länge gleich
+WebM (ffmpeg)
+OK    vorher keine Angabe
+OK    Art webm
+OK    ffprobe liest MACHART, vorhandene Tags bleiben
+OK    exiftool liest Machart
+OK    ffmpeg dekodiert ohne Fehler
+OK    SeekHead: jeder Eintrag zeigt auf das richtige Element
+OK    gleiche Länge, Cluster an derselben Stelle, ab dort Byte für Byte
+OK    lesen() findet den Link
+OK    zweimal geschrieben: MACHART genau einmal, Länge gleich
+WebM live (offene Länge)
+OK    vorher keine Angabe
+OK    Art webm
+OK    ffprobe liest MACHART, vorhandene Tags bleiben
+OK    exiftool liest Machart
+OK    ffmpeg dekodiert ohne Fehler
+OK    SeekHead: jeder Eintrag zeigt auf das richtige Element
+OK    gleiche Länge, Cluster an derselben Stelle, ab dort Byte für Byte
+OK    lesen() findet den Link
+OK    zweimal geschrieben: MACHART genau einmal, Länge gleich
+MKV, Tags hinter den Clustern
+OK    vorher keine Angabe
+OK    Art mkv
+OK    ffprobe liest MACHART, vorhandene Tags bleiben
+OK    exiftool liest Machart
+OK    ffmpeg dekodiert ohne Fehler
+OK    SeekHead: jeder Eintrag zeigt auf das richtige Element
+OK    alte Tags hinten sind Void, Cluster bleiben an ihrer Stelle
+OK    lesen() findet den Link
+OK    zweimal geschrieben: MACHART genau einmal, Länge gleich
+WebM wie Firefox (leerer SeekHead, offene Länge)
+OK    vorher keine Angabe
+OK    Art webm
+OK    ffprobe liest MACHART
+OK    exiftool liest Machart
+OK    ffmpeg dekodiert ohne Fehler
+OK    SeekHead: jeder Eintrag zeigt auf das richtige Element
+OK    Aufnahme: Bereich vor dem ersten Cluster wächst, Rest Byte für Byte
+OK    lesen() findet den Link
+OK    zweimal geschrieben: MACHART genau einmal, Länge gleich
+WebM aus MediaRecorder (ohne SeekHead)
+OK    vorher keine Angabe
+OK    Art webm
+OK    ffprobe liest MACHART
+OK    exiftool liest Machart
+OK    ffmpeg dekodiert ohne Fehler
+OK    SeekHead: jeder Eintrag zeigt auf das richtige Element
+OK    Aufnahme: Bereich vor dem ersten Cluster wächst, Rest Byte für Byte
+OK    lesen() findet den Link
+OK    zweimal geschrieben: MACHART genau einmal, Länge gleich
+WebM/MKV ablehnen
+OK    ohne SeekHead, aber feste Länge (Versätze ungewiss): abgelehnt (platz)
+OK    EBML, aber kein Matroska: abgelehnt (format)
 ODT ganz ohne meta.xml
 OK    geschrieben, Manifest nennt meta.xml, LibreOffice sieht Machart
 Generator und Erklärungsseite
@@ -297,6 +360,7 @@ OK    Erklärungsseite liest die Angabe aus dem MP3
 OK    MP3 ohne Tag: „keine lesbare Angabe“, dokument.js nicht nötig
 OK    Erklärungsseite liest die Angabe aus dem PDF
 OK    Erklärungsseite liest die Angabe aus dem MP4
+OK    Erklärungsseite liest die Angabe aus dem WebM
 OK    Dokument ohne Angabe: Hinweis „keine lesbare Angabe“
 OOXML-Sonderfälle
 OK    custom.xml ohne Verweis: Eigenschaften bleiben, ein Verweis, ein Override

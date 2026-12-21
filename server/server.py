@@ -59,7 +59,7 @@ except Exception as e:  # noqa: BLE001
 
 OUTS = {"satz", "kurz", "link", "plakette", "qr", "datei"}  # mcp zählt server.mcp() selbst, nur als eigener Balken
 # Dateiarten bei out=datei (Angabe in eine eigene Datei geschrieben, Vikunja 1393)
-ARTEN = {"jpeg", "png", "pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "mp3", "mp4", "mov", "m4a"}
+ARTEN = {"jpeg", "png", "pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "mp3", "mp4", "mov", "m4a", "webm", "mkv"}
 LANGS = {"de", "en", "fr", "it", "es", "pt", "nl", "pl"}
 KEEP_DAYS = 90
 MAX_PER_DAY = 50

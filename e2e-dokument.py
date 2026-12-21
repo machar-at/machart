@@ -9,6 +9,8 @@
 # Ghostscript; das Original bleibt Byte für Byte vorn.
 # MP4, MOV, M4A (XMP-Block am Dateiende): Testdateien aus ffmpeg (Metadaten hinten, vorn, zerstückelt), dazu eins mit
 # XMP von exiftool; geprüft mit exiftool, ffprobe und ffmpeg (dekodiert ohne Fehler).
+# WebM, MKV (Tag MACHART): Testdateien aus ffmpeg (mit reserviertem Platz), eine Aufnahme aus MediaRecorder (ohne
+# SeekHead) und eine mit Tags hinter den Clustern; geprüft mit ffprobe, exiftool, ffmpeg und eigener SeekHead-Prüfung.
 # Braucht python-playwright, /usr/bin/chromium, soffice, ffmpeg, ffprobe, exiftool, pdflatex, poppler (pdfinfo, pdftotext), gs.
 import base64
 import io
@@ -130,6 +132,66 @@ def mp4_pruefen(pfad):
     j = json.loads(subprocess.run(['exiftool', '-j', '-XMP:all', pfad], capture_output=True, text=True).stdout or '[{}]')[0]
     dek = subprocess.run(['ffmpeg', '-v', 'error', '-i', pfad, '-f', 'null', '-'], capture_output=True, text=True)
     return j, dek.stderr.strip() or (f'Rückgabe {dek.returncode}' if dek.returncode else '')
+
+# Matroska: kleine EBML-Hilfen für Testdateien und Prüfungen
+def ev(b, i, ident=False):
+    f = b[i]; l = 1
+    while l <= 8 and not f & (0x80 >> (l - 1)): l += 1
+    v = f if ident else f & (0xff >> l)
+    for k in range(1, l): v = v << 8 | b[i + k]
+    return v, l, (not ident and v == (1 << (7 * l)) - 1)
+def ebml_oben(b):   # (seg_start, seg_daten, seg_groesse oder None, [(id, start, daten, ende)] bis zum Ende)
+    i = ev(b, 0, True)[1]; g, gl, _ = ev(b, i); s = i + gl + g
+    sid, sl, _ = ev(b, s, True); sg, sgl, offen = ev(b, s + sl); d = s + sl + sgl; e = len(b) if offen else d + sg; aus = []; p = d
+    while p < e:
+        eid, il, _ = ev(b, p, True); eg, egl, eo = ev(b, p + il); ed = p + il + egl
+        aus.append((eid, p, ed, None if eo else ed + eg))
+        if eo: break
+        p = ed + eg
+    return s, d, (None if offen else sg), aus
+def ebml_kinder(b, p, ende):   # (id, start, daten, ende) der Elemente in b[p:ende]
+    while p < ende:
+        eid, il, _ = ev(b, p, True); g, gl, _ = ev(b, p + il); d = p + il + gl
+        yield eid, p, d, d + g; p = d + g
+def seek_eintraege(b, el):   # [(SeekID, Position, Lage der SeekPosition-Daten)] aus dem SeekHead
+    sh = next((x for x in el if x[0] == 0x114D9B74), None); aus = []
+    for eid, _, q, qe in (ebml_kinder(b, sh[2], sh[3]) if sh else ()):
+        if eid != 0x4DBB: continue
+        f = {cid: (cd, ce) for cid, _, cd, ce in ebml_kinder(b, q, qe)}
+        (pd, pe) = f[0x53AC]
+        aus.append((ev(b, f[0x53AB][0], True)[0], int.from_bytes(b[pd:pe], 'big'), pd, pe))
+    return aus
+def seekhead_stimmt(b):   # jeder Eintrag zeigt auf ein Element mit genau dieser ID
+    _, d, _, el = ebml_oben(b)
+    return all(ev(b, d + pos, True)[0] == sid for sid, pos, *_ in seek_eintraege(b, el))
+erster_cluster = lambda b: next(x[1] for x in ebml_oben(b)[3] if x[0] == 0x1F43B675)
+MKV = {}
+for name, args in [('MKV (ffmpeg)', ['-c:v', 'libx264', '-c:a', 'aac', '-f', 'matroska']),
+                   ('WebM (ffmpeg)', ['-c:v', 'libvpx', '-c:a', 'libopus', '-f', 'webm']),
+                   ('WebM live (offene Länge)', ['-c:v', 'libvpx', '-c:a', 'libopus', '-f', 'webm', '-live', '1'])]:
+    pfad = os.path.join(tmp, f'm-{len(MKV)}.mkv')   # in eine Datei: in eine Pipe ließe ffmpeg die Längen offen
+    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=d=2:s=160x120', '-f', 'lavfi', '-i', 'sine=d=2',
+                    *args, '-shortest', pfad], check=True)
+    MKV[name] = open(pfad, 'rb').read()
+# MKV mit Tags hinter den Clustern: Tags vorn zu Void, hinten angehängt, Segmentgröße und SeekHead (samt CRC) angepasst
+def tags_nach_hinten(b):
+    b = bytearray(b); s, d, sg, el = ebml_oben(bytes(b)); t = next(x for x in el if x[0] == 0x1254C367); tags = bytes(b[t[1]:t[3]])
+    n = t[3] - t[1]; b[t[1]:t[3]] = bytes([0xEC]) + bytes([0x01]) + (n - 9).to_bytes(7, 'big') + bytes(n - 9)
+    neu = len(b) - d; b += tags; sl = ev(bytes(b), s, True)[1]; b[s + sl + 1:s + sl + 8] = (sg + len(tags)).to_bytes(7, 'big')
+    for sid, _, pd, pe in seek_eintraege(bytes(b), el):
+        if sid == 0x1254C367: b[pd:pe] = neu.to_bytes(pe - pd, 'big')
+    sh = next(x for x in el if x[0] == 0x114D9B74)
+    if b[sh[2]] == 0xBF:   # CRC-32 des SeekHead neu
+        b[sh[2] + 2:sh[2] + 6] = zlib.crc32(bytes(b[sh[2] + 6:sh[3]])).to_bytes(4, 'little')
+    return bytes(b)
+MKV['MKV, Tags hinter den Clustern'] = tags_nach_hinten(MKV['MKV (ffmpeg)'])
+# wie eine Aufnahme aus Firefox: leerer SeekHead, offene Segmentlänge, Info, Tracks, dann nur Cluster (keine Tags, keine Cues)
+def wie_firefox(b):
+    s, _, _, el = ebml_oben(b)
+    vorn = b''.join(b[e[1]:e[3]] for e in el if e[0] in (0x1549A966, 0x1654AE6B))
+    cl = b''.join(b[e[1]:e[3]] for e in el if e[0] == 0x1F43B675)
+    return b[:s] + bytes.fromhex('18538067 01ffffffffffffff 114d9b74 0100000000000000') + vorn + cl
+MKV['WebM wie Firefox (leerer SeekHead, offene Länge)'] = wie_firefox(MKV['WebM (ffmpeg)'])
 
 FLACH = {'docx': 'fodt', 'odt': 'fodt', 'xlsx': 'fods', 'ods': 'fods', 'pptx': 'fodp', 'odp': 'fodp'}
 def libreoffice(pfad, endung):   # LibreOffice liest die Datei und schreibt sie als flaches XML: das, was es darin sieht
@@ -344,6 +406,41 @@ try:
         abgelehnt('Rest hinter dem letzten Block', m + b'xyz', 'format')
         abgelehnt('HEIC (ftyp heic) ist kein MP4', b'\0\0\0\x18ftypheic\0\0\0\0mif1heic' + bytes(100), 'format')
 
+        rec = base64.b64decode(pg.evaluate("""async () => { const c = document.createElement('canvas'); c.width = 160; c.height = 120; const x = c.getContext('2d');
+            const s = c.captureStream(25), rec = new MediaRecorder(s, {mimeType: 'video/webm'}), teile = []; rec.ondataavailable = e => teile.push(e.data);
+            let i = 0; const t = setInterval(() => { x.fillStyle = 'hsl(' + (i++ * 10) + ',80%,50%)'; x.fillRect(0, 0, 160, 120); }, 40);
+            rec.start(500); await new Promise(r => setTimeout(r, 1500)); rec.stop(); await new Promise(r => rec.onstop = r); clearInterval(t);
+            const u = new Uint8Array(await new Blob(teile).arrayBuffer()); let z = ''; for (const b of u) z += String.fromCharCode(b); return btoa(z); }"""))
+        MKV['WebM aus MediaRecorder (ohne SeekHead)'] = rec
+        for name, daten in MKV.items():
+            res.append(name)
+            ok('vorher keine Angabe', lesen(daten) is None)
+            r = schreiben(daten)
+            if 'fehler' in r: ok('geschrieben', False, r['fehler']); continue
+            endung = 'mkv' if 'MKV' in name else 'webm'
+            ok(f'Art {endung}', r['art'] == endung, r['art'])
+            pfad = os.path.join(tmp, 'neu.' + endung); open(pfad, 'wb').write(r['daten'])
+            tags = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format_tags', '-of', 'json', pfad], capture_output=True, text=True).stdout or '{}').get('format', {}).get('tags', {})
+            hatte = b'\x12\x54\xc3\x67' in daten   # Tags-ID: hatte die Datei schon Tags?
+            ok('ffprobe liest MACHART' + (', vorhandene Tags bleiben' if hatte else ''), tags.get('MACHART') == LINK and (not hatte or any(k.lower() == 'encoder' for k in tags)), tags)
+            ok('exiftool liest Machart', subprocess.run(['exiftool', '-s3', '-Machart', pfad], capture_output=True, text=True).stdout.strip() == LINK)
+            dek = subprocess.run(['ffmpeg', '-v', 'error', '-i', pfad, '-f', 'null', '-'], capture_output=True, text=True)
+            ok('ffmpeg dekodiert ohne Fehler', dek.returncode == 0 and not dek.stderr.strip(), dek.stderr[:200])
+            ok('SeekHead: jeder Eintrag zeigt auf das richtige Element', seekhead_stimmt(r['daten']))
+            cl_alt, cl_neu = erster_cluster(daten), erster_cluster(r['daten'])
+            if 'MediaRecorder' in name or 'Firefox' in name: ok('Aufnahme: Bereich vor dem ersten Cluster wächst, Rest Byte für Byte', r['daten'][cl_neu:] == daten[cl_alt:])
+            elif 'hinter' in name: ok('alte Tags hinten sind Void, Cluster bleiben an ihrer Stelle', cl_neu == cl_alt and len(r['daten']) == len(daten)
+                                     and r['daten'][cl_alt:].count(b'\x12\x54\xc3\x67') == 0)
+            else: ok('gleiche Länge, Cluster an derselben Stelle, ab dort Byte für Byte', len(r['daten']) == len(daten) and cl_neu == cl_alt and r['daten'][cl_alt:] == daten[cl_alt:])
+            ok('lesen() findet den Link', lesen(r['daten']) == LINK, lesen(r['daten']))
+            zwei = schreiben(r['daten']).get('daten', b'')
+            ok('zweimal geschrieben: MACHART genau einmal, Länge gleich', zwei.count(b'MACHART') == 1 and len(zwei) == len(r['daten']) and lesen(zwei) == LINK, zwei.count(b'MACHART'))
+        res.append('WebM/MKV ablehnen')
+        s_, d_, _, _ = ebml_oben(rec); fest = bytearray(rec); sl_ = ev(rec, s_, True)[1]
+        fest[s_ + sl_:s_ + sl_ + 8] = bytes([0x01]) + (len(rec) - d_).to_bytes(7, 'big')
+        abgelehnt('ohne SeekHead, aber feste Länge (Versätze ungewiss)', bytes(fest), 'platz')
+        abgelehnt('EBML, aber kein Matroska', bytes([0x1a, 0x45, 0xdf, 0xa3, 0x84, 0x42, 0x82, 0x81, 0x78]) + bytes(20), 'format')
+
         res.append('ODT ganz ohne meta.xml')
         odt = zipfile.ZipFile(io.BytesIO(dateien[('odt', False)]))
         buf = io.BytesIO(); z = zipfile.ZipFile(buf, 'w')
@@ -395,6 +492,10 @@ try:
         pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
         pg3.set_input_files('#bild', files=[{'name': 'film.mp4', 'mimeType': 'video/mp4', 'buffer': schreiben(MP4['MP4 faststart (moov vorn)'][1])['daten']}]); pg3.wait_for_timeout(900)
         ok('Erklärungsseite liest die Angabe aus dem MP4', pg3.evaluate('() => location.hash') == '#' + CODE, pg3.evaluate('() => location.hash'))
+
+        pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
+        pg3.set_input_files('#bild', files=[{'name': 'film.webm', 'mimeType': 'video/webm', 'buffer': schreiben(MKV['WebM (ffmpeg)'])['daten']}]); pg3.wait_for_timeout(900)
+        ok('Erklärungsseite liest die Angabe aus dem WebM', pg3.evaluate('() => location.hash') == '#' + CODE, pg3.evaluate('() => location.hash'))
 
         pg3.goto(BASE + 'zeige.html'); pg3.wait_for_timeout(400)
         pg3.set_input_files('#bild', files=[{'name': 'x.docx', 'mimeType': 'application/octet-stream', 'buffer': dateien[('docx', False)]}]); pg3.wait_for_timeout(900)

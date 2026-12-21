@@ -1,7 +1,7 @@
 // Angabe in Dokumente und Ton schreiben und daraus lesen (Vikunja 1393): PDF, Word, PowerPoint, Excel (Office Open
-// XML), OpenDocument, MP3 und MP4 (auch MOV, M4A). Wird erst geladen, wenn jemand eine solche Datei wählt (bild.js: dokument()). Alles im Browser.
+// XML), OpenDocument, MP3, MP4 (auch MOV, M4A), WebM und MKV. Wird erst geladen, wenn jemand eine solche Datei wählt (bild.js: dokument()). Alles im Browser.
 // Feld: benutzerdefinierte Eigenschaft „Machart“ (MP3: ID3-Frame TXXX „Machart“, PDF: /Machart im Info-Wörterbuch
-// und XMP wie beim Bild; MP4: XMP-Block) mit dem Link (trägt den Code und erklärt sich selbst).
+// und XMP wie beim Bild; MP4: XMP-Block; WebM/MKV: Tag MACHART) mit dem Link (trägt den Code und erklärt sich selbst).
 (() => {
 const {crc32, fehler} = MACHART_BILD;   // web/bild.js
 const utf8 = t => new TextEncoder().encode(t), text = b => new TextDecoder().decode(b);
@@ -686,12 +686,190 @@ async function mp4Lesen(datei){
   return b ? ausXmp(await mp4Xmp(datei, b)) : null;
 }
 
+// ---- WebM, MKV (Matroska): Tag MACHART (SimpleTag für die ganze Datei) mit dem Link ----
+// Matroska verweist mit Versätzen auf seine Teile (Inhaltsverzeichnis SeekHead, Cues). Darum bleiben die Videodaten
+// (ab dem ersten Cluster) genau, wo sie sind: neu gebaut wird nur der Bereich davor – SeekHead, die übrigen Elemente
+// unverändert, die Tags (vorhandene plus MACHART) und der Rest des reservierten Platzes (Void), den ffmpeg und mkvmerge
+// dort lassen. Reicht er nicht, Fehler „platz“. Bei offener Länge und ohne Verweise nach hinten (Aufnahmen im Browser,
+// MediaRecorder: Chrome ohne SeekHead, Firefox mit leerem) zeigt nichts auf die Cluster: dann darf der Bereich wachsen.
+// Tags weiter hinten werden Void.
+const EB = {ebml: 0x1A45DFA3, doctype: 0x4282, segment: 0x18538067, seekhead: 0x114D9B74, seek: 0x4DBB, seekId: 0x53AB,
+            seekPos: 0x53AC, tags: 0x1254C367, tag: 0x7373, targets: 0x63C0, simple: 0x67C8, tagName: 0x45A3, tagString: 0x4487,
+            cluster: 0x1F43B675, cues: 0x1C53BB6B, void: 0xEC, crc: 0xBF};
+const istMkv = b => b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3;
+// variable Zahl ab i: {wert, laenge, offen (Größe „unbekannt“)}; als ID mit Markierungsbit
+function vint(b, i, id = false){
+  const f = b[i];
+  let l = 1;
+  while (l <= 8 && !(f & (0x80 >> (l - 1)))) l++;
+  if (l > (id ? 4 : 8) || i + l > b.length) throw fehler('EBML kaputt', 'format');
+  let w = id ? f : f & (0xff >> l), offen = !id && (f & (0xff >> l)) === (0xff >> l);
+  for (let k = 1; k < l; k++){ w = w * 256 + b[i + k]; offen = offen && b[i + k] === 0xff; }
+  return {wert: w, laenge: l, offen};   // offen: alle Wertbits 1 = Größe unbekannt
+}
+const groesseBytes = (n, w = 0) => {   // kleinste Breite (oder w), nie „unbekannt“
+  if (!w) for (w = 1; n >= 2 ** (7 * w) - 1; w++);
+  const z = [];
+  for (let k = 0, m = n; k < w; k++, m = Math.floor(m / 256)) z.unshift(m % 256);
+  z[0] |= 0x80 >> (w - 1);
+  return z;
+};
+const uintBytes = n => { const z = []; do { z.unshift(n % 256); n = Math.floor(n / 256); } while (n); return new Uint8Array(z); };
+const uintLesen = b => b.reduce((v, x) => v * 256 + x, 0);
+const element = (id, ...inhalt) => {   // id als Zahl mit Markierungsbit (ihre Bytes sind die ID); inhalt: Uint8Arrays
+  const n = inhalt.reduce((s, x) => s + x.length, 0), kopf = [...uintBytes(id), ...groesseBytes(n)], e = new Uint8Array(kopf.length + n);
+  e.set(kopf); let p = kopf.length; for (const x of inhalt){ e.set(x, p); p += x.length; }
+  return e;
+};
+// Kinder eines Elements (Bytes ab 0): [{id, start, ende, inhalt}]
+function kinder(b){
+  const k = [];
+  for (let i = 0; i < b.length;){
+    const id = vint(b, i, true), g = vint(b, i + id.laenge), d = i + id.laenge + g.laenge;
+    if (g.offen || d + g.wert > b.length) throw fehler('EBML-Element kaputt', 'format');
+    k.push({id: id.wert, start: i, ende: d + g.wert, inhalt: b.subarray(d, d + g.wert)});
+    i = d + g.wert;
+  }
+  return k;
+}
+// Kopf eines Elements in der Datei ab p: {id, start, daten, ende (null bei offener Größe)}
+async function mkvKopf(datei, p){
+  const b = await lies(datei, p, 12), id = vint(b, 0, true), g = vint(b, id.laenge), d = p + id.laenge + g.laenge;
+  if (!g.offen && d + g.wert > datei.size) throw fehler('EBML-Element länger als die Datei', 'format');
+  return {id: id.wert, start: p, daten: d, ende: g.offen ? null : d + g.wert};
+}
+// Aufbau bis zum ersten Cluster: Segment, die Elemente davor, SeekHead-Einträge, alle Tags (vorn und hinten)
+async function mkvOeffnen(datei){
+  const ebml = await mkvKopf(datei, 0);
+  if (ebml.id !== EB.ebml || ebml.ende === null) throw fehler('kein EBML', 'format');
+  const dt = kinder(await lies(datei, ebml.daten, ebml.ende - ebml.daten)).find(k => k.id === EB.doctype);
+  const doctype = dt ? latin(dt.inhalt) : '';
+  if (doctype !== 'webm' && doctype !== 'matroska') throw fehler('EBML, aber weder WebM noch Matroska', 'format');
+  const seg = await mkvKopf(datei, ebml.ende);
+  if (seg.id !== EB.segment) throw fehler('ohne Segment', 'format');
+  const vorn = [];
+  let p = seg.daten, cluster = null;
+  while (p < (seg.ende ?? datei.size)){
+    const e = await mkvKopf(datei, p);
+    if (e.id === EB.cluster){ cluster = p; break; }
+    if (e.ende === null) throw fehler('Element offener Größe vor dem ersten Cluster', 'format');
+    vorn.push(e); p = e.ende;
+  }
+  if (cluster === null) throw fehler('ohne Cluster', 'format');
+  const seekLesen = async e => {   // Einträge eines SeekHead: [{id, pos, start, ende (Lage des Seek in der Datei)}], CRC?
+    const k = kinder(await lies(datei, e.daten, e.ende - e.daten)), aus = [];
+    for (const s of k.filter(x => x.id === EB.seek)){
+      const t = kinder(s.inhalt), i = t.find(x => x.id === EB.seekId), q = t.find(x => x.id === EB.seekPos);
+      if (i && q) aus.push({id: vint(i.inhalt, 0, true).wert, pos: uintLesen(q.inhalt), start: e.daten + s.start, ende: e.daten + s.ende});
+    }
+    return {aus, crc: k.some(x => x.id === EB.crc)};
+  };
+  const sh = vorn.find(e => e.id === EB.seekhead), {aus: eintraege, crc: shCrc} = sh ? await seekLesen(sh) : {aus: [], crc: false};
+  // ein zweiter SeekHead hinter den Clustern (mkvmerge): zeigt er nach vorn, wird nicht geschrieben (dort verschöbe sich
+  // etwas); lesen geht trotzdem. Seine Einträge zählen mit; ohne CRC dürfen Tags-Einträge darin später zu Void werden.
+  const weitere = [];
+  let vornVerweis = false;
+  for (const e of eintraege) if (e.id === EB.seekhead && seg.daten + e.pos >= cluster){
+    const k = await mkvKopf(datei, seg.daten + e.pos);
+    if (k.id !== EB.seekhead || k.ende === null) continue;
+    const z = await seekLesen(k);
+    vornVerweis ||= z.aus.some(x => seg.daten + x.pos < cluster);
+    weitere.push(...z.aus.map(x => ({...x, crc: z.crc})));
+  }
+  // Tags hinter dem ersten Cluster: über die SeekHeads gefunden, nur Tags-Elemente
+  const hinten = [];
+  for (const e of [...eintraege, ...weitere]) if (e.id === EB.tags && seg.daten + e.pos >= cluster){
+    const t = await mkvKopf(datei, seg.daten + e.pos);
+    if (t.id === EB.tags && t.ende !== null && !hinten.some(h => h.start === t.start)) hinten.push(t);
+  }
+  const [art, mime] = doctype === 'webm' ? ['webm', 'video/webm'] : ['mkv', 'video/x-matroska'];
+  return {seg, vorn, cluster, sh, eintraege, shCrc, hinten, tags: [...vorn.filter(e => e.id === EB.tags), ...hinten], art, mime, vornVerweis, weitere};
+}
+// Inhalt jedes Tag-Elements der Tags-Liste, eins nach dem anderen gelesen
+async function* mkvTagInhalte(datei, liste){
+  for (const t of liste) for (const tag of kinder(await lies(datei, t.daten, t.ende - t.daten))) if (tag.id === EB.tag) yield tag.inhalt;
+}
+const istMachartTag = simple => { const n = kinder(simple).find(x => x.id === EB.tagName); return !!n && text(n.inhalt).toUpperCase() === NAME.toUpperCase(); };
+// vorhandene Tag-Elemente ohne MACHART (und ohne CRC, die nach dem Ändern nicht mehr stimmte)
+async function alteTags(datei, liste){
+  const aus = [];
+  for await (const tb of mkvTagInhalte(datei, liste)){
+    const bleiben = kinder(tb).filter(k => k.id !== EB.crc && !(k.id === EB.simple && istMachartTag(k.inhalt)));
+    if (bleiben.some(k => k.id === EB.simple)) aus.push(element(EB.tag, ...bleiben.map(k => tb.subarray(k.start, k.ende))));
+  }
+  return aus;
+}
+const mkvTagMachart = link => element(EB.tag, element(EB.targets),
+  element(EB.simple, element(EB.tagName, utf8(NAME.toUpperCase())), element(EB.tagString, utf8(link))));
+// Kopf eines Void, das genau n Bytes einnimmt (n ≥ 2): höchstens 9 Byte; dahinter beliebige Bytes
+const voidKopf = n => { const w = Math.min(8, n - 1); return new Uint8Array([EB.void, ...groesseBytes(n - 1 - w, w)]); };
+const void_ = n => { const v = new Uint8Array(n); v.set(voidKopf(n)); return v; };
+async function mkvNeu(datei, link){
+  const m = await mkvOeffnen(datei), {seg, cluster, sh} = m;
+  if (m.vornVerweis) throw fehler('zweiter SeekHead zeigt nach vorn', 'format');
+  const tags = element(EB.tags, ...await alteTags(datei, m.tags), mkvTagMachart(link));
+  const bleiben = m.vorn.filter(e => e.id !== EB.tags && e.id !== EB.void && e.id !== EB.seekhead && e.id !== EB.crc);
+  // wachsen darf der Bereich nur, wenn nichts auf die Cluster zeigt: offene Länge, kein Verweis nach hinten, keine Cues vorn
+  const wachsen = seg.ende === null && !m.hinten.length && !bleiben.some(e => e.id === EB.cues)
+    && !m.eintraege.some(e => e.id !== EB.tags && seg.daten + e.pos >= cluster);
+  let kopf = null, rest = 0;
+  if (sh){
+    // Bereich vor dem ersten Cluster neu: SeekHead, übrige Elemente, Tags, Void; Versätze darin neu, dahinter gleich
+    const aufbau = shLaenge => {
+      const lage = new Map();
+      let p = shLaenge;
+      for (const e of bleiben){ lage.set(e.start - seg.daten, p); p += e.ende - e.start; }
+      const eintraege = m.eintraege.filter(e => e.id !== EB.tags).map(e => {
+        if (seg.daten + e.pos >= cluster) return e;   // hinter dem ersten Cluster: unverändert
+        if (!lage.has(e.pos)) throw fehler('SeekHead zeigt auf Unbekanntes', 'format');
+        return {id: e.id, pos: lage.get(e.pos)};
+      });
+      eintraege.push({id: EB.tags, pos: p});
+      const inhalt = new Uint8Array(eintraege.flatMap(e => [...element(EB.seek, element(EB.seekId, uintBytes(e.id)), element(EB.seekPos, uintBytes(e.pos)))]));
+      const crc = new Uint8Array(4);
+      new DataView(crc.buffer).setUint32(0, crc32(inhalt), true);
+      return {kopf: element(EB.seekhead, ...(m.shCrc ? [element(EB.crc, crc)] : []), inhalt), belegt: p + tags.length};
+    };
+    // die Länge des SeekHead hängt von den Versätzen ab und diese von ihr: bis es aufgeht
+    let laenge = 0, a = aufbau(0);
+    for (let i = 0; i < 8 && a.kopf.length !== laenge; i++){ laenge = a.kopf.length; a = aufbau(laenge); }
+    if (a.kopf.length !== laenge) throw fehler('SeekHead-Länge geht nicht auf', 'format');
+    rest = cluster - seg.daten - a.belegt;
+    if (rest < 0 || rest === 1){   // passt nicht genau: nur wachsen darf es
+      if (!wachsen) throw fehler('kein Platz vor dem ersten Cluster', 'platz');
+      rest = 0;
+    }
+    kopf = a.kopf;
+  } else if (!wachsen) throw fehler('Matroska ohne SeekHead, Cluster-Versätze ungewiss', 'platz');
+  // bis zum Segment-Inhalt unverändert, dann der neue Bereich, ab dem ersten Cluster alles; alte Tags hinten zu Void
+  // derselben Länge, ebenso Einträge zweiter SeekHeads (ohne CRC), die auf sie zeigten (Void darf in jedem Element stehen)
+  const aus = [datei.slice(0, seg.daten), ...(kopf ? [kopf] : []), ...bleiben.map(e => datei.slice(e.start, e.ende)), tags, ...(rest ? [void_(rest)] : [])];
+  const weg = [...m.hinten, ...m.weitere.filter(x => x.id === EB.tags && !x.crc && m.hinten.some(t => t.start === seg.daten + x.pos))];
+  let von = cluster;
+  for (const t of weg.sort((x, y) => x.start - y.start)){
+    const k = voidKopf(t.ende - t.start);
+    aus.push(datei.slice(von, t.start), k); von = t.start + k.length;
+  }
+  aus.push(datei.slice(von));
+  return {art: m.art, blob: new Blob(aus, {type: m.mime})};
+}
+// Angabe lesen: TagString des SimpleTag MACHART in den Tags (vorn oder über die SeekHeads); oder null
+async function mkvLesen(datei){
+  for await (const tb of mkvTagInhalte(datei, (await mkvOeffnen(datei)).tags))
+    for (const s of kinder(tb)) if (s.id === EB.simple && istMachartTag(s.inhalt)){
+      const w = kinder(s.inhalt).find(x => x.id === EB.tagString);
+      if (w) return text(w.inhalt).trim();
+    }
+  return null;
+}
+
 // ---- Weiche ----
 // Welche Datei ist das? {art, zip, mime} oder null. Office-Verschlüsselung steckt in einer OLE-Datei, kein ZIP.
 async function erkennen(datei){
   const b = await lies(datei, 0, 4096);
   if (id3Kopf(b) || tonAb(b, 0)) return {art: 'mp3', mp3: true};
   if (istPdf(b)) return {art: 'pdf', pdf: true};
+  if (istMkv(b)) return {mkv: true};   // Art (webm, mkv) erst aus dem DocType
   if (istMp4(b)){ const [art, mime] = mp4Art(b); return {art, mime, mp4: true}; }
   if (b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0) throw fehler('OLE: verschlüsselt oder altes Office-Format', 'verschluesselt');
   if (b[0] !== 0x50 || b[1] !== 0x4b) return null;
@@ -703,13 +881,14 @@ async function erkennen(datei){
   if (haupt && zip.eintraege.some(e => e.name === '[Content_Types].xml')){ const [art, mime] = OOXML[haupt]; return {art, zip, mime}; }
   return null;
 }
-// Angabe in die Datei (Blob) schreiben: {blob, art, iptc}; Fehler mit art 'format', 'signiert', 'verschluesselt' oder 'xmpDatei'.
+// Angabe in die Datei (Blob) schreiben: {blob, art, iptc}; Fehler mit art 'format', 'signiert', 'verschluesselt', 'xmpDatei' oder 'platz'.
 // st: die Auswahl (clean), für den IPTC-Quelltyp in MP4 (Video: Bilder oder Ton zählen, M4A: nur Ton)
 async function schreiben(datei, link, st){
   const d = await erkennen(datei);
   if (!d) throw fehler('unbekanntes Format', 'format');
   if (d.mp3) return {art: 'mp3', blob: await mp3Schreiben(datei, link)};
   if (d.pdf) return {art: 'pdf', blob: await pdfNeu(datei, link)};
+  if (d.mkv) return mkvNeu(datei, link);
   if (d.mp4){
     const typ = st && MACHART_BILD.quellTyp(st, d.art === 'm4a' ? 8 : (2 | 8));
     return {art: d.art, blob: await mp4Neu(datei, link, typ, d.mime), iptc: !!typ};
@@ -726,6 +905,7 @@ async function lesen(datei){
   if (!d || d.mp3) return null;
   if (d.pdf) return pdfLesen(datei);
   if (d.mp4) return mp4Lesen(datei);
+  if (d.mkv) return mkvLesen(datei);
   return d.odf ? odfLesen(d.zip) : ooxmlLesen(d.zip);
 }
 
