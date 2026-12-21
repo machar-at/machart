@@ -180,7 +180,7 @@ Add the part for the kind of work:
 - Text (kind text): For a text: idea = topic and structure, research = facts and sources, content = the wording, polish = editing, style and translation. Put the sentence with the link at the end; on a web page also the meta tag.
 - Images (kind images): For an image: idea = motif and composition, research = references and style models, content = the image itself, polish = retouching, colour and upscaling. Generative fill, inpainting or outpainting count as content, not polish; set the detail images. If the image has a different AI share than the text around it, give it its own statement. Put the sentence into the caption or alt text, or write the statement into the image file (machar.at generator: XMP with the IPTC digital source type).
 - Code (kind code): For code: idea = what is built and its design, research = APIs, documentation and debugging, content = the code itself, polish = refactoring, comments and review. In a Git repository add the trailer Machart: <code> to each commit. If you hand out a code file on its own, put the line Machart: <link> in a comment near the top; if you change a file that has such a line, judge the whole file again and update the line, or remove it if you cannot.
-- Audio (kind audio): For audio: idea = concept, research = sources and research for the script, content = recording, voice or music, polish = editing, mixing and mastering. Put the sentence with the link into the show notes or the description.
+- Audio (kind audio): For audio: idea = concept, research = sources and research for the script, content = recording, voice or music, polish = editing, mixing and mastering. Put the sentence with the link into the show notes or the description. If the statement is spoken in the audio or shown in a video, use Machart: <sentence> without the link.
 
 **If you prefer a tool**
 
@@ -200,6 +200,7 @@ Add the part for the kind of work:
 - The image itself (photo, illustration, JPEG or PNG): the generator writes the statement into the file without uploading it (XMP: `machart:code` and `machart:link` in the namespace `https://machar.at/ns/v1#`, the image data stays as it is). If AI worked on the pixels, it also sets the IPTC digital source type (`Iptc4xmpExt:DigitalSourceType`): content 3 → trainedAlgorithmicMedia, content 2 → compositeWithTrainedAlgorithmicMedia, otherwise polish 2–3 → algorithmicallyEnhanced. Content counts for the image if the detail ‘images’ is set or no detail of content is set; polish counts unless the detail ‘translation’ is set. Without AI on the pixels an existing source type stays.
 - Image where SVG does not work (mail, newsletter, office documents, social networks): the PNG file from the generator; it carries the code in a PNG text chunk (tEXt, keyword `Machart`); many platforms strip that on upload, so add the link next to it.
 - Bio, byline, subtitle, where the sentence is too long: `<short form> <link>` (what the generator copies as "short form").
+- Podcast, video, credits: speak or show `Machart: <sentence>` without the link (nobody can read out or click a link there); the statement with the link goes into the show notes or the description.
 - Anything else: `Machart: <sentence> <link>` (what the generator copies as "sentence").
 
 ## Docs

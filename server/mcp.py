@@ -86,9 +86,10 @@ ART = {
     "audio": {
         "en": "For audio: idea = concept, research = sources and research for the script, content = recording, voice or "
               "music, polish = editing, mixing and mastering. Put the sentence with the link into the show notes or the "
-              "description.",
+              "description. If the statement is spoken in the audio or shown in a video, use Machart: <sentence> without the link.",
         "de": "Bei Ton: Idee = Konzept, Recherche = Quellen und Recherche fürs Skript, Inhalt = Aufnahme, Stimme oder Musik, "
-              "Schliff = Schnitt, Mischung und Mastering. Setze den Satz mit Link in die Shownotes oder die Beschreibung.",
+              "Schliff = Schnitt, Mischung und Mastering. Setze den Satz mit Link in die Shownotes oder die Beschreibung. Wird "
+              "die Angabe im Ton gesprochen oder im Video eingeblendet, nimm Machart: <Satz> ohne Link.",
     },
 }
 
