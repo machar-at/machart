@@ -353,8 +353,9 @@ function badge(s, code = lang, opt = {}){
     `<title>${esc(all)}</title><desc>${esc(all)}</desc>`+
     (opt.href ? `<style>.machart-plakette{overflow:visible}.machart-plakette a:hover .hit{fill-opacity:.06}.machart-plakette a:focus-visible .ring{stroke:#eeff00;stroke-width:6}.machart-plakette a:focus-visible{outline:none}</style>` : '')+
     `<rect x=".75" y=".75" width="${w-1.5}" height="${h-1.5}" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>`+
-    // Trennstrich vor „spricht für mich“, gestrichelt wie der Summenstrich auf einem Bon; Feld „KI“ schwarz hinterlegt
-    `<path d="M${x0(5)} 8V${h-8}" stroke="#000" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${pill(0, .75)}" fill="#000"/>`+cells+'</svg>';
+    // Trennstrich vor „spricht für mich“, gestrichelt wie der Summenstrich auf einem Bon; Feld „KI“ schwarz hinterlegt,
+    // 1.5 vom Rahmen abgerückt: der weiße Saum begrenzt es auch auf dunklem Grund
+    `<path d="M${x0(5)} 8V${h-8}" stroke="#000" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${pill(0, 3)}" fill="#000"/>`+cells+'</svg>';
 }
 
 // Logo: ein Etikett wie im T-Shirt (dort steht, woraus etwas gemacht ist), darauf der
