@@ -19,17 +19,20 @@
 @media(max-width:820px){.out{position:static}}
 #badge svg{width:100%;max-width:404px;height:auto;display:block}
 /* Stufen als Tabelle: Stufennamen einmal in .kopf, im Feld nur die Form (Text in .sr; kein
-   Umbruch, der beim Auswaehlen springt). Schmal: Zusatzfelder, Leiste, Kategorie (sonst klebt
-   die erste an der Kopfzeile); breit: Kategorie links.
+   Umbruch, der beim Auswaehlen springt). Schmal: Leiste, darunter Kategorie, dann die
+   Zusatzfelder (die Leiste der ersten Kategorie steht direkt an der Kopfzeile); breit: Kategorie links.
    legend float: sonst ist sie kein Flex-/Grid-Element und order wirkt nicht */
 #cats{container-type:inline-size}
-.kopf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:14px;font-weight:600;line-height:1.2;text-align:center;align-items:end;padding-bottom:6px}
-.kopf>span{padding:0 2px;overflow-wrap:anywhere;hyphens:auto}
+.kopf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px;font-weight:600;line-height:1.2;text-align:center;align-items:end;padding-bottom:6px}
+.kopf>span{padding:0 1px;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+/* lange Stufennamen („besprochen“, „collaboration“, „samodzielnie“) sollen schmal ganz in ihre Spalte passen */
+@media (max-width:380px){.kopf{font-size:12px}}
+@media (max-width:340px){.kopf{font-size:11px}}
 .kopf>span:first-child{display:none}
 .cat{display:flex;flex-direction:column;padding-bottom:18px}
 .cat>legend{float:left;order:3;padding:6px 0 0}
 .cat>.chips{order:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
-.cat>.subs{order:1;margin:0 0 8px}
+.cat>.subs{order:4;margin:8px 0 0}
 .cat>.chips label{display:flex}
 .cat>.chips label+label>span{border-left:0}
 .cat>.chips label>span{flex:1;align-items:center;padding:8px 4px;min-height:48px}

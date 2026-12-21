@@ -18,7 +18,7 @@
 .show{max-width:760px}
 .show #badge svg{width:100%;max-width:520px;height:auto;display:block;margin:18px 0 10px}
 table.angabe{border-collapse:separate;border-spacing:0 4px;font-size:15px;margin:10px 0 6px;table-layout:fixed;width:100%;max-width:640px}
-table.angabe thead td{width:24%}
+table.angabe thead td{width:24%}   /* table-layout:fixed: die Ecke bestimmt die Breite der Beschriftungsspalte; schmal (unten) breiter, damit das längste Wort jeder Sprache nicht mitten im Wort bricht */
 table.angabe th,table.angabe td{padding:8px 14px;text-align:center;vertical-align:middle}
 table.angabe thead th{font-weight:400;color:var(--mute);font-size:14px}
 table.angabe tbody th{text-align:left;font-weight:600;padding-left:10px;overflow-wrap:anywhere;hyphens:auto}
@@ -32,7 +32,8 @@ table.angabe td.on{outline:2px solid var(--ink);outline-offset:-4px;border-radiu
 tr.hl th,tr.hl td,p.hl{background:var(--hl)}
 .erkl{margin-top:4px;max-width:62ch}
 @media (min-width:601px){table.angabe tbody th small.st{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
-@media (max-width:600px){table.angabe th,table.angabe td{padding:8px 6px}table.angabe td.on{padding-inline:10px}table.angabe thead .lvt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (max-width:600px){table.angabe thead td{width:34%}table.angabe th,table.angabe td{padding:8px 6px}table.angabe td.on{padding-inline:10px}table.angabe thead .lvt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (max-width:360px){table.angabe thead td{width:36%}}
 .own{margin-top:36px}
 h1.kopf{font-size:14px;font-weight:400;line-height:inherit;letter-spacing:normal;margin:14px 0 0}
 </style>
