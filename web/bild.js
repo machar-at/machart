@@ -55,7 +55,7 @@ async function bildDaten(blob){
 // KI-Feld mit Skala, weiße Flächen), je Bereich drei Punkte in einheitlichen Flächen (gefüllt ab Stufe 1, 2, 3) und einer für meins.
 // Nicht von Hand ändern; das Werkzeug prüft alle Angaben in allen Sprachen gegen pixelLesen().
 // MESSPUNKTE-ANFANG
-// aus: {"app.js":"c1287cec1ab37415","schrift.js":"a3664e762705fa86","bild.js":"afba780e92d048c6"}
+// aus: {"app.js":"32694beb284c3655","schrift.js":"a3664e762705fa86","bild.js":"ee6e99571c4d88ac"}
 const MESSPUNKTE = {"breite":808,"hoehe":124,"kontrolle":[[8,15,0,0,0],[15,53,0,0,0],[25,19,0,0,0],[35,11,0,0,0],[45,92,0,0,0],[55,76,0,0,0],[69,20,0,0,0],[82,71,0,0,0],[93,16,0,0,0],[104,8,0,0,0],[114,108,0,0,0],[121,115,0,0,0],[46,57,255,255,255],[224,34,255,255,255],[297,23,255,255,255],[397,27,255,255,255],[502,86,255,255,255],[602,109,255,255,255],[694,86,255,255,255],[801,107,255,255,255]],"bereiche":[{"unten":[203,59],"mitte":[203,48],"oben":[198,34],"farbe":[224,0,43]},{"unten":[334,57],"mitte":[332,48],"oben":[322,35],"farbe":[242,85,0]},{"unten":[454,63],"mitte":[467,48],"oben":[454,34],"farbe":[0,135,58]},{"unten":[586,63],"mitte":[599,48],"oben":[586,33],"farbe":[20,51,255]}],"meins":{"punkt":[730,28],"meins":[0,0,0],"ungeprueft":[255,255,255]}};
 // MESSPUNKTE-ENDE
 
@@ -115,7 +115,8 @@ function xmpMitAngabe(alt, code, link, typ){
     for (const d of doc.getElementsByTagNameNS(NS.rdf, 'Description'))
       if (d.hasAttributeNS(ns, name) && passt(d.getAttributeNS(ns, name))) d.removeAttributeNS(ns, name);
   };
-  weg(NS.m, 'code'); weg(NS.m, 'link');
+  // auch im XML-Namensraum ohne #, leicht zu verwechseln: sonst bliebe die alte Angabe neben der neuen stehen
+  for (const ns of [NS.m, NS.m.slice(0, -1)]) for (const name of ['code', 'link']) weg(ns, name);
   // neuer Quelltyp ersetzt jeden alten; ohne neuen fallen nur unsere eigenen KI-Werte weg, Kamera-Werte bleiben
   weg(NS.iptc, 'DigitalSourceType', typ ? undefined : w => EIGENE_TYPEN.includes(w));
   // leer gewordene Beschreibungen aufräumen (nur rdf:about und Namensräume übrig, keine Kinder)
@@ -169,6 +170,15 @@ async function pngXmp(daten){
   if (!komprimiert) return text(inhalt);
   try { return text(await inflate(inhalt)); }
   catch { throw fehler('XMP nicht entpackbar', 'xmp'); }
+}
+const CODE_IM = /(?<![0-9a-z])v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])/i;   // wie CODE_IM_TEXT in app.js
+const codeIn = t => (CODE_IM.exec(t || '') || [''])[0].toLowerCase();
+// Angabe aus den eigenen XMP-Feldern machart:link und machart:code (als Element oder Attribut), sonst null. Meist der
+// Link; widersprechen sich beide, gilt der Code (so steht es in der Spezifikation). Ein Feld ohne lesbaren Code zählt nicht.
+function angabeAusXmp(xmp){
+  const feld = name => { const m = new RegExp(`<machart:${name}>([^<]+)<|\\smachart:${name}\\s*=\\s*(["'])(.*?)\\2`).exec(xmp), w = m && (m[1] || m[3]).trim(); return codeIn(w) && w; };
+  const code = feld('code'), link = feld('link');
+  return (link && (!code || codeIn(link) === codeIn(code)) ? link : code) || null;
 }
 // XMP einer JPEG- oder PNG-Datei als Text, oder null
 async function xmpLesen(puffer){
@@ -226,5 +236,5 @@ function dokument(){
   });
 }
 
-window.MACHART_BILD = {pngBlob, pngMitText, pngText, bildDaten, pixelLesen, MESSPUNKTE, quellTyp, xmpLesen, xmpMitAngabe, angabeInBild, crc32, fehler, dokument};
+window.MACHART_BILD = {pngBlob, pngMitText, pngText, bildDaten, pixelLesen, MESSPUNKTE, quellTyp, xmpLesen, angabeAusXmp, CODE_IM, codeIn, xmpMitAngabe, angabeInBild, crc32, fehler, dokument};
 })();

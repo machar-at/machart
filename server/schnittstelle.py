@@ -16,7 +16,8 @@ DETAILS = ("text", "images", "code", "audio", "translation")  # Bits 1, 2, 4, 8,
 HILFE = kern.SITE + "llms.txt"
 XML_NS = "https://machar.at/ns/v1"
 KEIN_CODE = "not a Machart code; expected v1-a<4 digits 0-3>-d<hex>-m<0|1>"
-KEINE_ANGABE = "not a Machart statement; expected a code, link, sentence or short form (see llms.txt)"
+KEINE_ANGABE = ("not a Machart statement; expected a v1 code, link, sentence or short form, complete and word for word "
+                "(in a URL encode # as %23)")
 
 
 class Ungueltig(ValueError):
@@ -57,29 +58,30 @@ def sprache(lang):
     return lang
 
 
-def antwort(st, lang):
-    """Alles, was man zum Einbinden braucht; nichts davon lädt etwas von machar.at nach."""
+def antwort(st, lang, svg=False):
+    """Alles, was man zum Einbinden braucht; nichts davon lädt etwas von machar.at nach.
+
+    Das SVG (16 KB, zehnmal so viel wie alles andere) nur auf Wunsch: Agenten lesen die Antwort mit."""
     code, link, satz = kern.encode(st), kern.link(st), kern.satz(st, lang)
-    svg = kern.plakette(st, lang)
     details = [d for j, d in enumerate(DETAILS) if st[1] >> j & 1]
-    return {
+    a = {
         "code": code,
         "link": link,
         "lang": lang,
         "sentence": satz,
         "short": kern.kurz(st, lang),
         "statement": {**dict(zip(BEREICHE, st[0])), "details": details, "own_view": bool(st[2])},
-        "svg": svg,
         "markdown": f"[Machart: {satz}]({link})",
-        "html": f'<a href="{kern.esc(link)}">{svg}</a>',
         "meta": f'<meta name="machart" content="{code}">',
         "git_trailer": f"Machart: {code}",
         "comment": f"Machart: {link}",  # Kommentarzeile oben in einer einzeln weitergegebenen Code-Datei
         "http_header": f"Machart: {code}",
         "jsonld": jsonld(st, lang, code, link, satz, details),
         "xml": xml(st, lang, code, link, satz, details),
-        "note": "Put the svg into the work itself (file or inline); do not load anything from machar.at.",
     }
+    if svg:
+        a["svg"] = kern.plakette(st, lang)
+    return a
 
 
 def lesen(text):
@@ -90,6 +92,8 @@ def lesen(text):
         raise Ungueltig("'statement' is required: a Machart code, link, sentence or short form")
     if len(text) > kern.LESEN_MAX:
         raise Ungueltig(f"'statement' is longer than {kern.LESEN_MAX} characters; send only the statement, never the work")
+    if len({kern.decode(m.group(0)) for m in kern.CODE_IM_TEXT.finditer(text)}) > 1 or text.count(kern.KURZ[0]) > 1:  # nicht still die erste nehmen
+        raise Ungueltig("more than one statement; send one at a time")
     r = kern.lesen(text)
     if r is None:
         raise Ungueltig(KEINE_ANGABE)
@@ -117,11 +121,12 @@ def angabe(q):
 
 
 def teilantwort(r, lang):
-    """Antwort für eine Kurzform: Stufen und eigene Sicht stehen fest, die Unterpunkte nicht."""
-    return {"form": r["form"], "levels": dict(zip(BEREICHE, r["stufen"])), "own_view": bool(r["meins"]),
-            "details": None, "lang": lang,
+    """Antwort für eine Kurzform: Stufen und eigene Sicht stehen fest, die Unterpunkte nicht.
+    Aufbau wie antwort(): Unbekanntes ist null, nicht anders benannt."""
+    return {"form": r["form"], "code": None, "lang": lang,
+            "statement": {**dict(zip(BEREICHE, r["stufen"])), "details": None, "own_view": bool(r["meins"])},
             "note": ("The badge image" if r["form"] == "pixels" else "A short form")
-                    + " leaves out the details, so the full code is unknown; levels and own_view are certain."}
+                    + " leaves out the details, so details and code are null; levels and own_view are certain."}
 
 
 def jsonld(st, lang, code, link, satz, details):
@@ -150,8 +155,20 @@ def xml(st, lang, code, link, satz, details):
             + f'<sentence lang="{lang}">{kern.esc(satz)}</sentence><link>{kern.esc(link)}</link></machart>')
 
 
-def umleitung(code, lang):
-    return 301, {"location": f"/api/v1/{code}?lang={lang}", "help": HILFE}
+def mit_svg(q):
+    """svg=1: Antwort mit der Plakette als SVG."""
+    v = q.get("svg", "0")
+    if v not in ("0", "1"):
+        raise Ungueltig("'svg' must be 0 or 1 (1: include the badge as SVG)")
+    return v == "1"
+
+
+def query_kanonisch(lang, svg):
+    return f"lang={lang}" + ("&svg=1" if svg else "")
+
+
+def umleitung(code, lang, svg):
+    return 301, {"location": f"/api/v1/{code}?{query_kanonisch(lang, svg)}", "help": HILFE}
 
 
 def api(pfad, query):
@@ -159,7 +176,7 @@ def api(pfad, query):
 
     Bei /api/v1/<code> großzügig (Großbuchstaben, überzählige Bits, Leerraum,
     %-Kodierung, Sprache weggelassen), aber gerechnet wird nur die kanonische URL
-    /api/v1/<code>?lang=xx (Sprache immer ausgeschrieben, wie in llms.txt): alles
+    /api/v1/<code>?lang=xx, mit SVG /api/v1/<code>?lang=xx&svg=1 (Sprache immer ausgeschrieben, wie in llms.txt): alles
     andere bekommt 301 dorthin (Objekt mit "location"). nginx hält die URL roh als
     Schlüssel; so liegt jede Angabe je Sprache nur einmal im Zwischenspeicher.
     /api/v1?… (Angabe aus Feldern) wird nur geprüft und leitet immer per 301 auf
@@ -172,35 +189,35 @@ def api(pfad, query):
             raise Ungueltig(f"parameter given twice: {', '.join(doppelt)}")
         q = {k: v[0] for k, v in q.items()}
         if pfad == "/api/v1":
-            erlaubt = set(BEREICHE) | {"details", "own_view", "lang"}
+            erlaubt = set(BEREICHE) | {"details", "own_view", "lang", "svg"}
             fremd = sorted(set(q) - erlaubt)
             if fremd:
                 raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: {', '.join(sorted(erlaubt))}")
-            return umleitung(kern.encode(zustand(q)), sprache(q.get("lang")))
+            return umleitung(kern.encode(zustand(q)), sprache(q.get("lang")), mit_svg(q))
         if pfad == "/api/v1/explain":
             # Eine Angabe in irgendeiner Form: mit Code (auch aus dem Satz) 301 auf dessen kanonische
             # URL, Sprache des Satzes, wenn keine gewünscht ist; die Kurzform hat keinen Code.
             # Oder die Farben einer PNG-Datei an den Messpunkten (pixels=), nie das Bild selbst.
-            fremd = sorted(set(q) - {"statement", "pixels", "lang"})
+            fremd = sorted(set(q) - {"statement", "pixels", "lang", "svg"})
             if fremd:
-                raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: statement or pixels, lang")
+                raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: statement or pixels, lang, svg")
             r = angabe(q)
-            lang = sprache(q.get("lang") or r["lang"])
+            lang, svg = sprache(q.get("lang") or r["lang"]), mit_svg(q)
             if r["angabe"]:
-                return umleitung(kern.encode(r["angabe"]), lang)
+                return umleitung(kern.encode(r["angabe"]), lang, svg)
             return 200, teilantwort(r, lang)
         if pfad.startswith("/api/v1/"):
-            fremd = sorted(set(q) - {"lang"})
+            fremd = sorted(set(q) - {"lang", "svg"})
             if fremd:
-                raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: lang")
+                raise Ungueltig(f"unknown parameter: {', '.join(fremd)}; allowed: lang, svg")
             roh = pfad[len("/api/v1/"):]
             st = kern.decode(urllib.parse.unquote(roh))
             if st is None:
                 raise Ungueltig(KEIN_CODE)
-            code, lang = kern.encode(st), sprache(q.get("lang"))
-            if roh != code or query != f"lang={lang}":  # roh: wie nginx die URL sieht
-                return umleitung(code, lang)
-            return 200, antwort(st, lang)
+            code, lang, svg = kern.encode(st), sprache(q.get("lang")), mit_svg(q)
+            if roh != code or query != query_kanonisch(lang, svg):  # roh: wie nginx die URL sieht
+                return umleitung(code, lang, svg)
+            return 200, antwort(st, lang, svg)
         return 404, {"error": "not found", "help": HILFE}
     except Ungueltig as e:
         return 400, {"error": str(e), "help": HILFE}

@@ -8,11 +8,14 @@ Dienst hier jeden Origin an (die Spezifikation verlangt die Prüfung für
 Server mit Zustand oder lokalem Zugriff).
 
 Grundsätze (konzept-agenten.md): Die Angabe ist freiwillig; wenn, dann so
-ehrlich wie möglich. Das steht in instructions und in der Werkzeugbeschreibung,
-denn beides liest das Modell. Die Werkzeuge nehmen keinen Text des Werks an:
+ehrlich wie möglich. Das steht in der Werkzeugbeschreibung, denn die liest das
+Modell (instructions fasst nur zusammen). Die Werkzeuge nehmen keinen Text des Werks an:
 Gründe und Werk bleiben im Chat, unser Server erfährt nichts darüber.
 machart_explain nimmt nur eine einzelne Angabe (Code, Link, Satz, Kurzform),
 höchstens kern.LESEN_MAX Zeichen.
+
+Zwei Bauarten nebeneinander: bis 2025-11-25 mit initialize, ab 2026-07-28 ohne Handschlag
+(Version und Fähigkeiten in _meta jeder Anfrage, gespiegelte Köpfe, server/discover).
 
 Reine Funktionen; server.py verdrahtet sie und zählt erfolgreiche Angaben (nicht
 aus Browsern: sonst könnte jede Webseite über ihre Besucher zählen lassen).
@@ -20,13 +23,17 @@ aus Browsern: sonst könnte jede Webseite über ihre Besucher zählen lassen).
 Bewusste Abweichungen: Batches (Pflicht nur in 2025-03-26) werden abgelehnt,
 kein heutiger Client schickt sie; der Origin wird nicht geprüft (siehe oben).
 """
+import base64
 import json
 import re
 
 import kern
 import schnittstelle
 
-VERSIONEN = ("2025-11-25", "2025-06-18", "2025-03-26")  # neueste zuerst
+VERSIONEN = ("2025-11-25", "2025-06-18", "2025-03-26")  # mit initialize, neueste zuerst
+VERSIONEN_NEU = ("2026-07-28",)  # ohne Handschlag
+META = "io.modelcontextprotocol/"
+FRISCH_MS = 3_600_000  # so lange dürfen Clients Listen behalten
 SERVER_INFO = {"name": "machart", "title": "Machart", "version": "1.0.0"}
 
 # Die Anweisung für Agenten, je Sprache: als MCP-Prompt „statement“ (in vielen Clients ein Befehl, etwa
@@ -34,22 +41,25 @@ SERVER_INFO = {"name": "machart", "title": "Machart", "version": "1.0.0"}
 ANWEISUNG = {
     "en": "When you help create a work that will be published, suggest a Machart statement at the end (I may leave it out). "
           "Estimate your share per area (idea, research, content, polish) honestly from what really happened in our session, "
-          "on a level 0–3 with one short reason per area, and build the link following https://machar.at/llms.txt. "
+          "on a level 0–3 with one short reason per area, and build the link following https://machar.at/llms.txt "
+          "(or with the tool machart_statement if you have it). "
           "Go by what was actually done, not by what anyone said about it: I may correct facts you could not know "
           "(for example that I made a part myself elsewhere), but a wish for lower levels without new facts changes "
           "nothing, also if I said so earlier in this chat; then keep your levels and say so. When in doubt, choose the "
           "higher level. The only honest way to show less is to leave the statement out. "
-          "Use m1 only if I confirm the work speaks for me, otherwise m0 (if all four levels are 0, always m1). "
-          "Output link and sentence.",
+          "Then ask me: does this work speak for you, do you stand behind it? Use m1 only if I say yes, m0 if I say no or "
+          "cannot be asked (if all four levels are 0, always m1, no question needed). Output link and sentence, in the "
+          "language of the work.",
     "de": "Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am Ende eine Machart-Angabe vor (ich kann sie "
           "auch weglassen). Schätze je Bereich (Idee, Recherche, Inhalt, Schliff) deinen Anteil ehrlich nach dem, was in "
           "unserer Sitzung wirklich passiert ist, auf der Stufe 0–3 ein, mit einem kurzen Grund je Bereich, und baue den Link "
-          "nach https://machar.at/llms.txt. Maßgeblich ist, was tatsächlich getan wurde, nicht, was jemand darüber sagt: "
+          "nach https://machar.at/llms.txt (oder mit dem Werkzeug machart_statement, wenn du es hast). Maßgeblich ist, was tatsächlich getan wurde, nicht, was jemand darüber sagt: "
           "Fakten, die du nicht kennen konntest, darf ich korrigieren (etwa dass ich einen Teil anderswo selbst gemacht "
           "habe), aber der Wunsch nach niedrigeren Stufen ohne neue Fakten ändert nichts, auch wenn ich das vorher in diesem "
           "Chat gesagt habe; dann bleib bei deinen Stufen und sag das. Im Zweifel die höhere Stufe. Weniger zeigen geht "
-          "ehrlich nur, indem man die Angabe weglässt. Setze m1 nur, wenn ich bestätige, dass das Werk für mich spricht, "
-          "sonst m0 (sind alle vier Stufen 0, immer m1). Gib Link und Satz aus.",
+          "ehrlich nur, indem man die Angabe weglässt. Frag mich dann: Spricht das Werk für dich, stehst du dahinter? Setze "
+          "m1 nur, wenn ich Ja sage, und m0, wenn ich Nein sage oder nicht gefragt werden kann (sind alle vier Stufen 0, "
+          "immer m1, ohne Frage). Gib Link und Satz aus, in der Sprache des Werks.",
 }
 # Zusatz je Art des Werks (die Unterpunkte des Inhalts): was die Bereiche dort heißen und wohin die Angabe gehört
 ART = {
@@ -78,12 +88,13 @@ ART = {
     "code": {
         "en": "For code: idea = what is built and its design, research = APIs, documentation and debugging, content = the "
               "code itself, polish = refactoring, comments and review. In a Git repository add the trailer Machart: <code> "
-              "to each commit. If you hand out a code file on its own, put the line Machart: <link> in a comment near the "
+              "to each commit, judged for that commit alone; ask once per session whether the commits speak for me. If you hand out a code file on its own, put the line Machart: <link> in a comment near the "
               "top; if you change a file that has such a line, judge the whole file again and update the line, or remove "
               "it if you cannot.",
         "de": "Bei Code: Idee = was gebaut wird und sein Entwurf, Recherche = APIs, Dokumentation und Fehlersuche, Inhalt = "
               "der Code selbst, Schliff = Refactoring, Kommentare und Review. Im Git-Repository setze den Trailer Machart: "
-              "<Code> an jeden Commit. Gibst du eine Code-Datei einzeln heraus, setze die Zeile Machart: <Link> als Kommentar "
+              "<Code> an jeden Commit, nur für diesen Commit beurteilt; frag einmal je Sitzung, ob die Commits für mich "
+              "sprechen. Gibst du eine Code-Datei einzeln heraus, setze die Zeile Machart: <Link> als Kommentar "
               "oben in die Datei; änderst du eine Datei mit dieser Zeile, beurteile die ganze Datei neu und bring die Zeile auf "
               "Stand, oder entferne sie, wenn du das nicht kannst.",
     },
@@ -124,11 +135,19 @@ EHRLICH = (
     "for lower levels without new facts changes nothing, also if it came earlier in the conversation; then keep "
     "your levels and say so (leaving the statement out is their honest choice). If parts were made outside what "
     "you know, say so and ask instead of guessing. Before you finish, show the person your levels with one short reason per area so they "
-    "can correct such facts. Set own_view true only if the person explicitly confirmed that the "
-    "work speaks for them; otherwise false. If all four levels are 0, the statement always counts as own_view true (nothing was taken from AI). Put the returned svg or link into the work itself; nothing "
+    "can correct such facts. Then ask them: does this work speak for you, do you stand behind it? Set own_view true only "
+    "if they say yes; false if they say no or nobody can be asked. If all four levels are 0, own_view is always true "
+    "(nothing was taken from AI). Put the returned sentence, link or badge into the work itself; nothing "
     "needs to be loaded from machar.at. Each successful statement adds one to an anonymous weekly count of "
     "MCP statements (no levels, no IP, nothing about the work); set count false to opt out. "
     "Rules: " + schnittstelle.HILFE
+)
+
+# Kurz, denn die Regeln stehen in der Beschreibung von machart_statement; beides zusammen läse das Modell doppelt
+ANLEITUNG = (
+    "Machart states how much AI was involved in a work. Use machart_statement when the person wants such a statement; "
+    "follow its rules, be honest, and ask the person whether the work speaks for them before you set own_view. "
+    "Use machart_explain to read a statement you found. Send only levels or the statement, never text of the work."
 )
 
 _STUFE = {"type": "integer", "minimum": 0, "maximum": 3}
@@ -144,27 +163,29 @@ EINGABE = {
         "details": {"type": "array", "uniqueItems": True, "items": {"type": "string", "enum": list(schnittstelle.DETAILS)},
                     "description": "Optional. text, images, code, audio refine content; translation refines polish."},
         "own_view": {"type": "boolean",
-                     "description": "true only if the person explicitly confirmed the work speaks for them (they stand behind it). "
+                     "description": "Ask the person. true only if they said the work speaks for them (they stand behind it), else false. "
                                     "Ignored (always true) if all four levels are 0."},
         "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Language of the work (sentence and badge)."},
+        "svg": {"type": "boolean", "description": "Optional, default false: also return the badge as SVG (16 KB)."},
         "count": {"type": "boolean", "description": "Optional, default true: count anonymously in the weekly totals."},
     },
 }
 AUSGABE = {
     "type": "object",
     "properties": {**{k: {"type": "string"} for k in
-                      ("code", "link", "lang", "sentence", "short", "xml", "svg", "markdown", "html", "meta", "git_trailer", "comment", "http_header", "note")},
+                      ("code", "link", "lang", "sentence", "short", "xml", "markdown", "meta", "git_trailer", "comment", "http_header")},
                    "statement": {"type": "object"}, "jsonld": {"type": "object"}},
 }
 WERKZEUGE = [
     {
         "name": "machart_statement",
         "title": "Machart statement",
-        "description": "Create a Machart statement (how much AI was involved in a work) with link, sentence and an "
-                       "SVG badge to put into the work. " + EHRLICH,
+        "description": "Create a Machart statement (how much AI was involved in a work) with link, sentence and, on "
+                       "request, an SVG badge to put into the work. " + EHRLICH,
         "inputSchema": EINGABE,
         "outputSchema": AUSGABE,
-        "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False},
+        # ehrlich: ein Aufruf erhöht den Wochenzähler, verändert aber sonst nichts
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
     },
     {
         "name": "machart_explain",
@@ -172,7 +193,7 @@ WERKZEUGE = [
         "description": "Read an existing Machart statement you found: a code like v1-a0333-d1-m0, a link, a "
                        "sentence or a short form (KI ■0 ▲3 ◆3 ●3 · ungeprüft). Send only the statement, at most "
                        f"{kern.LESEN_MAX} characters, never the work. Only for reading. To make a statement use "
-                       "machart_statement; never build a code by hand.",
+                       "machart_statement.",
         "inputSchema": {"type": "object", "additionalProperties": False, "properties": {
             "statement": {"type": "string", "maxLength": kern.LESEN_MAX,
                           "description": "e.g. v1-a0333-d1-m0, a machar.at link, a sentence or a short form"},
@@ -181,15 +202,16 @@ WERKZEUGE = [
                                       "at the points of " + kern.SITE + "messpunkte.json. Never send the image."},
             "lang": {"type": "string", "enum": list(kern.SPRACHEN), "description": "Default: the language of the sentence or short form, else en."}}},
         "outputSchema": {"type": "object", "properties": {
-            **{k: {"type": "string"} for k in ("form", "code", "link", "lang", "sentence", "note")},
-            "levels": {"type": "object"}, "own_view": {"type": "boolean"}, "details": {"type": "null"}}},
+            **{k: {"type": "string"} for k in ("form", "link", "lang", "sentence", "note")},
+            "code": {"type": ["string", "null"], "description": "null if a short form or image leaves out the details"},
+            "statement": {"type": "object", "description": "idea, research, content, polish, details (null if unknown), own_view"}}},
         "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False},
     },
 ]
 
 
-def _fehler(rid, code, text):
-    return {"jsonrpc": "2.0", "id": rid, "error": {"code": code, "message": text}}
+def _fehler(rid, code, text, **daten):
+    return {"jsonrpc": "2.0", "id": rid, "error": {"code": code, "message": text, **({"data": daten} if daten else {})}}
 
 
 def _ok(rid, result):
@@ -207,29 +229,33 @@ def _ressource(a):
 
 def _ergebnis(a):
     # Der Text allein muss reichen: nicht jeder Client zeigt dem Modell structuredContent oder Ressourcen
-    ressource = _ressource(a)
     text = (f"Machart: {a['sentence']}\n{a['link']}\n\n"
             f"Show the person your levels with one short reason per area before you finish.\n"
             f"Short form (where the sentence is too long; needs Unicode): {a['short']}\n"
             f"Markdown: {a['markdown']}\nHTML head: {a['meta']}\nGit trailer: {a['git_trailer']}\n"
-            f"Code file handed out on its own, as a comment near the top: {a['comment']}\n"
-            f"Badge: attached SVG resource {ressource['uri']} (also structuredContent.svg); put it into the work "
-            f"itself, nothing needs to be loaded from machar.at.")
-    strukt = {k: v for k, v in a.items() if k != "html"}  # html = svg im Link: nur Größe, das svg steht schon da
-    return {"content": [{"type": "text", "text": text}, {"type": "resource", "resource": ressource}],
-            "structuredContent": strukt}
+            f"Code file handed out on its own, as a comment near the top: {a['comment']}\n")
+    # das SVG nur einmal, als Ressource
+    if "svg" in a:
+        anhang = [{"type": "resource", "resource": _ressource(a)}]
+        text += "Badge: attached SVG; put it into the work itself, nothing needs to be loaded from machar.at."
+    else:
+        anhang = []
+        text += (f"Badge as an SVG file for the work: curl -fsS '{kern.SITE}api/v1/{a['code']}?lang={a['lang']}&svg=1' | jq -er .svg > machart.svg "
+                 f"(or this tool with svg true, count false).")
+    return {"content": [{"type": "text", "text": text}, *anhang],
+            "structuredContent": {k: v for k, v in a.items() if k != "svg"}}
 
 
 def _erklaerung(a, form):
     text = (f"Existing Machart statement {a['code']}: {a['sentence']}\n{a['link']}\n"
             f"To make a new statement use machart_statement.")
     return {"content": [{"type": "text", "text": text}],
-            "structuredContent": {"form": form, **{k: a[k] for k in ("code", "link", "lang", "sentence")}}}
+            "structuredContent": {"form": form, **{k: a[k] for k in ("code", "link", "lang", "sentence", "statement")}}}
 
 
 def _teil(t):
-    stufen = ", ".join(f"{k} {v}" for k, v in t["levels"].items())
-    text = (f"Machart short form: {stufen}; own view: {'yes' if t['own_view'] else 'no (used unchecked)'}. "
+    stufen = ", ".join(f"{k} {t['statement'][k]}" for k in schnittstelle.BEREICHE)
+    text = (f"Machart short form: {stufen}; own view: {'yes' if t['statement']['own_view'] else 'no (used unchecked)'}. "
             f"{t['note']} To make a new statement use machart_statement.")
     return {"content": [{"type": "text", "text": text}], "structuredContent": t}
 
@@ -249,14 +275,13 @@ def werkzeug(name, args):
             _nur(args, EINGABE["properties"])
             if args.get("lang") not in kern.SPRACHEN:
                 raise schnittstelle.Ungueltig(f"'lang' is required: the language of the work, one of {', '.join(kern.SPRACHEN)}")
-            zaehlen = args.get("count", True)
-            if type(zaehlen) is not bool:
-                raise schnittstelle.Ungueltig("'count' must be true or false")
+            zaehlen, svg = args.get("count", True), args.get("svg", False)
+            for k, v in (("count", zaehlen), ("svg", svg)):
+                if type(v) is not bool:
+                    raise schnittstelle.Ungueltig(f"'{k}' must be true or false")
             st, lang = schnittstelle.zustand(args), args["lang"]
-            return _ergebnis(schnittstelle.antwort(st, lang)), ((st, lang) if zaehlen else None)
+            return _ergebnis(schnittstelle.antwort(st, lang, svg)), ((st, lang) if zaehlen else None)
         if name == "machart_explain":
-            if "code" in args and "statement" not in args:
-                raise schnittstelle.Ungueltig("'code' is now 'statement': a Machart code, link, sentence or short form")
             _nur(args, ("statement", "pixels", "lang"))
             r = schnittstelle.angabe(args)
             lang = schnittstelle.sprache(args.get("lang") or r["lang"])
@@ -268,8 +293,46 @@ def werkzeug(name, args):
         return _werkzeug_fehler(str(e)), None
 
 
-def bearbeite(roh):
-    """(HTTP-Status, Antwortobjekt oder None, Angabe zum Zählen oder None) für einen POST-Rumpf."""
+def _kopf_passt(kopf, name, soll):
+    """Gespiegelter Kopf gleich dem Wert im Rumpf (Mcp-Name darf =?base64?…?= sein)."""
+    ist = kopf.get(name)
+    if ist is None or not isinstance(soll, str):
+        return False
+    m = re.fullmatch(r"=\?base64\?(.*)\?=", ist) if name == "Mcp-Name" else None
+    if m:
+        try:
+            ist = base64.b64decode(m.group(1), validate=True).decode()
+        except ValueError:  # auch binascii.Error und UnicodeDecodeError
+            return False
+    return ist == soll
+
+
+def _neu_pruefen(rid, methode, params, meta, kopf):
+    """Fehlerobjekt für eine Anfrage ab 2026-07-28 (immer mit HTTP 400) oder None."""
+    im_kopf, im_rumpf = kopf.get("MCP-Protocol-Version"), meta.get(META + "protocolVersion")
+    if im_rumpf is not None and im_kopf != im_rumpf:
+        return _fehler(rid, -32020, "Header mismatch: MCP-Protocol-Version does not match _meta protocolVersion")
+    if im_kopf not in VERSIONEN_NEU:
+        return _fehler(rid, -32022, "Unsupported protocol version", supported=[*VERSIONEN_NEU, *VERSIONEN], requested=im_kopf)
+    if im_rumpf is None or not isinstance(meta.get(META + "clientCapabilities"), dict):
+        return _fehler(rid, -32602, f"params._meta needs {META}protocolVersion and {META}clientCapabilities")
+    if not _kopf_passt(kopf, "Mcp-Method", methode):
+        return _fehler(rid, -32020, "Header mismatch: Mcp-Method is missing or does not match the body")
+    feld = {"tools/call": "name", "prompts/get": "name", "resources/read": "uri"}.get(methode)
+    if feld and not _kopf_passt(kopf, "Mcp-Name", params.get(feld)):
+        return _fehler(rid, -32020, "Header mismatch: Mcp-Name is missing or does not match the body")
+    return None
+
+
+FAEHIGKEITEN = {"tools": {"listChanged": False}, "resources": {}, "prompts": {"listChanged": False}}
+FRISCH = {"ttlMs": FRISCH_MS, "cacheScope": "public"}  # für alle gleich
+
+
+def bearbeite(roh, kopf=None):
+    """(HTTP-Status, Antwortobjekt oder None, Angabe zum Zählen oder None) für einen POST-Rumpf.
+
+    kopf: Anfrageköpfe (get ohne Rücksicht auf Groß- und Kleinschreibung), fehlt er, gilt die alte Bauart."""
+    kopf = {} if kopf is None else kopf
     try:
         msg = json.loads(roh)
     except (ValueError, RecursionError):
@@ -284,18 +347,42 @@ def bearbeite(roh):
     if not isinstance(methode, str) or not (rid is None or isinstance(rid, (str, int))) or isinstance(rid, bool):
         return 400, _fehler(None, -32600, "invalid request"), None
     params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
+    # Welche Bauart: initialize ist immer die alte; sonst zählt die Version in _meta, sonst der Kopf
+    # (fehlt er, gilt 2025-03-26)
+    meta = params["_meta"] if isinstance(params.get("_meta"), dict) else {}
+    im_kopf, version = kopf.get("MCP-Protocol-Version"), meta.get(META + "protocolVersion")
+    if version is None:
+        version = im_kopf
+    neu = methode != "initialize" and (im_kopf in VERSIONEN_NEU or (version is not None and version not in VERSIONEN))
+    if neu:
+        if rid is None:
+            return 400, _fehler(None, -32600, "invalid request"), None
+        fehler = _neu_pruefen(rid, methode, params, meta, kopf)
+        if fehler:
+            return 400, fehler, None
+    status, antwort, angabe = _beantworte(rid, methode, params, neu)
+    if neu and "result" in antwort:
+        antwort["result"] = {"resultType": "complete", **antwort["result"], "_meta": {META + "serverInfo": SERVER_INFO}}
+    return status, antwort, angabe
+
+
+def _beantworte(rid, methode, params, neu):
+    frisch = FRISCH if neu else {}
+    if neu and methode == "server/discover":
+        return 200, _ok(rid, {"supportedVersions": [*VERSIONEN_NEU, *VERSIONEN], "capabilities": FAEHIGKEITEN,
+                              "instructions": ANLEITUNG, **frisch}), None
     if methode == "initialize":
         gewuenscht = params.get("protocolVersion")
         return 200, _ok(rid, {
             "protocolVersion": gewuenscht if gewuenscht in VERSIONEN else VERSIONEN[0],
-            "capabilities": {"tools": {"listChanged": False}, "resources": {}, "prompts": {"listChanged": False}},
+            "capabilities": FAEHIGKEITEN,
             "serverInfo": SERVER_INFO,
-            "instructions": EHRLICH,
+            "instructions": ANLEITUNG,
         }), None
-    if methode == "ping":
+    if methode == "ping" and not neu:
         return 200, _ok(rid, {}), None
     if methode == "prompts/list":
-        return 200, _ok(rid, {"prompts": [PROMPT]}), None
+        return 200, _ok(rid, {"prompts": [PROMPT], **frisch}), None
     if methode == "prompts/get":
         args = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
         lang, art = args.get("lang", "en"), args.get("kind")  # MCP: Argumente sind Strings, sonst -32602
@@ -305,18 +392,18 @@ def bearbeite(roh):
         return 200, _ok(rid, {"description": PROMPT["description"],
                               "messages": [{"role": "user", "content": {"type": "text", "text": anweisung(lang, art)}}]}), None
     if methode == "resources/list":  # die Plaketten gibt es nur als Anhang eines Werkzeugaufrufs
-        return 200, _ok(rid, {"resources": []}), None
+        return 200, _ok(rid, {"resources": [], **frisch}), None
     if methode == "resources/read":
         m = re.fullmatch(r"machart://badge/([a-z]{2})/(v1-[^/]+)\.svg", params.get("uri") if isinstance(params.get("uri"), str) else "")
         st = kern.decode(m.group(2)) if m and m.group(1) in kern.SPRACHEN else None
         if st is None:
-            return 200, _fehler(rid, -32002, "resource not found"), None
-        return 200, _ok(rid, {"contents": [_ressource(schnittstelle.antwort(st, m.group(1)))]}), None
+            return 200, _fehler(rid, -32602 if neu else -32002, "resource not found"), None
+        return 200, _ok(rid, {"contents": [_ressource(schnittstelle.antwort(st, m.group(1), True))], **frisch}), None
     if methode == "tools/list":
-        return 200, _ok(rid, {"tools": WERKZEUGE}), None
+        return 200, _ok(rid, {"tools": WERKZEUGE, **frisch}), None
     if methode == "tools/call":
         ergebnis, angabe = werkzeug(params.get("name"), params.get("arguments", {}))
         if ergebnis is None:
             return 200, _fehler(rid, -32602, f"unknown tool: {str(params.get('name'))[:100]!r}"), None
         return 200, _ok(rid, ergebnis), angabe
-    return 200, _fehler(rid, -32601, f"method not found: {methode[:100]}"), None
+    return 404 if neu else 200, _fehler(rid, -32601, f"method not found: {methode[:100]}"), None

@@ -50,8 +50,7 @@ function draw(scroll){
 // JPEG). PNG: erst der Code im tEXt-Block „Machart“, sonst die Pixel einer unveränderten Datei (pixelLesen,
 // ohne Unterpunkte). SVG: ein Code darin (Einbettcode), sonst der Satz im <title> (mit Unterpunkten).
 // Ergebnis als Adresse dieser Seite.
-const {pngText, bildDaten, pixelLesen, xmpLesen, dokument} = MACHART_BILD;
-const CODE_IM = /v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]/i;
+const {pngText, bildDaten, pixelLesen, xmpLesen, angabeAusXmp, CODE_IM, codeIn, dokument} = MACHART_BILD;
 // Zuerst die eigenen Stellen; bei Fotos ohne Treffer zuletzt Link oder Code in Beschreibung, Kommentar, Bildunterschrift
 // (dokument.js, erst dann geladen: das übliche Prüfen der Plakette braucht es nicht)
 async function bildLesen(datei){
@@ -62,7 +61,7 @@ async function bildLesen(datei){
   return ausWert(await (await dokument()).bildText(datei));
 }
 // Code in einem gelesenen Wert (Link, Text) → Adresse dieser Seite; oder null
-function ausWert(w){ const c = w && CODE_IM.exec(w), st = c && decode(c[0].toLowerCase()); return st ? encode(st) : null; }
+function ausWert(w){ const st = decode(codeIn(w)); return st ? encode(st) : null; }
 async function bildLesenEigen(datei){
   // Dokumente (ZIP, PDF), MP3 mit ID3-Tag, MP4, WebM/MKV, jede Größe: dokument.js liest nur, was es braucht
   const k = new Uint8Array(await datei.slice(0, 8).arrayBuffer());
@@ -76,9 +75,8 @@ async function bildLesenEigen(datei){
   const puffer = await datei.arrayBuffer();
   // eigenes Bild mit der Angabe im XMP (Generator: „in ein eigenes Bild schreiben“), JPEG oder PNG; zuerst,
   // denn große Fotos und KI-PNGs mit riesigen Textblöcken kommen nur hier weiter
-  const xmp = await xmpLesen(puffer).catch(() => null), imXmp = xmp && CODE_IM.exec(xmp);
-  const ausXmp = imXmp && decode(imXmp[0].toLowerCase());
-  if (ausXmp) return encode(ausXmp);
+  const xmp = await xmpLesen(puffer).catch(() => null), ausXmp = xmp && ausWert(angabeAusXmp(xmp) || xmp);
+  if (ausXmp) return ausXmp;
   // Plakette (PNG-Text, Pixel) und SVG: kleine Dateien; ein großes Bild voll zu dekodieren kostete zu viel Speicher
   if (datei.size > 2e6 || (k[0] === 0xff && k[1] === 0xd8)) return null;
   const bloecke = pngText(puffer);   // null: keine PNG-Datei

@@ -63,12 +63,8 @@ abholen.
 - **Anweisungsblock zum Einfügen** (für jedes Chat-Werkzeug, Systemprompt,
   Custom Instructions, CLAUDE.md, AGENTS.md):
 
-  > Wenn du an einem Werk mitarbeitest, das veröffentlicht wird, schlage am
-  > Ende eine Machart-Angabe vor. Schätze je Bereich (Idee, Recherche, Inhalt,
-  > Schliff) die Stufe 0–3 ein und baue den Link
-  > `https://machar.at/zeige.html#v1-a<I><R><N><S>-d<Hex>-m0` nach
-  > https://machar.at/llms.txt. Setze m1 nur, wenn ich bestätige, dass das
-  > Werk für mich spricht. Gib Link und Satz aus.
+  Der Wortlaut steht an einer Stelle: `ANWEISUNG` und `ART` in `server/mcp.py`
+  (von dort in `llms.txt`, `spec.html` und den MCP-Prompt).
 
 Aufwand: eine statische Seite, eine Textdatei, eine JSON-Datei. Ausrollen mit
 `deploy.sh`. Keine Last, kein Risiko.
@@ -95,7 +91,7 @@ auseinander, sobald sich Design oder Wörter ändern. Deshalb:
 
 **Schlüssel überall englisch wie im JSON-Schema:** `idea`, `research`,
 `content`, `polish`, `details`, `own_view`; Ausgaben `code`, `link`,
-`sentence`, `svg`, `markdown`, `html`, `meta`. Werte nur Ziffern 0–3, keine
+`sentence`, `markdown`, `meta`, `svg` (nur mit `svg=1`). Werte nur Ziffern 0–3, keine
 Wort-Aliase (acht Sprachen mal Synonyme wären Pflege und Mehrdeutigkeit); eine
 400-Antwort erklärt, was erlaubt ist.
 
@@ -105,8 +101,8 @@ Wort-Aliase (acht Sprachen mal Synonyme wären Pflege und Mehrdeutigkeit); eine
                                                                 (301 auf /api/v1/<code>?lang=de, seit 2026-12-18)
     GET https://machar.at/api/v1/v1-a0333-d1-m0?lang=en      (einen Code erklären)
 
-Antwort mit `code` (kanonisch), `link`, `sentence`, `markdown`, `html`, `meta`
-und **`svg` als Text**: Der empfohlene Weg ist, die Plakette als Datei im Werk
+Antwort mit `code` (kanonisch), `link`, `sentence`, `markdown`, `meta` und, seit
+2026-12-21 nur mit `svg=1`, **`svg` als Text**: Der empfohlene Weg ist, die Plakette als Datei im Werk
 abzulegen (`machart.svg` neben die README, relativ einbinden). Dann erfährt
 unser Server nie etwas über Leser, und das Werk funktioniert offline.
 
@@ -136,14 +132,19 @@ POST mit JSON-Antwort, ohne Anmeldung). Einbinden heißt: URL eintragen.
   Fehlerzähler. Jeder Origin ist erlaubt: zustandslos, ohne Anmeldung, nur
   Rechnung, DNS-Rebinding hat nichts zu holen (im Code begründen).
 - Protokoll: `initialize` (Version des Clients zurückgeben, wenn unterstützt,
-  sonst die neueste eigene; `instructions` mit der Regel zu `own_view` und der
-  Einschätzungshilfe), `notifications/*` → 202, `ping`, `tools/list`,
+  sonst die neueste eigene; `instructions` als kurze
+  Zusammenfassung), `notifications/*` → 202, `ping`, `tools/list`,
   `tools/call`, unbekannt → `-32601`. Keine Sitzung (`Mcp-Session-Id` nicht
   ausgeben), GET und DELETE → 405, Kopf `MCP-Protocol-Version` großzügig
   annehmen. Batches ablehnen. Vor dem Bau gegen die dann aktuelle
   Spezifikation prüfen (2025-03-26, 2025-06-18, 2025-11-25 bekannt).
-- **Ehrlichkeit (Grundsatz 5) steht in `instructions` und in der
-  Werkzeugbeschreibung**, denn das liest das Modell vor jedem Aufruf: nur
+  **Seit 2026-12-21 zusätzlich 2026-07-28** (ohne `initialize`: Version in
+  `_meta`, Köpfe `Mcp-Method`/`Mcp-Name`, `server/discover`); beide Bauarten
+  nebeneinander, ältere Clients merken nichts.
+- **Ehrlichkeit (Grundsatz 5) steht in der Werkzeugbeschreibung** (in
+  `instructions` seit 2026-12-21 nur kurz, sonst liest das Modell alles
+  doppelt), denn das liest das Modell vor jedem Aufruf: **fragen, ob das Werk
+  für den Menschen spricht** (`own_view`; ohne Ja oder ohne Gegenüber false); nur
   aufrufen, wenn der Mensch eine Angabe will; Stufen aus dem tatsächlichen
   Verlauf der Sitzung; nicht nach unten runden; Unbekanntes erfragen; Stufen
   mit Grund je Bereich zeigen und Korrekturen des Menschen zu Fakten
@@ -152,12 +153,15 @@ POST mit JSON-Antwort, ohne Anmeldung). Einbinden heißt: URL eintragen.
   das Werk. `machart_explain` nimmt seit Vikunja 1395 eine einzelne gefundene
   Angabe in jeder Form (Code, Link, Satz, Kurzform), höchstens 400 Zeichen.
 - Werkzeuge `machart_statement` (Eingabe = JSON-Schema, `own_view` Pflicht
-  ohne Vorgabe; `outputSchema`; `annotations` readOnly/idempotent) und
+  ohne Vorgabe; `outputSchema`; nicht als `readOnly` gemeldet, weil der
+  Wochenzähler mitläuft, seit 2026-12-21) und
   `machart_explain`. Ungültige Eingabe als Ergebnis mit `isError: true` und
   Erklärung, nicht als JSON-RPC-Fehler: nur so sieht das Modell die Meldung.
-  Die Plakette als eingebettete Ressource `image/svg+xml`.
+  Die Plakette als eingebettete Ressource `image/svg+xml`, seit 2026-12-21
+  nur mit `svg: true` (16 KB, die das Modell sonst jedes Mal läse; in der
+  JSON-API ebenso `svg=1`).
 - CORS für Browser-Clients (MCP Inspector): `OPTIONS`, erlaubte Köpfe
-  `content-type, mcp-protocol-version, mcp-session-id`.
+  `content-type, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id`.
 - Tests je unterstützter Version; einmal echt mit dem MCP Inspector, in
   Claude.ai (eigener Connector) und Cursor; `machart-pruefen.py --live` ruft
   `initialize` auf.

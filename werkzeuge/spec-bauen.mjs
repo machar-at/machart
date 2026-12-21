@@ -69,7 +69,7 @@ const vokabeln = LANGS.map(k => {
 const beispiele = BEISPIELE.map(([s, was]) => `- ${was}: \`${code(s)}\`\n  ${SITE}zeige.html#${code(s)}\n  de: ${satzVonSeite(s, 'de')}\n  en: ${satzVonSeite(s, 'en')}`).join('\n');
 const llms = `# Machart
 
-> Machart (${SITE}) is a small, open badge that states how much AI was involved in a work: four areas (idea, research, content, polish), each on a level from 0 (myself) to 3 (by AI), plus whether the content speaks for the author (they stand behind it). No account, no key, no server call needed: the whole statement lives in a short code inside the link.
+> Machart (${SITE}) is a small, open badge that states how much AI was involved in a work: four areas (idea, research, content, polish), each on a level from 0 (myself) to 3 (by AI), plus whether the work speaks for the person who publishes it (they stand behind it). No account, no key, no server call needed: the whole statement lives in a short code inside the link.
 
 AI agents and automated tools may attach a Machart statement to anything they help create. It is optional: the person decides whether to add one. If they want one, make it as honest as you can. Build the link yourself from the rules below.
 
@@ -82,14 +82,16 @@ AI agents and automated tools may attach a Machart statement to anything they he
   Example: idea 2, research 0, content 0, polish 3 gives \`a2003\`.
   Check before you answer: read the four digits back one by one and make sure the sentence says the same.
 - \`d\` + the sum of the detail bits in lowercase hex, \`d0\` to \`d1f\`: 1 text, 2 images, 4 code, 8 audio refine content; 16 translation refines polish. Leave out details of an area at level 0. Use \`d0\` if none. Example: text + translation = 1 + 16 = 17 = \`d11\`.
-- \`m1\` = "speaks for me" (mine: the person behind the work has made it their own and stands behind it), \`m0\` = "used unchecked".
-- **Rule for agents: use m1 only if a human has explicitly confirmed it. Otherwise always m0.** An agent must not speak for a person. If all four areas are 0, m is always 1 (nothing was taken from AI).
+- \`m1\` = "speaks for me" (mine: the person behind the work has made it their own and stands behind it), \`m0\` = "used unchecked" (nobody has confirmed that).
+- **Rule for agents: ask the person "Does this work speak for you, do you stand behind it?" Use m1 only if they say yes, m0 if they say no or nobody can be asked (automated runs).** An agent must not answer for a person. The only exception: if all four areas are 0, m is always 1, without asking (nothing was taken from AI).
 
 Link: \`${SITE}zeige.html#<code>\` (the part after # is never sent to the server; the page shows the badge, a table and an explanation in the reader's language).
 
 **Stability**
 
-- A v1 code means the same forever. Words and translations may get better; what the digits, bits and m stand for never changes.
+- A v1 code means the same forever. Words and translations may get better; what the digits, bits and m stand for never changes. v1 has exactly these four areas and five details; nothing will be added.
+- If a wording changes, sentences and short forms with the old one stay readable, and the old wording is listed here.
+- API and MCP answers may get new fields: ignore fields you do not know. Existing fields keep their name and type. Error texts may change; rely on the status code. The JSON and XML schemas of v1 are final.
 - The whole statement lives in the code. Anyone can read it with this specification alone, without machar.at; what the code means is under CC BY 4.0.
 - If the meaning ever has to change, there will be a new prefix (v2-…). A v1 code is never reinterpreted, and machar.at keeps showing and explaining v1 codes (zeige.html, api/v1, schema/v1.json) for as long as it runs.
 - A code with an unknown prefix: do not guess what it means; show the code or link as it is.
@@ -104,9 +106,15 @@ Base it on what actually happened: go through the session (and anything else you
 
 Judge each area on its own: working closely on the content does not make the idea shared. If you (the AI) produced most of that area, it is 3. If a person and you shaped that area together, 2. If the person only talked it through with you, 1. If it came from the person and you did not change it, 0 (an idea or outline the person gave you stays 0, even if you then built everything from it). When in doubt about a level, choose the higher one.
 
+- You wrote nearly all of it and the person steered with prompts and feedback: 3, not 2.
+- The person gave only the topic and you made concept and structure: idea 2.
+- Facts you took from your own memory count as research by you, also without a search.
+- A text you wrote in one go includes its polish: 3. An area that does not occur in the work at all (say, no facts to research) is 0.
+- Nobody to ask (automated run): make the statement from what you know, with m0; choose the higher level for what you do not know.
+
 **The sentence**
 
-Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: group the areas by level, highest level first (3, 2, 1, then 0), each group as the areas joined by ", " (each area followed by " (<details>)" if it has any, several details joined by ", " in the order listed above) plus "<separator><level>"; join the groups with "; "; end with "." and a space and the m sentence. If all four areas have the same level: "<all> <level>" plus " (<all details>)" if any, then "." and the m sentence; if that level is 0, use the "all zero" sentence instead.
+Plain-text form, e.g. for footers, commit messages or alt text. Build it like this: group the areas by level, highest level first (3, 2, 1, then 0), each group as the areas in their usual order joined by ", " (each area followed by " (<details>)" if it has any, several details joined by ", " in the order listed above) plus "<separator><level>"; join the groups with "; "; end with "." and a space and the m sentence. If all four areas have the same level: "<all> <level>" plus " (<all details>)" if any, then "." and a space and the m sentence. If that level is 0: the "all zero" sentence, a space and the m1 sentence, e.g. "${T.en.none} ${T.en.ok}" In French the separator starts with a no-break space (U+00A0).
 
 ${vokabeln}
 
@@ -127,16 +135,18 @@ ${beispiele}
 - MP3 with the ID3v2 frame \`TXXX\` \`Machart\`: its value is the link; the code is in it.
 - MP4, MOV, M4A: \`machart:code\` in the XMP block (\`uuid\` box BE7ACFCB-…).
 - WebM, MKV: the TagString of the SimpleTag \`MACHART\`.
-- JSON-LD and XML carry the code itself: JSON-LD in \`identifier.value\`, XML in the attribute \`code\`.
-- Code: in a link, meta tag, trailer or header it matches \`v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]\` (case-insensitive); a \`?f=…\` before the # in a link is not part of it.
+- JSON-LD: \`value\` of the \`identifier\` whose \`propertyID\` is \`https://machar.at/ns/v1#statement\` (\`identifier\` may be a list with a DOI or ISBN in it). XML: the attribute \`code\`.
+- Compare the names of these fields without regard to case: ffmpeg writes \`MACHART\`, also in MP3 and, with \`use_metadata_tags\`, as a QuickTime key in MP4, MOV and M4A.
+- If code, link and single fields contradict each other, the code wins. Several statements in one place are separate ones: each belongs to the element it is attached to, the meta tag to the whole page.
+- Code: in a link, meta tag, trailer or header it matches \`(?<![0-9a-z])v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])\` (case-insensitive). Read it generously: ignore a leading zero in d and any bits beyond the five listed (keep only d modulo 32), drop details of an area at level 0, and read a0000 always as m1 (\`V1-A0333-D31-M0\` is \`v1-a0333-d11-m0\`). Write only the clean form. A \`?f=…\` before the # in a link (which part of the badge was clicked) is not part of it.
 - Sentence: every statement has exactly one sentence per language (rule above), so the sentence gives back the full code. Compare it with the sentences of all statements, or ask \`api/v1/explain\`. Treat runs of spaces (also no-break spaces) as one space.
-- Short form: the four shapes give the levels, the last word gives m; the details are unknown.
-- PNG file from the generator: the code is in the text chunk (tEXt) with keyword \`Machart\`. Without it, an unchanged PNG file (808 × 124) still gives the levels and own view from its pixels; the explanation page reads PNG and SVG files in the browser, nothing is uploaded. Without a browser, read the colours of such a PNG at the points of \`${SITE}messpunkte.json\` and send only them: \`GET ${SITE}api/v1/explain?pixels=RRGGBB,RRGGBB,…\` (never the image).
+- Short form: the four shapes give the levels, the last word gives m; the details are unknown (if content and polish are 0 there are none, so the code is certain).
+- PNG file from the generator: the code is in the text chunk (tEXt) with keyword \`Machart\`. Without it, an unchanged PNG file (808 × 124) still gives the levels and own view from its pixels; the explanation page reads PNG and SVG files in the browser, nothing is uploaded. Without a browser, read the colours of such a PNG at the points of \`${SITE}messpunkte.json\` and send only them: \`GET ${SITE}api/v1/explain?pixels=RRGGBB,RRGGBB,…\` (never the image). Reading pixels is a help for the current design of the badge, not a promise; text chunk, link and code are.
 - In a browser: \`${SITE}zeige.html#lesen=<statement, URL-encoded>\` reads a sentence or short form right there (nothing goes to a server) and shows it. For people there is the bookmark “Find Machart” on that page; it finds statements on any web page.
 
 **Structured data**
 
-JSON-LD (schema.org, in \`<script type="application/ld+json">\`): the code with link and sentence as \`identifier\`, then in \`additionalProperty\` one PropertyValue per area (level 0–3), the details and own_view; propertyID \`https://machar.at/ns/v1#<field>\`. Replace \`@type\` with the type of your work (Article, BlogPosting, …) or merge both fields into the work's existing JSON-LD. schema.org defines additionalProperty only for products, places and a few more: validator.schema.org warns about it, search engines skip it; the identifier is valid everywhere. Example for v1-a0333-d1-m0 in English, exactly as api/v1 returns it:
+JSON-LD (schema.org, in \`<script type="application/ld+json">\`): the code with link and sentence as \`identifier\`, then in \`additionalProperty\` one PropertyValue per area (level 0–3), the details and own_view; propertyID \`https://machar.at/ns/v1#<field>\`. Replace \`@type\` with the type of your work (Article, BlogPosting, …) or merge both fields into the work's existing JSON-LD (add to an existing \`identifier\` as a list, never replace a DOI or ISBN). \`name\` and the values of the details stay English, the descriptions are in the language of the statement; without details that entry stays, its value is an empty list. schema.org defines additionalProperty only for products, places and a few more: validator.schema.org warns about it, search engines skip it; the identifier is valid everywhere. Example for v1-a0333-d1-m0 in English, exactly as api/v1 returns it:
 
 \`\`\`json
 {
@@ -206,7 +216,7 @@ JSON-LD (schema.org, in \`<script type="application/ld+json">\`): the code with 
 }
 \`\`\`
 
-XML in the namespace \`https://machar.at/ns/v1\`, valid against \`${SITE}schema/v1.xsd\` (XSD 1.0; the two rules across fields, details only for areas above 0 and all zero means own_view true, are left to code). Details are empty elements in this order. Example, exactly as api/v1 returns it:
+XML in the namespace \`https://machar.at/ns/v1\`, valid against \`${SITE}schema/v1.xsd\` (XSD 1.0; the two rules across fields, details only for areas above 0 and all zero means own_view true, are left to code). Details are empty elements in the order of their bits; without details the element \`details\` stays, empty. Example, exactly as api/v1 returns it:
 
 \`\`\`xml
 <machart xmlns="https://machar.at/ns/v1" code="v1-a0333-d1-m0"><idea>0</idea><research>3</research><content>3</content><polish>3</polish><details><text/></details><own_view>false</own_view><sentence lang="en">Research, Content (text), Polish: by AI; Idea: myself. Used unchecked.</sentence><link>https://machar.at/zeige.html#v1-a0333-d1-m0</link></machart>
@@ -230,10 +240,10 @@ ${ARTEN.map(a => `- ${artName.en[a]} (kind ${a}): ${AN.art[a].en}`).join('\n')}
 
 **If you prefer a tool**
 
-- MCP server: \`${SITE}mcp\` (Streamable HTTP, no sign-in). Tools \`machart_statement\` (create, same fields as the JSON schema) and \`machart_explain\` (explain a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.
-- JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns code, link, sentence, short form, JSON-LD, XML, svg, markdown, html, meta tag, git trailer, HTTP header and the comment line for code files.
-- Explain a statement you found: \`GET ${SITE}api/v1/explain?statement=<code, link, sentence or short form, URL-encoded>\`. A code or sentence answers with a redirect (301) to its code (in the language of the sentence); a short form answers with its levels and own view, without details, because the short form leaves them out.
-- Both only compute. They never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work; the same honesty rules apply.
+- MCP server: \`${SITE}mcp\` (Streamable HTTP, no sign-in). Speaks MCP 2026-07-28 and the versions with \`initialize\` back to 2025-03-26. Tools \`machart_statement\` (create: the fields of the JSON schema, plus \`lang\` (required), \`svg\` and \`count\`) and \`machart_explain\` (explain a statement you found: code, link, sentence or short form). Add it in your agent's MCP settings.
+- JSON: \`GET ${SITE}api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=en\` or \`GET ${SITE}api/v1/<code>?lang=en\`. The first form answers with a redirect (301) to the second; follow it. Returns \`code\`, \`link\`, \`lang\`, \`sentence\`, \`short\`, \`statement\` (the fields of the JSON schema), \`markdown\`, \`meta\`, \`git_trailer\`, \`comment\` (line for code files), \`http_header\`, \`jsonld\` and \`xml\`; with \`&svg=1\` also the badge as \`svg\` (16 KB). Badge file for the work: \`curl -fsS '${SITE}api/v1/<code>?lang=en&svg=1' | jq -er .svg > machart.svg\`. Wrong input answers with status 400 and \`error\`.
+- Explain a statement you found: \`GET ${SITE}api/v1/explain?statement=<code, link, sentence or short form, URL-encoded>\`. A code or sentence answers with a redirect (301) to its code (in the language of the sentence); a short form answers with status 200, \`code\` null and \`statement\` with \`details\` null, because it leaves the details out (if content and polish are 0, the code is certain and you get the redirect).
+- Both never take text of the work: to explain, send only the one statement (at most 400 characters). They store nothing about the work or about you. The MCP tool \`machart_statement\` adds one to an anonymous weekly count, without levels or IP address; \`count: false\` turns that off. The JSON API counts nothing. The same honesty rules apply.
 
 **Where to put it**
 
@@ -268,7 +278,7 @@ ${ARTEN.map(a => `- ${artName.en[a]} (kind ${a}): ${AN.art[a].en}`).join('\n')}
 ## Optional
 
 - [Generator](${SITE}): for people; pick the levels, copy badge, sentence, short form, link, embed code, QR code, SVG file or PNG file
-- [License](${SITE}rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; code GNU AGPL-3.0
+- [License](${SITE}rechtliches.html): badge and vocabulary CC BY 4.0, credit "Machart (machar.at)"; software GNU AGPL-3.0
 `;
 fs.writeFileSync(path.join(WEB, 'llms.txt'), llms);
 
@@ -286,7 +296,7 @@ const schema = {
     ...Object.fromEntries(CAT_KEYS.map((k, i) => [k, {...stufe, description: `${T.en.cats[i]} (${T.en.hints[i]}): ${stufe.description}`}])),
     details: {type: 'array', uniqueItems: true, items: {enum: SUB_KEYS},
       description: 'Optional. text, images, code, audio refine content (bits 1, 2, 4, 8); translation refines polish (bit 16). Ignored if that area is 0.'},
-    own_view: {type: 'boolean', description: 'true = speaks for the author, they stand behind it (m1). Always true if all four levels are 0. Agents: true only after a human confirmed it; otherwise false (m0).'},
+    own_view: {type: 'boolean', description: 'true = speaks for the author, they stand behind it (m1). Always true if all four levels are 0. Agents: ask the person; true only if they say yes, otherwise false (m0, used unchecked).'},
   },
   examples: BEISPIELE.map(([s]) => ({
     ...Object.fromEntries(CAT_KEYS.map((k, i) => [k, s.c[i]])),

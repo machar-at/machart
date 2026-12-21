@@ -73,7 +73,7 @@ export function erklaerseite({K, anweisung, woerter}) {
   const h3 = (de, en) => fassungen('h3', {de, en});
 
   const DETAILS = ['text', 'images', 'code', 'audio', 'translation'].map(c).join(', ');
-  const FELDER = ['code', 'link', 'sentence', 'short', 'statement', 'svg', 'html', 'markdown', 'meta', 'git_trailer', 'http_header', 'comment', 'jsonld', 'xml'].map(c).join(', ');
+  const FELDER = ['code', 'link', 'lang', 'sentence', 'short', 'statement', 'markdown', 'meta', 'git_trailer', 'http_header', 'comment', 'jsonld', 'xml'].map(c).join(', ');
 
   // [Kennung, Eintrag in der Navigation, Überschrift, Teile]
   const ABSCHNITTE = [
@@ -155,20 +155,20 @@ export function erklaerseite({K, anweisung, woerter}) {
       ]) + `<p>Details say more precisely what is meant: for content 1 text, 2 images, 4 code, 8 audio; for polish 16 translation. Text and translation add up to 1 + 16 = 17, which is <code>d11</code>.</p>
       <p>Two rules: details of an area at level 0 are dropped, and if all four areas are 0, it is always <code>m1</code>. The code is always written in lower case and without a leading zero:</p>`},
       pre('v1-a[0-3]{4}-d1?[0-9a-f]-m[01]'),
-      {de: `<p>Beim Suchen sei großzügig und ignoriere Groß- und Kleinschreibung. Unterpunkte, die nicht zu den Stufen passen, lass weg:</p>`,
-       en: `<p>When searching, be generous and ignore case. Drop details that do not fit the levels:</p>`},
-      pre('v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01]'),
+      {de: `<p>Beim Suchen sei großzügig und ignoriere Groß- und Kleinschreibung. Lies nur, was die Stufen erlauben: Unterpunkte zu Stufe 0 fallen weg, von <code>d</code> zählen nur die fünf Werte oben (<code>d</code> modulo 32), <code>a0000</code> ist immer <code>m1</code>.</p>`,
+       en: `<p>When searching, be generous and ignore case. Read only what the levels allow: details of level 0 are dropped, of <code>d</code> only the five values above count (<code>d</code> modulo 32), <code>a0000</code> is always <code>m1</code>.</p>`},
+      pre('(?<![0-9a-z])v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])'),
     ]],
 
     ['sentence', {de: 'Satz und Kurzform', en: 'Sentence and short form'}, {de: 'Satz und Kurzform', en: 'Sentence and short form'}, [
       {de: `<p>Der Satz steht für die Plakette, wo kein Bild hinpasst, etwa im Alternativtext.${rand('de', 'Jede Angabe hat je Sprache genau einen Satz, und jeder Satz gehört zu genau einer Angabe. So führt er auch zurück zum Code.')}</p>
       ${pre(satz('de'))}
-      <p>Die höchste Stufe kommt zuerst. Bereiche derselben Stufe verbindet ein Komma, dann folgen Trenner und Stufe; zwischen den Gruppen steht ein Semikolon, am Ende der Schlusssatz zu <code>m</code>. Unterpunkte stehen in Klammern hinter ihrem Bereich. Sind alle vier Stufen gleich, heißt es „${esc(T.de.all)} ${esc(T.de.lv[3])} (${esc(T.de.subs[0])}, ${esc(T.de.subs[4])}).“, ganz ohne KI „${esc(T.de.none)}“ Alle Bausteine: <a href="#words">Wörter</a>.</p>
+      <p>Die höchste Stufe kommt zuerst. Bereiche derselben Stufe verbindet ein Komma, dann folgen Trenner und Stufe; zwischen den Gruppen steht ein Semikolon, am Ende der Schlusssatz zu <code>m</code>. Unterpunkte stehen in Klammern hinter ihrem Bereich. Sind alle vier Stufen gleich, heißt es „${esc(T.de.all)} ${esc(T.de.lv[3])} (${esc(T.de.subs[0])}, ${esc(T.de.subs[4])}).“, ganz ohne KI „${esc(T.de.none)} ${esc(T.de.ok)}“ Alle Bausteine: <a href="#words">Wörter</a>.</p>
       <p>Noch kürzer, ohne Unterpunkte, etwa für eine Bio:${rand('de', 'Vorleseprogramme lesen die Zeichen wörtlich vor („schwarzes Quadrat“). Wo das zählt, nimm den Satz.')}</p>
       ${pre(K.short(B, 'de'))}`,
        en: `<p>The sentence stands in for the badge where no image fits, for example in alt text.${rand('en', 'Every statement has exactly one sentence per language, and every sentence belongs to exactly one statement. So it also leads back to the code.')}</p>
       ${pre(satz('en'))}
-      <p>The highest level comes first. Areas at the same level are joined by commas, followed by separator and level; semicolons go between the groups, the closing sentence for <code>m</code> at the end. Details follow their area in brackets. If all four levels are equal, it is “${esc(T.en.all)} ${esc(T.en.lv[3])} (${esc(T.en.subs[0])}, ${esc(T.en.subs[4])}).”, entirely without AI “${esc(T.en.none)}” All parts: <a href="#words">words</a>.</p>
+      <p>The highest level comes first. Areas at the same level are joined by commas, followed by separator and level; semicolons go between the groups, the closing sentence for <code>m</code> at the end. Details follow their area in brackets. If all four levels are equal, it is “${esc(T.en.all)} ${esc(T.en.lv[3])} (${esc(T.en.subs[0])}, ${esc(T.en.subs[4])}).”, entirely without AI “${esc(T.en.none)} ${esc(T.en.ok)}” All parts: <a href="#words">words</a>.</p>
       <p>Even shorter, without details, for example for a bio:${rand('en', 'Screen readers read the characters aloud (“black square”). Where that matters, use the sentence.')}</p>
       ${pre(K.short(B, 'en'))}`},
     ]],
@@ -264,21 +264,23 @@ unzip -p document.odt meta.xml`),
     ]],
 
     ['read', {de: 'Angaben finden', en: 'Finding statements'}, {de: 'Eine gefundene Angabe verstehen', en: 'Understanding a statement you found'}, [
-      {de: `<p>Das eigene Feld hat Vorrang. Fehlt es, zählt ein Machart-Link oder Code in Beschreibung, Kommentar, Stichwörtern oder Titel.${rand('de', 'Auf Webseiten findet das Lesezeichen „Machart finden“ von der Seite <a href="zeige.html">Angabe</a> alle Angaben.')}</p>
+      {de: `<p>Das eigene Feld hat Vorrang. Fehlt es, zählt ein Machart-Link oder Code in Beschreibung, Kommentar, Stichwörtern oder Titel. Groß- und Kleinschreibung der Feldnamen ist egal. Widersprechen sich Code, Link und einzelne Felder, gilt der Code.${rand('de', 'Auf Webseiten findet das Lesezeichen „Machart finden“ von der Seite <a href="zeige.html">Angabe</a> alle Angaben.')}</p>
       ${tab(['Gefunden', 'So kommst du zur Angabe'], [
         ['Code oder Link', 'mit dem <a href="#code">Suchausdruck</a>; ein <code>?f=…</code> vor dem # gehört nicht dazu'],
         ['Satz', 'mit allen möglichen Sätzen vergleichen oder die <a href="#api">API</a> fragen'],
         ['Kurzform', 'Formen und letztes Wort lesen; die Unterpunkte bleiben unbekannt'],
         ['PNG-Plakette', `Textblock ${c('tEXt')} mit dem Schlüssel ${c('Machart')}; fehlt er, die Farben an den Punkten aus <a href="messpunkte.json">messpunkte.json</a> an die <a href="#api">API</a> schicken`],
-        ['JSON-LD, XML', `${c('identifier.value')} bzw. das Attribut ${c('code')}`],
+        ['JSON-LD', `${c('value')} im ${c('identifier')} mit der ${c('propertyID')} ${c('https://machar.at/ns/v1#statement')}`],
+        ['XML', `Attribut ${c('code')}`],
       ])}`,
-       en: `<p>The dedicated field wins. If there is none, a Machart link or code in description, comment, keywords or title counts.${rand('en', 'On web pages, the bookmark “Find Machart” from the <a href="zeige.html">Statement</a> page finds all statements.')}</p>
+       en: `<p>The dedicated field wins. If there is none, a Machart link or code in description, comment, keywords or title counts. Field names may be in upper or lower case. If code, link and single fields contradict each other, the code wins.${rand('en', 'On web pages, the bookmark “Find Machart” from the <a href="zeige.html">Statement</a> page finds all statements.')}</p>
       ${tab(['Found', 'How to get to the statement'], [
         ['Code or link', 'with the <a href="#code">search expression</a>; a <code>?f=…</code> before the # is not part of it'],
         ['Sentence', 'compare it with all possible sentences or ask the <a href="#api">API</a>'],
         ['Short form', 'read the shapes and the last word; the details remain unknown'],
         ['PNG badge', `text chunk ${c('tEXt')} with the keyword ${c('Machart')}; if it is missing, send the colours at the points in <a href="messpunkte.json">messpunkte.json</a> to the <a href="#api">API</a>`],
-        ['JSON-LD, XML', `${c('identifier.value')} or the attribute ${c('code')}`],
+        ['JSON-LD', `${c('value')} in the ${c('identifier')} with the ${c('propertyID')} ${c('https://machar.at/ns/v1#statement')}`],
+        ['XML', `attribute ${c('code')}`],
       ])}`},
     ]],
 
@@ -289,8 +291,8 @@ unzip -p document.odt meta.xml`),
        en: `<p><code>own_view</code> corresponds to <code>m</code>. <code>details</code> may contain ${DETAILS}.</p>`},
       datei('v1.json', {de: 'JSON-Schema ansehen', en: 'Show the JSON schema'}),
       h3('JSON-LD für Webseiten', 'JSON-LD for web pages'),
-      {de: `<p>Bei <code>@type</code> steht die Art deines Werks.${rand('de', 'Die API liefert unter <code>additionalProperty</code> auch jede Stufe einzeln. Der Validator von schema.org warnt dabei, Suchmaschinen übergehen das Feld.')}</p>`,
-       en: `<p>Set <code>@type</code> to the kind of your work.${rand('en', 'The API also returns every level separately under <code>additionalProperty</code>. The schema.org validator warns about it, search engines skip the field.')}</p>`},
+      {de: `<p>Bei <code>@type</code> steht die Art deines Werks. Hat es schon einen <code>identifier</code>, etwa eine DOI, mach daraus eine Liste.${rand('de', 'Die API liefert unter <code>additionalProperty</code> auch jede Stufe einzeln. Der Validator von schema.org warnt dabei, Suchmaschinen übergehen das Feld.')}</p>`,
+       en: `<p>Set <code>@type</code> to the kind of your work. If it already has an <code>identifier</code>, such as a DOI, make it a list.${rand('en', 'The API also returns every level separately under <code>additionalProperty</code>. The schema.org validator warns about it, search engines skip the field.')}</p>`},
       pre(jsonld),
       h3('XML', 'XML'),
       pre(xml),
@@ -319,29 +321,32 @@ curl -L -G ${SITE}api/v1 \\
 # explain a code
 curl "${SITE}api/v1/${code}?lang=en"
 
+# save the badge as an SVG file
+curl -fsS "${SITE}api/v1/${code}?lang=en&svg=1" | jq -er .svg > machart.svg
+
 # explain a sentence, short form or link you found
 curl -L -G ${SITE}api/v1/explain \\
   --data-urlencode "statement=${satz('en')}"
 
 # explain a PNG badge by its colours
 curl -L "${SITE}api/v1/explain?pixels=RRGGBB,RRGGBB,…"`),
-      {de: `<p>Zurück kommt JSON mit ${FELDER}, bei falschen Eingaben Status 400 mit <code>error</code>. Kurzform und Farben verraten die Unterpunkte nicht; dann gibt es statt des Codes nur <code>levels</code> und <code>own_view</code>.</p>`,
-       en: `<p>You get JSON with ${FELDER}, or for wrong input status 400 with <code>error</code>. Short form and colours do not reveal the details; then you get only <code>levels</code> and <code>own_view</code> instead of the code.</p>`},
+      {de: `<p>Zurück kommt JSON mit ${FELDER}, bei falschen Eingaben Status 400 mit <code>error</code>. Kurzform und Farben verraten die Unterpunkte nicht; dann sind <code>code</code> und <code>details</code> leer (<code>null</code>).${rand('de', 'Es können Felder dazukommen: Übergeh, was du nicht kennst. Vorhandene behalten Namen und Typ.')}</p>`,
+       en: `<p>You get JSON with ${FELDER}, or for wrong input status 400 with <code>error</code>. Short form and colours do not reveal the details; then <code>code</code> and <code>details</code> are <code>null</code>.${rand('en', 'New fields may be added: ignore those you do not know. Existing ones keep their name and type.')}</p>`},
       {de: `<p>KI-Agenten verbindest du über MCP mit <code>${SITE}mcp</code> (Streamable HTTP). <code>machart_statement</code> erstellt eine Angabe, <code>machart_explain</code> erklärt eine gefundene.${rand('de', 'Erstellte Angaben erhöhen einen anonymen Wochenzähler, ohne Stufen und IP-Adresse; <code>count: false</code> schaltet das ab. Die JSON-API zählt nichts.')}</p>`,
        en: `<p>Connect AI agents through MCP to <code>${SITE}mcp</code> (Streamable HTTP). <code>machart_statement</code> creates a statement, <code>machart_explain</code> explains one you found.${rand('en', 'Created statements add to an anonymous weekly count, without levels or IP address; <code>count: false</code> turns that off. The JSON API counts nothing.')}</p>`},
     ]],
 
     ['agents', {de: 'KI-Agenten', en: 'AI agents'}, {de: 'Regeln für KI-Agenten', en: 'Rules for AI agents'}, [
-      {de: `<p><b>Ein Agent setzt <code>m1</code> nur, wenn ein Mensch es ausdrücklich bestätigt hat.</b> Diese Anweisung kannst du ihm geben:${rand('de', 'Auch als MCP-Prompt <code>statement</code>. Die ganze Spezifikation für Agenten: <a href="llms.txt">llms.txt</a> (englisch).')}</p>
+      {de: `<p><b>Ein Agent fragt, ob das Werk für dich spricht, und setzt <code>m1</code> nur bei einem Ja.</b> Diese Anweisung kannst du ihm geben:${rand('de', 'Auch als MCP-Prompt <code>statement</code>. Die ganze Spezifikation für Agenten: <a href="llms.txt">llms.txt</a> (englisch).')}</p>
       ${anweisung('de')}`,
-       en: `<p><b>An agent uses <code>m1</code> only if a human has explicitly confirmed it.</b> You can give it this instruction:${rand('en', 'Also available as the MCP prompt <code>statement</code>. The whole specification for agents: <a href="llms.txt">llms.txt</a>.')}</p>
+       en: `<p><b>An agent asks whether the work speaks for you and uses <code>m1</code> only if you say yes.</b> You can give it this instruction:${rand('en', 'Also available as the MCP prompt <code>statement</code>. The whole specification for agents: <a href="llms.txt">llms.txt</a>.')}</p>
       ${anweisung('en')}`},
     ]],
 
     ['stability', {de: 'Stabilität und Lizenz', en: 'Stability and licence'}, {de: 'Ein Code bedeutet für immer dasselbe', en: 'A code means the same forever'}, [
-      {de: `<p>Übersetzungen dürfen besser werden, die Bedeutung eines v1-Codes ändert sich nie. Müsste sie es, gäbe es ein neues Präfix. Unbekannte Präfixe nicht deuten, sondern unverändert zeigen.</p>
+      {de: `<p>Übersetzungen dürfen besser werden, alte Sätze bleiben lesbar. Die Bedeutung eines v1-Codes ändert sich nie. Müsste sie es, gäbe es ein neues Präfix. Unbekannte Präfixe nicht deuten, sondern unverändert zeigen.</p>
       <p>Plakette und Spezifikation stehen unter <a href="rechtliches.html">CC BY 4.0</a>, der Programmcode unter der GNU AGPL-3.0.</p>`,
-       en: `<p>Translations may get better; the meaning of a v1 code never changes. If it had to, there would be a new prefix. Do not interpret unknown prefixes, show them unchanged.</p>
+       en: `<p>Translations may get better, and old sentences stay readable. The meaning of a v1 code never changes. If it had to, there would be a new prefix. Do not interpret unknown prefixes, show them unchanged.</p>
       <p>Badge and specification are under <a href="rechtliches.html">CC BY 4.0</a>, the program code under the GNU AGPL-3.0.</p>`},
     ]],
 

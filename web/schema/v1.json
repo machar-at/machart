@@ -53,7 +53,7 @@
     },
     "own_view": {
       "type": "boolean",
-      "description": "true = speaks for the author, they stand behind it (m1). Always true if all four levels are 0. Agents: true only after a human confirmed it; otherwise false (m0)."
+      "description": "true = speaks for the author, they stand behind it (m1). Always true if all four levels are 0. Agents: ask the person; true only if they say yes, otherwise false (m0, used unchecked)."
     }
   },
   "examples": [

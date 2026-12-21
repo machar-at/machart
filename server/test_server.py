@@ -1,5 +1,6 @@
 """Tests für server.py: python3 server/test_server.py"""
 import datetime
+import base64
 import html
 import itertools
 import json
@@ -453,7 +454,10 @@ class Api(unittest.TestCase):
         self.assertEqual(a["code"], "v1-a0333-d1-m0")
         self.assertEqual(a["link"], "https://machar.at/zeige.html#v1-a0333-d1-m0")
         self.assertEqual(a["sentence"], "Recherche, Inhalt (Text), Schliff: von KI; Idee: selbst. Ungeprüft übernommen.")
-        self.assertEqual(a["svg"], server.schnittstelle.kern.plakette(((0, 3, 3, 3), 1, 0), "de"))
+        self.assertNotIn("svg", a)  # 16 KB nur auf Wunsch
+        code, mit, _ = self.get("/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de&svg=1")
+        self.assertEqual((code, mit), (200, {**a, "svg": server.schnittstelle.kern.plakette(((0, 3, 3, 3), 1, 0), "de")}))
+        self.assertEqual(self.get("/api/v1/v1-a0333-d1-m0?lang=de&svg=ja")[0], 400)
         self.assertEqual(a["statement"], {"idea": 0, "research": 3, "content": 3, "polish": 3, "details": ["text"], "own_view": False})
         self.assertNotIn("machar.at/p/", json.dumps(a))  # nichts zum Nachladen
         self.assertIn("charset=utf-8", kopf["Content-Type"])
@@ -481,6 +485,10 @@ class Api(unittest.TestCase):
                            ("/api/v1/v1-a0303-d10-m1", "/api/v1/v1-a0303-d10-m1?lang=en"),
                            ("/api/v1/v1-a0303-d10-m1?lang=", "/api/v1/v1-a0303-d10-m1?lang=en"),
                            ("/api/v1/v1-a0303-d10-m1?lang=en&", "/api/v1/v1-a0303-d10-m1?lang=en"),
+                           ("/api/v1/v1-a0303-d10-m1?svg=1&lang=en", "/api/v1/v1-a0303-d10-m1?lang=en&svg=1"),
+                           ("/api/v1/v1-a0303-d10-m1?lang=en&svg=0", "/api/v1/v1-a0303-d10-m1?lang=en"),
+                           ("/api/v1/explain?statement=v1-a0303-d10-m1&svg=1", "/api/v1/v1-a0303-d10-m1?lang=en&svg=1"),
+                           ("/api/v1/V1-A0333-D31-M0?lang=en", "/api/v1/v1-a0333-d11-m0?lang=en"),  # Beispiel in llms.txt
                            ("/api/v1/v1-a0303-d10-m1?lang=e%6E", "/api/v1/v1-a0303-d10-m1?lang=en"),
                            # Angabe aus Feldern: jede Reihenfolge und Schreibweise auf dieselbe URL
                            ("/api/v1?idea=0&research=3&content=3&polish=3&details=text&own_view=false&lang=de",
@@ -516,11 +524,12 @@ class Api(unittest.TestCase):
         self.assertEqual(server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode(
             {"statement": "Finition : discuté avec l'IA; Idée, Recherche, Contenu : moi-même. Parle pour moi."}))[1].get("location"),
             "/api/v1/v1-a0001-d0-m1?lang=fr")  # gerader Apostroph, normale Leerzeichen
-        r, _ = server.mcp.werkzeug("machart_explain", {"code": "v1-a0333-d1-m0"})
-        self.assertIn("'code' is now 'statement'", r["content"][0]["text"])
+        # zwei verschiedene Angaben: nicht still die erste nehmen; dieselbe zweimal (Markdown) geht
+        for text, soll in [("v1-a0333-d1-m0 v1-a3333-d1-m0", 400), ("AI ■0 ▲3 ◆3 ●3 · unchecked AI ■3 ▲0 ◆1 ●1 · unchecked", 400), ("v1-a0333-d1-m0 V1-A0333-D01-M0", 301)]:
+            self.assertEqual(server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode({"statement": text}))[0], soll)
         status, a = server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode({"statement": "AI ■0 ▲3 ◆3 ●3 · unchecked", "lang": "de"}))
-        self.assertEqual((status, a["levels"], a["own_view"], a["details"], a["lang"]),
-                         (200, {"idea": 0, "research": 3, "content": 3, "polish": 3}, False, None, "de"))
+        self.assertEqual((status, a["code"], a["statement"], a["lang"]),
+                         (200, None, {"idea": 0, "research": 3, "content": 3, "polish": 3, "details": None, "own_view": False}, "de"))
 
     def farben(self, c, p):
         """Farben an den Punkten von web/messpunkte.json, wie sie eine unveränderte PNG-Datei hätte."""
@@ -536,8 +545,8 @@ class Api(unittest.TestCase):
         # Nur die Farben an den Messpunkten, nie das Bild (Vikunja 1396)
         api = lambda q: server.schnittstelle.api("/api/v1/explain", urllib.parse.urlencode(q))
         status, a = api({"pixels": self.farben((1, 2, 3, 0), 0), "lang": "de"})
-        self.assertEqual((status, a["form"], a["levels"], a["own_view"], a["details"], a["lang"]),
-                         (200, "pixels", {"idea": 1, "research": 2, "content": 3, "polish": 0}, False, None, "de"))
+        self.assertEqual((status, a["form"], a["code"], a["statement"], a["lang"]),
+                         (200, "pixels", None, {"idea": 1, "research": 2, "content": 3, "polish": 0, "details": None, "own_view": False}, "de"))
         self.assertIn("badge image", a["note"])
         status, a = api({"pixels": self.farben((3, 3, 0, 0), 1)})  # Inhalt und Schliff 0: Code steht fest
         self.assertEqual((status, a.get("location")), (301, "/api/v1/v1-a3300-d0-m1?lang=en"))
@@ -551,7 +560,7 @@ class Api(unittest.TestCase):
                 self.assertEqual(status, 400)
                 self.assertIn(teil, a["error"])
         r, _ = server.mcp.werkzeug("machart_explain", {"pixels": self.farben((0, 3, 3, 3), 0)})
-        self.assertEqual((r["structuredContent"]["form"], r["structuredContent"]["levels"]["polish"]), ("pixels", 3))
+        self.assertEqual((r["structuredContent"]["form"], r["structuredContent"]["statement"]["polish"]), ("pixels", 3))
 
     def test_explain_nur_eine_angabe(self):
         # Kein Text des Werks: zu lang, unbekannt, ohne statement, fremde Parameter
@@ -599,6 +608,8 @@ class Api(unittest.TestCase):
             self.assertEqual(r.headers["Access-Control-Allow-Methods"], "GET, OPTIONS")
         with urllib.request.urlopen(urllib.request.Request(self.url + "/mcp", method="OPTIONS")) as r:
             self.assertEqual(r.headers["Access-Control-Allow-Methods"], "POST, OPTIONS")
+            for k in ("content-type", "mcp-protocol-version", "mcp-method", "mcp-name"):  # sonst sperrt CORS neue Browser-Clients aus
+                self.assertIn(k, r.headers["Access-Control-Allow-Headers"])
         with urllib.request.urlopen(urllib.request.Request(self.url + "/api/v1/v1-a0000-d0-m1?lang=en", method="HEAD")) as r:
             self.assertEqual((r.status, r.read()), (200, b""))
 
@@ -698,12 +709,12 @@ class DreiWege(unittest.TestCase):
             args = dict(zip(schnittstelle.BEREICHE, c), details=detailnamen, own_view=own_view, lang=lang, count=False)
             erg, gezaehlt = mcp.werkzeug("machart_statement", args)
             self.assertIsNone(gezaehlt)
-            self.assertEqual(erg["structuredContent"], {k: v for k, v in a.items() if k != "html"}, wo)
+            self.assertEqual(erg["structuredContent"], a, wo)
             for k in ("sentence", "short", "link", "markdown", "meta", "git_trailer"):
                 self.assertIn(a[k], erg["content"][0]["text"], (wo, k))
-            self.assertEqual(erg["content"][1]["resource"]["text"], a["svg"], wo)
+            self.assertEqual(len(erg["content"]), 1, wo)  # ohne Wunsch keine Plakette
             erk, _ = mcp.werkzeug("machart_explain", {"statement": code, "lang": lang})
-            self.assertEqual(erk["structuredContent"], {"form": "code", **{k: a[k] for k in ("code", "link", "lang", "sentence")}}, wo)
+            self.assertEqual(erk["structuredContent"], {"form": "code", **{k: a[k] for k in ("code", "link", "lang", "sentence", "statement")}}, wo)
             # Rückrichtung: der Satz nach llms.txt führt zum selben Code (Sprache aus dem Satz),
             # die Kurzform zu denselben Stufen und derselben Sicht (Unterpunkte kennt sie nicht)
             status, um = schnittstelle.api("/api/v1/explain", urllib.parse.urlencode({"statement": "Machart: " + satz}))
@@ -713,8 +724,8 @@ class DreiWege(unittest.TestCase):
             status, t = schnittstelle.api("/api/v1/explain", urllib.parse.urlencode({"statement": a["short"] + " x"}))
             s = mcp.werkzeug("machart_explain", {"statement": a["short"]})[0]["structuredContent"]
             if c[2] or c[3]:  # Unterpunkte möglich: die Kurzform kennt sie nicht
-                self.assertEqual((status, t["form"], tuple(t["levels"].values()), t["own_view"], t["details"], t["lang"]),
-                                 (200, "short", tuple(c), code.endswith("m1"), None, lang), wo)
+                self.assertEqual((status, t["form"], t["code"], t["lang"], t["statement"]),
+                                 (200, "short", None, lang, {**a["statement"], "details": None}), wo)
                 self.assertEqual(s, t, wo)
             else:  # Inhalt und Schliff 0: keine Unterpunkte möglich, der Code steht fest
                 self.assertEqual((status, t.get("location")), (301, f"/api/v1/{code}?lang={lang}"), wo)
@@ -778,8 +789,11 @@ class Mcp(unittest.TestCase):
             code, a = self.rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize",
                                 "params": {"protocolVersion": gewuenscht, "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}})
             self.assertEqual((code, a["result"]["protocolVersion"]), (200, soll))
-        self.assertIn("as honest as you can", a["result"]["instructions"])
-        self.assertIn("own_view true only if the person explicitly confirmed", a["result"]["instructions"])
+        self.assertIn("ask the person whether the work speaks for them", a["result"]["instructions"])
+        regeln = server.mcp.WERKZEUGE[0]["description"]
+        self.assertIn("as honest as you can", regeln)
+        self.assertIn("Set own_view true only if they say yes", regeln)
+        self.assertLess(len(regeln), 2048)  # ältere Claude-Code-Fassungen schneiden dort ab
 
     def test_benachrichtigung_202(self):
         self.assertEqual(self.rpc({"jsonrpc": "2.0", "method": "notifications/initialized"}), (202, None))
@@ -789,19 +803,95 @@ class Mcp(unittest.TestCase):
         namen = [t["name"] for t in a["result"]["tools"]]
         self.assertEqual(namen, ["machart_statement", "machart_explain"])
         self.assertIn("own_view", a["result"]["tools"][0]["inputSchema"]["required"])
+        # erstellen zählt mit, also nicht „nur lesend“; erklären ändert nichts
+        self.assertEqual([t["annotations"]["readOnlyHint"] for t in a["result"]["tools"]], [False, True])
+
+    def test_ausgabe_passt_zum_schema(self):
+        # Jedes gelieferte Feld steht im outputSchema und hat den angegebenen Typ
+        typ = {"string": str, "object": dict, "boolean": bool, "null": type(None)}
+        felder = {"idea": 0, "research": 3, "content": 3, "polish": 3, "own_view": False, "lang": "de"}
+        for i, (name, args) in enumerate([("machart_statement", felder), ("machart_statement", {**felder, "svg": True}),
+                                          ("machart_explain", {"statement": "v1-a0333-d1-m0"}),
+                                          ("machart_explain", {"statement": "AI ■0 ▲3 ◆3 ●3 · unchecked"})]):
+            with self.subTest(i=i):
+                schema = next(w for w in server.mcp.WERKZEUGE if w["name"] == name)["outputSchema"]["properties"]
+                for k, v in server.mcp.werkzeug(name, args)[0]["structuredContent"].items():
+                    t = schema[k]["type"]
+                    self.assertIsInstance(v, tuple(typ[x] for x in (t if isinstance(t, list) else [t])), k)
+
+    def neu(self, methode, params=None, kopf=None, version="2026-07-28", meta=None, rid=1):
+        """Anfrage nach 2026-07-28: Version und Fähigkeiten in _meta, gespiegelte Köpfe."""
+        p = "io.modelcontextprotocol/"
+        params = {**(params or {}), "_meta": {p + "protocolVersion": version, p + "clientCapabilities": {}} if meta is None else meta}
+        koepfe = {"MCP-Protocol-Version": version, "Mcp-Method": methode, "Content-Type": "application/json"}
+        if "name" in params or "uri" in params:
+            koepfe["Mcp-Name"] = params.get("name") or params["uri"]
+        koepfe = {k: v for k, v in {**koepfe, **(kopf or {})}.items() if v is not None}
+        req = urllib.request.Request(self.url + "/mcp", method="POST", headers=koepfe,
+                                     data=json.dumps({"jsonrpc": "2.0", "id": rid, "method": methode, "params": params}).encode())
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def test_neue_version(self):
+        code, a = self.neu("server/discover")
+        self.assertEqual((code, a["result"]["supportedVersions"][0]), (200, "2026-07-28"))
+        self.assertIn("2025-11-25", a["result"]["supportedVersions"])
+        uri = "machart://badge/de/v1-a0030-d1-m0.svg"
+        for methode, params, frisch in [("server/discover", {}, True), ("tools/list", {}, True), ("prompts/list", {}, True),
+                                        ("resources/list", {}, True), ("resources/read", {"uri": uri}, True),
+                                        ("prompts/get", {"name": "statement"}, False),
+                                        ("tools/call", {"name": "machart_explain", "arguments": {"statement": "v1-a0333-d1-m0"}}, False)]:
+            with self.subTest(methode=methode):
+                code, a = self.neu(methode, params)
+                self.assertEqual((code, a["result"]["resultType"]), (200, "complete"))
+                self.assertEqual(a["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "machart")
+                self.assertEqual("ttlMs" in a["result"] and "cacheScope" in a["result"], frisch)
+        self.assertEqual(self.neu("resources/list", kopf={"Mcp-Name": "egal"})[0], 200)  # dort nicht verlangt
+        code, a = self.neu("initialize", {"protocolVersion": "2026-07-28"})  # initialize ist immer die alte Bauart
+        self.assertEqual((code, a["result"]["protocolVersion"]), (200, "2025-11-25"))
+        code, a = self.neu("resources/read", {"uri": uri}, {"Mcp-Name": "=?base64?" + base64.b64encode(uri.encode()).decode() + "?="})
+        self.assertEqual(code, 200)
+
+    def test_neue_version_fehler(self):
+        p = "io.modelcontextprotocol/"
+        lese = {"name": "machart_explain", "arguments": {}}
+        for was, soll in [(self.neu("ping"), (404, -32601)), (self.neu("gibtsnicht"), (404, -32601)),
+                          (self.neu("tools/list", version="2099-01-01"), (400, -32022)),
+                          (self.neu("tools/list", kopf={"MCP-Protocol-Version": None}), (400, -32020)),
+                          (self.neu("tools/list", kopf={"MCP-Protocol-Version": "2025-11-25"}), (400, -32020)),
+                          (self.neu("tools/list", kopf={"MCP-Protocol-Version": "2026-07-28"}, version="2025-11-25"), (400, -32020)),
+                          (self.neu("tools/list", kopf={"Mcp-Method": None}), (400, -32020)),
+                          (self.neu("tools/list", kopf={"Mcp-Method": "tools/call"}), (400, -32020)),
+                          (self.neu("tools/call", lese, {"Mcp-Name": None}), (400, -32020)),
+                          (self.neu("tools/call", lese, {"Mcp-Name": "machart_statement"}), (400, -32020)),
+                          (self.neu("tools/call", lese, {"Mcp-Name": "=?base64?%%?="}), (400, -32020)),
+                          (self.neu("tools/list", meta={}), (400, -32602)),
+                          (self.neu("tools/list", meta={p + "protocolVersion": "2026-07-28"}), (400, -32602)),
+                          (self.neu("tools/list", meta={p + "protocolVersion": ["x"]}), (400, -32020)),
+                          (self.neu("tools/list", rid=None), (400, -32600)),
+                          (self.neu("resources/read", {"uri": "machart://x"}), (200, -32602))]:
+            with self.subTest(soll=soll, was=was):
+                self.assertEqual((was[0], was[1]["error"]["code"]), soll)
+        a = self.neu("tools/list", version="2099-01-01")[1]["error"]["data"]
+        self.assertEqual((a["requested"], a["supported"][0]), ("2099-01-01", "2026-07-28"))
 
     def test_angabe_und_zaehlen(self):
         n = lambda feld, wert: (server.H.db.execute("SELECT SUM(n) FROM z WHERE feld = ? AND wert = ?", (feld, wert)).fetchone()[0] or 0)
         vorher, kombi = n("out", "mcp"), n("kombi", "0333-0")
         code, a = self.ruf("machart_statement", {"idea": 0, "research": 3, "content": 3, "polish": 3, "details": ["text"],
-                                                  "own_view": False, "lang": "de"})
+                                                  "own_view": False, "lang": "de", "svg": True})
         self.assertIn("Markdown: [Machart:", a["result"]["content"][0]["text"])  # Text reicht auch ohne structuredContent
         r = a["result"]
         self.assertEqual((code, r["structuredContent"]["code"]), (200, "v1-a0333-d1-m0"))
         self.assertFalse(r.get("isError"))
         self.assertEqual(r["content"][1]["resource"]["mimeType"], "image/svg+xml")
+        self.assertNotIn("svg", r["structuredContent"])  # nur einmal
         self.assertEqual((n("out", "mcp"), n("kombi", "0333-0")), (vorher + 1, kombi))  # eigener Balken, nicht in kombi
-        self.ruf("machart_statement", {"idea": 0, "research": 3, "content": 3, "polish": 3, "own_view": False, "lang": "de", "count": False})
+        code, a = self.ruf("machart_statement", {"idea": 0, "research": 3, "content": 3, "polish": 3, "own_view": False, "lang": "de", "count": False})
+        self.assertIn("api/v1/v1-a0333-d0-m0?lang=de&svg=1' | jq -er .svg", a["result"]["content"][0]["text"])  # Weg zur Plakette
         self.assertEqual(n("out", "mcp"), vorher + 1)  # count false zählt nicht
 
     def test_ungueltig_als_werkzeugfehler(self):
@@ -811,7 +901,8 @@ class Mcp(unittest.TestCase):
                            ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": True, "werk": "x", **L}, "unknown argument"),
                            ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": "ja", **L}, "own_view"),
                            ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": True}, "'lang' is required"),
-                           ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": True, "count": "nein", **L}, "'count'")]:
+                           ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": True, "count": "nein", **L}, "'count'"),
+                           ({"idea": 0, "research": 0, "content": 0, "polish": 0, "own_view": True, "svg": "ja", **L}, "'svg'")]:
             with self.subTest(args=args):
                 code, a = self.ruf("machart_statement", args)
                 self.assertEqual(code, 200)

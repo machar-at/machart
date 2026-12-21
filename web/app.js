@@ -185,7 +185,7 @@ function short(s, code = lang){
 // Link: #v1-a<vier Ziffern>-d<hex>-m<0|1> (a areas, d details, m mine); der Lesende sieht ihn in seiner Sprache
 const encode = s => { const t = clean(s); return `v1-a${t.c.join('')}-d${t.k.toString(16)}-m${t.p}`; };
 function decode(h){
-  const r = /^#?v1-a([0-3]{4})-d([0-9a-fA-F]{1,2})-m([01])$/.exec(h || '');  // Hex auch groß: Agenten schreiben es mal so
+  const r = /^#?v1-a([0-3]{4})-d([0-9a-f]{1,2})-m([01])$/i.exec(h || '');  // auch groß geschrieben, wie in der API
   return r ? clean({c:[...r[1]].map(Number), k:parseInt(r[2],16)&31, p:+r[3]}) : null;
 }
 // Rückrichtung: eine Angabe in irgendeiner Form lesen, wie kern.lesen in server/kern.py (kern-bauen.py

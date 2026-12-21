@@ -8,6 +8,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -348,6 +349,39 @@ def lauf(p):
     # Häufigste Angaben: Anzahl und Anteil an allen Angaben (8 von 40)
     top=pg.evaluate("()=>[...document.querySelectorAll('#top5 li em')].map(e=>e.textContent)")
     ok('Häufigste Angabe zeigt Anzahl und Anteil (8, 20 %)', len(top)==2 and top[0]=='8' and top[1].replace('\u00a0','')=='20%', top)   # Leerzeichen vor % je nach Sprache
+    res.append('Widerspruch in einer Datei: der Code gilt (llms.txt), das eigene Feld vor der Beschreibung')
+    A, Z, L = 'v1-a0333-d1-m0', 'v1-a3000-d0-m0', 'https://machar.at/zeige.html#'
+    xmp = lambda t: ('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" '
+                     'xmlns:machart="https://machar.at/ns/v1#"' + t + '</rdf:Description></rdf:RDF></x:xmpmeta>').encode()
+    link_vorn = xmp(f'><machart:link>{L}{Z}</machart:link><machart:code>{A}</machart:code>')
+    beschreibung = xmp(f' xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:description>{L}{Z}</dc:description><machart:code>{A}</machart:code>')
+    attribute = xmp(f' machart:link="{L}{Z}" machart:code="{A}">')
+    def jpeg(x):
+        d = b'http://ns.adobe.com/xap/1.0/\0' + x
+        return b'\xff\xd8\xff\xe1' + struct.pack('>H', len(d) + 2) + d + b'\xff\xd9'
+    mp4 = lambda x: struct.pack('>I', 16) + b'ftypisom\0\0\0\0' + struct.pack('>I', 24 + len(x)) + b'uuid' + bytes.fromhex('be7acfcb97a942e89c71999491e3afac') + x
+    def pdf(info, x, typ=b''):
+        teile = [b'<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>', b'<< /Type /Pages /Kids [] /Count 0 >>', info.encode(),
+                 b'<< /Type /Metadata /Subtype /XML %s/Length %d >>\nstream\n' % (typ, len(x)) + x + b'\nendstream']
+        aus, ab = b'%PDF-1.4\n', []
+        for i, t in enumerate(teile, 1): ab.append(len(aus)); aus += b'%d 0 obj\n' % i + t + b'\nendobj\n'
+        return aus + b'xref\n0 5\n0000000000 65535 f \n' + b''.join(b'%010d 00000 n \n' % k for k in ab) + b'trailer\n<< /Size 5 /Root 1 0 R /Info 3 0 R >>\nstartxref\n%d\n%%%%EOF\n' % len(aus)
+    info = f'<< /Machart ({L}{A}) >>'
+    for name, daten in {'JPEG, Link vorn': jpeg(link_vorn), 'JPEG, Beschreibung vorn': jpeg(beschreibung), 'JPEG, Attribute': jpeg(attribute),
+                        'MP4, Link vorn': mp4(link_vorn), 'MP4, Attribute': mp4(attribute), 'MP4, Beschreibung vorn': mp4(beschreibung),
+                        'PDF, Info gegen Code im XMP': pdf(f'<< /Machart ({L}{Z}) >>', link_vorn), 'PDF, nur XMP': pdf('<< /Title (x) >>', link_vorn),
+                        'PDF, Code-Feld unlesbar, Info gilt': pdf(info, xmp('><machart:code>v2-x</machart:code>')),
+                        'PDF, Code-Feld unlesbar, Link gilt': pdf('<< /Title (x) >>', xmp(f'><machart:link>{L}{A}</machart:link><machart:code>kaputt</machart:code>')),
+                        'MP4, Code-Feld unlesbar, Link gilt': mp4(xmp(f'><machart:link>{L}{A}</machart:link><machart:code>kaputt</machart:code>')),
+                        'PDF, Info mit fremdem XMP': pdf(info, xmp('>')), 'PDF, Info mit unlesbarem XMP': pdf(info, b'kaputt', b'/Filter /FlateDecode ')}.items():
+        pg = page('zeige.html'); pg.set_input_files('#bild', files=[{'name': 'f', 'mimeType': 'application/octet-stream', 'buffer': daten}]); pg.wait_for_timeout(500)
+        ok(name, pg.evaluate('location.hash') == '#' + A, pg.evaluate('location.hash')); pg.context.close()
+    pg = page('zeige.html')
+    for name, alt in {'Link gegen Code': link_vorn, 'Attribute': attribute, 'Namensraum ohne #': link_vorn.replace(b'ns/v1#', b'ns/v1')}.items():
+        r = pg.evaluate('([alt, link, code]) => { const x = MACHART_BILD.xmpMitAngabe(alt, code, link, null); return [MACHART_BILD.angabeAusXmp(x), x.split("<machart:code").length - 1]; }',
+                        [alt.decode(), L + 'v1-a1111-d2-m1', 'v1-a1111-d2-m1'])
+        ok(f'neu geschrieben, vorher {name}: nur die neue Angabe', r == [L + 'v1-a1111-d2-m1', 1], r)
+    pg.context.close()
     b.close()
 # Auch bei einem Absturz eine Ergebnisdatei schreiben: sonst läse man die alte für die neue
 try:

@@ -544,11 +544,8 @@ class H(BaseHTTPRequestHandler):
         if mcp is None:
             fehler_zaehlen(self.db, "mcp-aus")
             return self.send(503, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32603,"message":"temporarily unavailable"}}')
-        version = self.headers.get("MCP-Protocol-Version")  # fehlt er, gilt 2025-03-26 (Spezifikation)
-        if version is not None and version not in mcp.VERSIONEN:
-            return self.send(400, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"unsupported MCP-Protocol-Version"}}')
         try:
-            code, obj, angabe = mcp.bearbeite(roh)
+            code, obj, angabe = mcp.bearbeite(roh, self.headers)
         except Exception as e:  # nie ohne Antwort; Typ und Stelle ins Journal, keine Werte
             stelle = traceback.extract_tb(e.__traceback__)[-1]
             print(f"<3>FEHLER POST /mcp unerwartet: {type(e).__name__} in {os.path.basename(stelle.filename)}:{stelle.lineno}",
@@ -609,7 +606,7 @@ class H(BaseHTTPRequestHandler):
             return self.send(404)
         methoden = "POST, OPTIONS" if self.path.startswith("/mcp") else "GET, OPTIONS"
         self.send(204, koepfe=(("Access-Control-Allow-Methods", methoden),
-                               ("Access-Control-Allow-Headers", "content-type, mcp-protocol-version, mcp-session-id"),
+                               ("Access-Control-Allow-Headers", "content-type, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id"),
                                ("Access-Control-Max-Age", "86400")))
 
     def do_DELETE(self):  # keine Sitzungen, also nichts zu beenden

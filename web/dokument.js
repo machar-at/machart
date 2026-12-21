@@ -13,7 +13,7 @@ const lies = (datei, ab, n) => bytes(datei.slice(ab, ab + n));
 // Wer kein eigenes Feld setzen kann (Lightroom, GIMP, viele Tag-Editoren), schreibt den Link in Beschreibung, Kommentar
 // oder Stichwörter. Gelesen wird darum, wenn das eigene Feld fehlt, auch dort: nur der volle Link oder der genaue Code
 // (so eindeutig, dass ein Treffer kein Zufall ist). Andere Werkzeuge legen auch das eigene Feld anderswo ab (ffmpeg, iTunes).
-const CODE_TEXT = /https:\/\/machar\.at\/zeige\.html#v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])|(?<![0-9a-z])v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])/i;
+const CODE_TEXT = /(?:https:\/\/machar\.at\/zeige\.html#)?(?<![0-9a-z])v1-a[0-3]{4}-d[0-9a-f]{1,2}-m[01](?![0-9a-z])/i;
 const imText = (...texte) => { for (const t of texte){ const m = t && CODE_TEXT.exec(t); if (m) return m[0]; } return null; };
 
 // ---- ZIP: lesen, einzelne Einträge ersetzen; unveränderte bleiben gepackt, wie sie sind ----
@@ -472,11 +472,6 @@ async function pdfOeffnen(datei){
   for (const n of xref.keys()) if (n >= groesse) groesse = n + 1;
   return {trailer, trailerRoh, klassisch, start, wert, groesse};
 }
-// Angabe aus XMP: machart:link, sonst machart:code; anderes XMP (Titel, PDF/A-Kennung) ist keine Angabe
-function ausXmp(xmp){
-  const w = /<machart:link>([^<]+)</.exec(xmp) || /<machart:code>([^<]+)</.exec(xmp);
-  return w ? w[1].trim() : null;
-}
 // PDF-Zeichenkette (Klammern) lesen, nur was hier vorkommt: Escapes \\ \( \) und \ooo
 const pdfText = s => s.replace(/\\([0-7]{1,3}|.)/g, (_, z) => /^[0-7]/.test(z) ? String.fromCharCode(parseInt(z, 8)) : ({n: '\n', r: '\r', t: '\t'})[z] || z);
 // /Machart im Info-Wörterbuch: {anfang, ende, wert (gelesen)} oder null
@@ -591,16 +586,21 @@ async function pdfNeu(datei, link){
   }
   return new Blob(teile, {type: 'application/pdf'});
 }
-// Angabe lesen: /Machart im Info-Wörterbuch, sonst machart:link oder machart:code im XMP der Metadaten; oder null
+// Angabe lesen: /Machart im Info-Wörterbuch oder machart:link/machart:code im XMP der Metadaten (widersprechen sie
+// sich, gilt der Code im XMP); oder null
 async function pdfLesen(datei){
   const pdf = await pdfOeffnen(datei), info = verweis(pdf.trailer, 'Info');
   if (/\/Encrypt\b/.test(pdf.trailer)) return null;   // verschlüsselt: Zeichenketten und meist auch XMP sind Geheimtext
   const infoDict = info ? (await pdf.wert(info.num)).dict : '', m = machartInfo(infoDict);
-  if (m) return m.wert;
-  const root = verweis(pdf.trailer, 'Root'), meta = root && verweis((await pdf.wert(root.num)).dict, 'Metadata');
-  const mo = meta && await pdf.wert(meta.num), xmp = mo && mo.daten ? text(await dekodieren(mo.dict, mo.daten)) : '';
+  const xmpText = async () => {
+    const root = verweis(pdf.trailer, 'Root'), meta = root && verweis((await pdf.wert(root.num)).dict, 'Metadata'), mo = meta && await pdf.wert(meta.num);
+    return mo && mo.daten ? text(await dekodieren(mo.dict, mo.daten)) : '';
+  };
+  const xmp = await (m ? xmpText().catch(x => { console.warn('PDF-XMP lesen:', x); return ''; }) : xmpText());   // unlesbares XMP verdeckt den Info-Eintrag nicht
+  const x = MACHART_BILD.angabeAusXmp(xmp);
+  if (m && (!x || MACHART_BILD.codeIn(m.wert) === MACHART_BILD.codeIn(x))) return m.wert;
   // sonst in Titel, Thema, Stichwörtern, Kommentar des Info-Wörterbuchs (auch UTF-16) oder sonstwo im XMP (dc:description …)
-  return ausXmp(xmp) || imText(...pdfZeichenketten(infoDict), xmp);
+  return x || imText(...pdfZeichenketten(infoDict), xmp);
 }
 // alle Zeichenketten eines Wörterbuchs, gelesen: (…) mit Escapes, <hex>; beide als PDFDocEncoding oder UTF-16 (FEFF davor)
 const u16 = z => z.startsWith('\xFE\xFF') ? new TextDecoder('utf-16be').decode(ascii(z.slice(2))) : z;
@@ -709,7 +709,7 @@ async function mp4Neu(datei, link, typ, mime){
 }
 // Angabe lesen: machart:link oder machart:code im (letzten) XMP-Block; oder null
 async function mp4Lesen(datei){
-  const bloecke = await mp4Bloecke(datei), b = bloecke.filter(b => b.xmp).pop(), eigen = b && ausXmp(await mp4Xmp(datei, b));
+  const bloecke = await mp4Bloecke(datei), b = bloecke.filter(b => b.xmp).pop(), eigen = b && MACHART_BILD.angabeAusXmp(await mp4Xmp(datei, b));
   if (eigen) return eigen;
   // sonst die Metadaten im moov: udta und meta (ffmpeg -metadata mit use_metadata_tags, iTunes ----, Kommentar ©cmt,
   // XMP_ von Adobe in MOV); gelesen werden nur diese Kinder, nie die Spuren
