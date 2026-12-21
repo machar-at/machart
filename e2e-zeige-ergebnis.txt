@@ -70,6 +70,19 @@ OK    keine Skriptfehler auf allen Seiten
 OK    dunkles Gerät, automatisch: dunkel
 OK    dunkles Gerät, hell gewählt: hell
 OK    Handy: Knopf und Sprache in einer Zeile
+Kein deutscher Text vor der Übersetzung (thema.js)
+OK    index.html, Browser en: verborgen, bis app.js übersetzt hat
+OK    zeige.html, Browser en: verborgen, bis app.js übersetzt hat
+OK    statistik.html, Browser en: verborgen, bis app.js übersetzt hat
+OK    kontakt.html, Browser en: verborgen, bis app.js übersetzt hat
+OK    rechtliches.html, Browser en: verborgen, bis app.js übersetzt hat
+OK    spec.html, Browser en: verborgen, bis app.js übersetzt hat
+OK    Browser de: sofort sichtbar
+OK    Browser en, de gespeichert: sofort sichtbar
+OK    Browser de, fr gespeichert: verborgen
+OK    app.js fehlt: nach 2 s doch sichtbar
+OK    404 (ohne app.js): sofort sichtbar
+OK    ohne JavaScript: sichtbar
 Lesezeichen „Machart finden“
 OK    Lesezeichen: javascript:-Link, beschriftet
 OK    Lesezeichen: Klick auf unserer Seite tut nichts, kein Fehler

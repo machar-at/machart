@@ -5,6 +5,8 @@
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+/* bis app.js übersetzt hat (thema.js); die 404-Seite ist zweisprachig und lädt kein app.js */
+:root[data-warten] body:not([data-page="404.html"]){visibility:hidden}
 a{color:inherit}
 .band{padding-block:clamp(24px,4vw,48px);padding-inline:max(5vw,16px)}
 .wrap{max-width:1100px;margin:0 auto}

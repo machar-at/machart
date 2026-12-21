@@ -145,6 +145,26 @@ def lauf(p):
     pd.locator('#themeBtn').click(); ok('dunkles Gerät, hell gewählt: hell', pd.evaluate("()=>getComputedStyle(document.body).backgroundColor")=='rgb(255, 255, 255)')
     pg=page('index.html', w=360)
     ok('Handy: Knopf und Sprache in einer Zeile', abs(pg.locator('#themeBtn').bounding_box()['y']-pg.locator('#langSel').bounding_box()['y'])<2)
+    res.append('Kein deutscher Text vor der Übersetzung (thema.js)')
+    # app.js bleibt hängen, bis der Test es freigibt: so steht der Zustand vor der Übersetzung still
+    def haengend(url, locale, gespeichert=None):
+        ctx=b.new_context(locale=locale); wartet=[]
+        if gespeichert: ctx.add_init_script(f"localStorage.setItem('kih-lang','{gespeichert}')")
+        ctx.route('**/app.js', wartet.append); pg=ctx.new_page(); pg.goto(BASE+url, wait_until='commit')
+        pg.wait_for_selector('h1, #file', state='attached'); return pg, wartet
+    sicht=lambda pg: pg.evaluate("()=>getComputedStyle(document.body).visibility")
+    for u in ['index.html','zeige.html','statistik.html','kontakt.html','rechtliches.html','spec.html']:
+        pg,wartet=haengend(u,'en-US'); vorher=sicht(pg); wartet[0].continue_()
+        pg.wait_for_function("()=>document.documentElement.lang==='en'")
+        ok(f'{u}, Browser en: verborgen, bis app.js übersetzt hat', vorher=='hidden' and sicht(pg)=='visible', [vorher, sicht(pg)])
+    pg,wartet=haengend('index.html','de-DE'); ok('Browser de: sofort sichtbar', sicht(pg)=='visible')
+    pg,wartet=haengend('index.html','en-US','de'); ok('Browser en, de gespeichert: sofort sichtbar', sicht(pg)=='visible')
+    pg,wartet=haengend('index.html','de-DE','fr'); ok('Browser de, fr gespeichert: verborgen', sicht(pg)=='hidden')
+    pg,wartet=haengend('index.html','en-US'); wartet[0].abort(); pg.wait_for_timeout(2300)
+    ok('app.js fehlt: nach 2 s doch sichtbar', sicht(pg)=='visible')
+    pg=b.new_context(locale='en-US').new_page(); pg.goto(BASE+'404.html'); ok('404 (ohne app.js): sofort sichtbar', sicht(pg)=='visible')
+    pg=b.new_context(locale='en-US', java_script_enabled=False).new_page(); pg.goto(BASE+'index.html')
+    ok('ohne JavaScript: sichtbar', pg.locator('h1').is_visible())
     res.append('Lesezeichen „Machart finden“')
     pg=page('zeige.html#v1-a0333-d1-m0')
     lz=pg.get_attribute('#bm','href') or ''
