@@ -325,7 +325,7 @@ def lauf(p):
     res.append('statistik.html (lokal ohne Dienst, nur Skriptfehler)'); pg=page('statistik.html')
     ok('keine Skriptfehler', not [e for e in pg.errs if 'Failed to load resource' not in e], pg.errs)
     # Zahlen wie vom Dienst (server.stats), damit „Verwendet als“ gezeichnet wird
-    stats={'n':40,'c':[[10,10,10,10]]*4,'k':[1,2,3,4,5],'p':[6,34],'lang':{'de':40},'kombi':[],
+    stats={'n':40,'c':[[10,10,10,10]]*4,'k':[1,2,3,4,5],'p':[6,34],'lang':{'de':40},'kombi':[['1003-1',8]],
            'out':{'satz':20,'kurz':1,'link':6,'plakette':9,'qr':3,'datei':7,'mcp':2}, 'art':{'jpeg':5,'pdf':2}}
     ctx=b.new_context(locale='de-DE'); ctx.route('**/stats.json', lambda r: r.fulfill(json=stats)); pg=ctx.new_page()
     with pg.expect_response('**/wochen.json'):   # erst die (fehlende) wochen.json abwarten, sonst prüfte „ohne Stand“ nur „noch nicht geladen“
@@ -341,6 +341,9 @@ def lauf(p):
         pg.wait_for_function("s=>document.getElementById('note').textContent.endsWith(s)", arg=soll, timeout=3000)
         ok(f'Stand {loc}: „{soll}“', pg.inner_text('#note').endswith(soll), pg.inner_text('#note'))
     ok('ohne wochen.json kein Stand', 'Stand' not in balken_note, balken_note)
+    # Häufigste Angaben: Anzahl und Anteil an allen Angaben (8 von 40)
+    top=pg.evaluate("()=>[...document.querySelectorAll('#top5 li em')].map(e=>e.textContent)")
+    ok('Häufigste Angabe zeigt Anzahl und Anteil (8, 20 %)', len(top)==2 and top[0]=='8' and top[1].replace('\u00a0','')=='20%', top)   # Leerzeichen vor % je nach Sprache
     b.close()
 # Auch bei einem Absturz eine Ergebnisdatei schreiben: sonst läse man die alte für die neue
 try:

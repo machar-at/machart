@@ -130,3 +130,4 @@ OK    Balken „In der Datei“ zeigt out.datei, Dateiarten nur mit Zählung
 OK    Stand de-DE: „Stand: 13. Dezember 2026.“
 OK    Stand en-US: „As of December 13, 2026.“
 OK    ohne wochen.json kein Stand
+OK    Häufigste Angabe zeigt Anzahl und Anteil (8, 20 %)
