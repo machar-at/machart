@@ -31,9 +31,10 @@ const dataUrl = b => new Promise((res, rej)=>{ const f = new FileReader(); f.onl
 let tt;
 // Erst leeren, dann im nächsten Bild setzen: sonst sagt die Live-Region denselben Text („Kopiert.“) kein zweites Mal an
 function toast(t){ $('toast').textContent = ''; clearTimeout(tt); requestAnimationFrame(()=>{ $('toast').textContent = t; }); tt = setTimeout(()=>$('toast').textContent='', 3000); }
+const weich = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';   // Bewegung nur, wenn erwünscht
 // Eingabefeld samt seiner Frage in die Mitte holen und fokussieren
 function focusField(e){
-  e.closest('fieldset').scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  e.closest('fieldset').scrollIntoView({block:'center', behavior: weich()});
   e.focus({preventScroll:true});
 }
 // Erst kopieren, wenn „spricht für mich“ gewählt ist
@@ -127,14 +128,22 @@ $('badge').addEventListener('click', e=>{
 const saved = (()=>{ try{ return decode('#' + encode(JSON.parse(store('kih3')))); }catch(e){ return null; } })();
 // alles selbst: keine Frage, p1 gilt (clean()); sonst wird neu gewählt, sonst sperrte „Noch offen“ das Kopieren
 if (saved) st = Object.assign(saved, {p: allesSelbst(saved) ? 1 : null});
-const COPY = ['cpBadge','cpSentence','cpShort','cpLink','cpEmbed','cpQr','cpSvg','cpPng'];   // Reihenfolge wie l.as
+const COPY = ['cpBadge','cpSentence','cpShort','cpLink','cpMd','cpTrailer','cpEmbed','cpQr','cpSvg','cpPng'];   // Reihenfolge wie l.as
 function draw(){
   const l = L();
   COPY.forEach((id,i)=>$(id).textContent = l.as[i]);
   form(); render();
 }
 draw(); onLang(draw);
-$('f').addEventListener('input', read);
+// Auf schmalen Seiten liegt das Ergebnis weit unter den Fragen: nach der letzten Frage dorthin, wenn es nicht zu sehen ist
+$('f').addEventListener('input', e => {
+  read();
+  if (e.target.name !== 'p' || st.p === null) return;
+  // nur so weit, bis das Ergebnis unten ganz zu sehen ist, und nie über die Frage hinaus (sonst verlöre, wer mit der
+  // Tastatur wählt, auf kleinen Handys den Fokus aus dem Blick)
+  const out = document.querySelector('.out').getBoundingClientRect(), frage = $('fsCheck').getBoundingClientRect();
+  if (out.top > innerHeight * 0.6) scrollBy({top: Math.max(0, Math.min(out.bottom - innerHeight, frage.top)), behavior: weich()});
+});
 // Satz mit Rahmen: allein (Fußnote, Abspann) wüsste sonst niemand, was er ist und wo er erklärt wird
 $('cpSentence').addEventListener('click', ()=>copyText('Machart: ' + sentence(st) + ' ' + link(), 'satz'));
 // Kurzform mit Link: der Link sagt, was die Zeichen bedeuten
@@ -148,6 +157,9 @@ $('cpLink').addEventListener('click', async ()=>{
   // Abbruch oder Menü schon offen: still; sonst ersatzweise kopieren
   catch(e){ if (!['AbortError','InvalidStateError'].includes(e.name)){ console.warn('Teilen:', e); copyText(link(), 'link'); } }
 });
+// Markdown (README, Issue) und Git-Trailer (Commit-Nachricht): wie in der Spezifikation, ohne Bild von machar.at
+$('cpMd').addEventListener('click', ()=>copyText(`[Machart: ${sentence(st)}](${link()})`, 'markdown'));
+$('cpTrailer').addEventListener('click', ()=>copyText('Machart: ' + encode(st), 'trailer'));
 $('cpBadge').addEventListener('click', ()=>copyImage(badge(st), 'plakette', true));
 // Einbettcode: das SVG selbst; jedes Feld ist ein Link zur Erklärung und zeigt beim Drüberfahren seine Stufe
 $('cpEmbed').addEventListener('click', ()=>copyText(badge(st, undefined, {href: link()}), 'plakette'));

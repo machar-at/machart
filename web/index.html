@@ -54,9 +54,9 @@
 .as .seg{display:grid;grid-template-columns:repeat(6,1fr)}
 .as .seg button{font-size:15px;margin:0 -1.5px -1.5px 0;grid-column:span 2}
 .as .seg button+button{border-left:1.5px solid var(--ink)}
-/* letzte Zeile nicht halb leer: zwei Knöpfe teilen sie, einer allein nimmt die ganze Breite */
-.as .seg button:nth-child(3n+1):nth-last-child(2),.as .seg button:nth-child(3n+1):nth-last-child(2)+button{grid-column:span 3}
-.as .seg button:nth-child(3n+1):last-child{grid-column:1/-1}
+/* Bild- und Dateiknöpfe zu zweit je Zeile (Plakette … Git-Trailer zu dritt): keine halb leere Zeile */
+.as .seg button.halb{grid-column:span 3}
+@media (max-width:340px){.as .seg button{padding-left:6px;padding-right:6px}}   /* „Markdown“ passt sonst bei 320 px nicht ganz */
 </style>
 <!-- ohne JavaScript: was nur mit JavaScript geht, ausblenden -->
 <noscript><style>.grid{display:none}</style></noscript>
@@ -85,7 +85,7 @@
       <p class="pend" id="pend" hidden><b data-t="pendH">Noch offen:</b> <a href="#fsCheck" id="pendQ" data-t="q3">Spricht das Werk für dich?</a><span data-t="pendT">Erst dann lässt sich die Angabe kopieren.</span></p>
       <div class="as" role="group" aria-labelledby="asH"><p id="asH" data-t="asH">Kopieren als</p>
         <div class="seg">
-          <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpShort"></button><button type="button" id="cpLink"></button><button type="button" id="cpEmbed"></button><button type="button" id="cpQr"></button><button type="button" id="cpSvg"></button><button type="button" id="cpPng"></button>
+          <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpShort"></button><button type="button" id="cpLink"></button><button type="button" id="cpMd"></button><button type="button" id="cpTrailer"></button><button type="button" id="cpEmbed" class="halb"></button><button type="button" id="cpQr" class="halb"></button><button type="button" id="cpSvg" class="halb"></button><button type="button" id="cpPng" class="halb"></button>
         </div>
         <p class="small rein"><label for="dateiRein" data-t="imgWrite">Angabe in eine eigene Datei schreiben (JPEG, PNG, PDF, Word, PowerPoint, Excel, OpenDocument, MP3, MP4, WebM, MKV):</label> <input type="file" id="dateiRein" accept=".jpg,.jpeg,.png,.pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.mp3,.mp4,.mov,.m4a,.webm,.mkv,image/jpeg,image/png,audio/mpeg,application/pdf,video/mp4,video/quicktime,audio/mp4,video/webm,video/x-matroska"></p>
       </div>

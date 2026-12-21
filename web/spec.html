@@ -47,8 +47,8 @@ https://machar.at/zeige.html#v1-a0333-d1-m0</pre>
     <h2>Wohin damit</h2>
     <ul>
       <li>Webseite: sichtbarer Link, dazu <code>&lt;meta name="machart" content="v1-…"&gt;</code> im Kopf. Nichts von machar.at ins Werk laden, ein Link genügt; für die Plakette den Einbettcode oder die SVG-Datei aus dem Generator ins Werk legen (lädt nichts nach).</li>
-      <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](https://machar.at/zeige.html#v1-…)</code></li>
-      <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code>.</li>
+      <li>Markdown, README, Issue: <code>[Machart: &lt;Satz&gt;](https://machar.at/zeige.html#v1-…)</code> (so kopiert der Generator „Markdown“).</li>
+      <li>Git-Commit: Zeile <code>Machart: v1-…</code> am Ende der Nachricht, wie <code>Co-authored-by</code> (so kopiert der Generator „Git-Trailer“).</li>
       <li>Code-Datei, die einzeln weitergegeben wird (Skript, Gist, Vorlage): ein Kommentar oben mit <code>Machart: &lt;Link&gt;</code>, etwa <code># Machart: https://machar.at/zeige.html#v1-a2233-d4-m0</code>; er beschreibt die ganze Datei, wie sie jetzt ist. Im Git-Repository den Trailer nehmen. Die Zeile setzt und pflegt am besten der Agent (Anweisung unten).</li>
       <li>HTTP-Schnittstelle, die KI-Inhalte ausliefert: Kopf <code>Machart: v1-…</code>.</li>
       <li>Strukturierte Daten: JSON-LD (schema.org) im Kopf der Seite und XML nach <a href="schema/v1.xsd">XML-Schema</a>; beides liefert api/v1 fertig (Felder jsonld und xml), Beispiele in <a href="llms.txt">llms.txt</a>. Im JSON-LD <code>@type</code> durch den Typ des Werks ersetzen (Article, …) oder die Felder ins vorhandene JSON-LD übernehmen. additionalProperty kennt schema.org nur für Produkte, Orte u. a.: Der Validator warnt, Suchmaschinen übergehen es; der identifier mit dem Code gilt überall.</li>
@@ -122,8 +122,8 @@ https://machar.at/zeige.html#v1-a0333-d1-m0</pre>
     <h2>Where to put it</h2>
     <ul>
       <li>Web page: a visible link, plus <code>&lt;meta name="machart" content="v1-…"&gt;</code> in the head. Load nothing from machar.at in the work, a link is enough; for the badge put the embed code or the SVG file from the generator into the work (loads nothing).</li>
-      <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](https://machar.at/zeige.html#v1-…)</code></li>
-      <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code>.</li>
+      <li>Markdown, README, issue: <code>[Machart: &lt;sentence&gt;](https://machar.at/zeige.html#v1-…)</code> (what the generator copies as “Markdown”).</li>
+      <li>Git commit: a line <code>Machart: v1-…</code> at the end of the message, like <code>Co-authored-by</code> (what the generator copies as “Git trailer”).</li>
       <li>Code file handed out on its own (script, gist, template): a comment near the top with <code>Machart: &lt;link&gt;</code>, e.g. <code># Machart: https://machar.at/zeige.html#v1-a2233-d4-m0</code>; it describes the whole file as it is now. In a Git repository use the trailer. Best let your agent add the line and keep it up to date (instruction below).</li>
       <li>HTTP API that returns AI-made content: header <code>Machart: v1-…</code>.</li>
       <li>Structured data: JSON-LD (schema.org) in the page head and XML per <a href="schema/v1.xsd">XML schema</a>; api/v1 returns both ready-made (fields jsonld and xml), examples in <a href="llms.txt">llms.txt</a>. In the JSON-LD replace <code>@type</code> with the type of your work (Article, …) or merge the fields into its existing JSON-LD. schema.org defines additionalProperty only for products, places and a few more: the validator warns, search engines skip it; the identifier with the code is valid everywhere.</li>

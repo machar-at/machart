@@ -57,7 +57,7 @@ except Exception as e:  # noqa: BLE001
     schnittstelle = mcp = None
     print(f"<3>FEHLER API aus: schnittstelle/kern nicht ladbar ({e!r}) -- setup-server.sh machart", file=sys.stderr, flush=True)
 
-OUTS = {"satz", "kurz", "link", "plakette", "qr", "datei"}  # mcp zählt server.mcp() selbst, nur als eigener Balken
+OUTS = {"satz", "kurz", "link", "markdown", "trailer", "plakette", "qr", "datei"}  # mcp zählt server.mcp() selbst, nur als eigener Balken
 # Dateiarten bei out=datei (Angabe in eine eigene Datei geschrieben, Vikunja 1393)
 ARTEN = {"jpeg", "png", "pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "mp3", "mp4", "mov", "m4a", "webm", "mkv"}
 LANGS = {"de", "en", "fr", "it", "es", "pt", "nl", "pl"}

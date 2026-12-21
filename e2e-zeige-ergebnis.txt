@@ -39,6 +39,15 @@ OK    PNG-Datei: Name mit Code, 808 × 124
 OK    PNG-Datei: Code im tEXt-Block „Machart“, Prüfsummen stimmen, IEND zuletzt
 OK    PNG-Datei: Knopf beschriftet
 OK    SVG-Datei: Knopf in allen Sprachen beschriftet
+index.html: Markdown, Git-Trailer, Weg auf dem Handy (Vikunja 1374)
+OK    Markdown: [Machart: Satz](Link)
+OK    Git-Trailer: Machart: <Code>
+OK    gezählt als markdown und trailer
+OK    Knöpfe: zwei Zeilen zu dritt, zwei zu zweit
+OK    Handy: nach „Spricht das Werk für dich?“ ist das Ergebnis ganz zu sehen
+OK    320 px, Tastatur: der gewählte Knopf bleibt im Bild
+OK    320 px: keine Beschriftung ragt aus ihrem Knopf, in allen Sprachen
+OK    Desktop: kein Sprung, das Ergebnis ist ohnehin zu sehen
 Kopf: Farbschema
 OK    Start: automatisch, hell auf hellem Gerät
 OK    Statusfeld vor dem Klick leer

@@ -34,7 +34,7 @@ class Validierung(unittest.TestCase):
 
     def test_ausgaben(self):
         # mcp zählt nur server.mcp(), nie /zaehle; datei hieß bild, bevor es Dokumente gab (nie ausgeliefert, daher abgewiesen)
-        for out in ["satz", "kurz", "link", "plakette", "qr"]:
+        for out in ["satz", "kurz", "link", "markdown", "trailer", "plakette", "qr"]:
             with self.subTest(out=out):
                 self.assertTrue(server.valid({**GUT, "out": out}))
         for out in ["mcp", "bild"]:

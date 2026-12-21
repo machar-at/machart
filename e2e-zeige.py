@@ -19,8 +19,8 @@ res=[]
 def ok(name,cond,info=''): res.append(('OK  ' if cond else 'FEHL')+'  '+name+(' — '+str(info) if info and not cond else ''))
 def lauf(p):
     b=p.chromium.launch(executable_path='/usr/bin/chromium')
-    def page(url, w=1060, locale='de-DE'):
-        ctx=b.new_context(locale=locale,viewport={'width':w,'height':900})
+    def page(url, w=1060, locale='de-DE', h=900):
+        ctx=b.new_context(locale=locale,viewport={'width':w,'height':h})
         ctx.route('**/*', lambda r: r.fulfill(response=r.fetch(), headers={**r.fetch().headers,'content-security-policy':CSP}) if r.request.resource_type=='document' else r.continue_())
         pg=ctx.new_page(); pg.errs=[]
         pg.on('pageerror',lambda e:pg.errs.append(str(e))); pg.on('console',lambda m: m.type=='error' and pg.errs.append(m.text))
@@ -92,6 +92,32 @@ def lauf(p):
     ok('PNG-Datei: Code im tEXt-Block „Machart“, Prüfsummen stimmen, IEND zuletzt', code is not None and text==[b'Machart\0'+code.group(1).encode()] and all(g for *_,g in bloecke) and bloecke[-1][0]==b'IEND', (text, [a for a,_,g in bloecke if not g]))
     ok('PNG-Datei: Knopf beschriftet', pg.locator('#cpPng').inner_text()=='PNG-Datei', pg.locator('#cpPng').inner_text())
     ok('SVG-Datei: Knopf in allen Sprachen beschriftet', all(pg.evaluate(f"()=>{{document.querySelector('#langSel').value='{k}';document.querySelector('#langSel').dispatchEvent(new Event('change'));return document.querySelector('#cpSvg').textContent.length>0}}") for k in ['de','en','fr','it','es','pt','nl','pl']))
+    res.append('index.html: Markdown, Git-Trailer, Weg auf dem Handy (Vikunja 1374)')
+    pg=page('index.html'); pg.locator('label:has(#p0)').click()
+    pg.evaluate("()=>{window.__kopie=null; navigator.clipboard.writeText=t=>{window.__kopie=t; return Promise.resolve();}}")
+    gezaehlt=[]; pg.route('**/zaehle', lambda r: (gezaehlt.append(json.loads(r.request.post_data)['out']), r.fulfill(status=204)))
+    pg.locator('#cpMd').click(); pg.wait_for_timeout(200); md=pg.evaluate("()=>window.__kopie") or ''
+    ok('Markdown: [Machart: Satz](Link)', re.fullmatch(r'\[Machart: [^\]]+\]\(https://machar\.at/zeige\.html#v1-a[0-3]{4}-d[0-9a-f]{1,2}-m1\)', md) is not None, md)
+    pg.locator('#cpTrailer').click(); pg.wait_for_timeout(300); tr=pg.evaluate("()=>window.__kopie") or ''
+    ok('Git-Trailer: Machart: <Code>', re.fullmatch(r'Machart: v1-a[0-3]{4}-d[0-9a-f]{1,2}-m1', tr) is not None, tr)
+    ok('gezählt als markdown und trailer', gezaehlt==['markdown','trailer'], gezaehlt)
+    breiten=pg.evaluate("()=>[...document.querySelectorAll('.as .seg button')].map(b=>Math.round(b.getBoundingClientRect().width))")
+    ok('Knöpfe: zwei Zeilen zu dritt, zwei zu zweit', len(breiten)==10 and len(set(breiten[:6]))==1 and len(set(breiten[6:]))==1 and breiten[6]>breiten[0], breiten)
+    pg=page('index.html', w=390); vorher=pg.evaluate("()=>document.querySelector('.out').getBoundingClientRect().top")
+    pg.locator('label:has(#p0)').click(); pg.wait_for_timeout(900)
+    nachher=pg.evaluate("()=>{const r=document.querySelector('.out').getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), innerHeight]}")
+    ok('Handy: nach „Spricht das Werk für dich?“ ist das Ergebnis ganz zu sehen', vorher>900 and nachher[0]>=0 and nachher[1]<=nachher[2], (vorher, nachher))
+    # kleines Handy, mit der Tastatur: der Fokus bleibt zu sehen
+    pk=page('index.html', w=320, h=640)
+    pk.focus('#p0'); pk.keyboard.press('Space'); pk.wait_for_timeout(900)
+    lage=pk.evaluate("()=>{const r=document.activeElement.getBoundingClientRect(); return [document.activeElement.id, Math.round(r.top), Math.round(r.bottom), innerHeight]}")
+    ok('320 px, Tastatur: der gewählte Knopf bleibt im Bild', lage[0]=='p0' and lage[1]>=0 and lage[2]<=lage[3], lage)
+    breit=pk.evaluate("""()=>['de','en','fr','it','es','pt','nl','pl'].flatMap(k=>{ const s=document.querySelector('#langSel'); s.value=k; s.dispatchEvent(new Event('change'));
+        return [...document.querySelectorAll('.as .seg button')].filter(b=>b.scrollWidth>b.clientWidth).map(b=>k+':'+b.id); })""")
+    ok('320 px: keine Beschriftung ragt aus ihrem Knopf, in allen Sprachen', not breit, breit)
+    pg=page('index.html'); pg.locator('label:has(#p0)').click(); pg.wait_for_timeout(600)
+    y=pg.evaluate("()=>scrollY")
+    ok('Desktop: kein Sprung, das Ergebnis ist ohnehin zu sehen', y==0, y)
     res.append('Kopf: Farbschema')
     pg=page('index.html')
     zustand=lambda: (pg.get_attribute('#themeBtn','aria-label'), pg.evaluate("()=>document.documentElement.dataset.theme||'auto'"), pg.evaluate("()=>getComputedStyle(document.body).backgroundColor"))
