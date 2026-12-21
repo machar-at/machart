@@ -27,6 +27,7 @@ legend small{font-weight:400;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{position:relative}
 .chips input{position:absolute;opacity:0;inset:0;margin:0}
+.chips input[type=file]{width:100%;height:100%;cursor:pointer}/* Datei wählen: das unsichtbare Feld deckt den Knopf, damit Ablegen dort landet */
 .chips label>span{display:inline-flex;flex-direction:column;justify-content:center;min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);cursor:pointer;user-select:none;line-height:1.2}
 .chips input:checked+span{background:var(--ink);color:var(--bg)}
 /* Fokus: Neongelb-Saum; wo das Element einen Rand hat (Chips, Knoepfe, Felder), wird auch der gelb.

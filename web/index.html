@@ -90,7 +90,8 @@
         <div class="seg">
           <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpShort"></button><button type="button" id="cpLink"></button><button type="button" id="cpMd"></button><button type="button" id="cpTrailer"></button><button type="button" id="cpEmbed" class="halb"></button><button type="button" id="cpQr" class="halb"></button><button type="button" id="cpSvg" class="halb"></button><button type="button" id="cpPng" class="halb"></button>
         </div>
-        <p class="small rein"><label for="dateiRein" data-t="imgWrite">Angabe in eine eigene Datei schreiben (JPEG, PNG, PDF, Word, PowerPoint, Excel, OpenDocument, MP3, MP4, WebM, MKV):</label> <input type="file" id="dateiRein" accept=".jpg,.jpeg,.png,.pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.mp3,.mp4,.mov,.m4a,.webm,.mkv,image/jpeg,image/png,audio/mpeg,application/pdf,video/mp4,video/quicktime,audio/mp4,video/webm,video/x-matroska"></p>
+        <p class="small" id="dateiReinText" data-t="imgWrite">Angabe in eine eigene Datei schreiben (JPEG, PNG, PDF, Word, PowerPoint, Excel, OpenDocument, MP3, MP4, WebM, MKV):</p>
+        <div class="chips"><label><input type="file" id="dateiRein" aria-describedby="dateiReinText" accept=".jpg,.jpeg,.png,.pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.mp3,.mp4,.mov,.m4a,.webm,.mkv,image/jpeg,image/png,audio/mpeg,application/pdf,video/mp4,video/quicktime,audio/mp4,video/webm,video/x-matroska"><span data-t="fileChoose">Datei wählen</span></label></div>
       </div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
       <div id="copyBox" hidden><p class="small" id="copyHint" data-t="copyShown">Kopieren ging nicht – hier zum Markieren und Kopieren:</p><textarea id="copyText" readonly rows="4" aria-labelledby="copyHint"></textarea></div>
