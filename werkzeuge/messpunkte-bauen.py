@@ -7,8 +7,8 @@ der Generator es tut (SVG → PNG-Datei → Pixel). Gesucht werden Pixel in einh
 weit weg von Ziffern, Kanten und Schrift:
 - je Bereich drei Punkte: gefüllt ab Stufe 1 (unten), ab 2 (Mitte), nur bei 3 (oben);
 - ein Punkt, der bei „meins“ und „ungeprüft“ verschieden ist;
-- Kontrollpunkte, die in jeder Plakette jeder Sprache dieselbe Farbe haben (Rahmen, Striche,
-  Skala im KI-Feld); weicht einer ab, ist das Bild nicht unverändert, und es wird nicht geraten.
+- Kontrollpunkte, die in jeder Plakette jeder Sprache dieselbe Farbe haben (Rahmen, schwarzes
+  KI-Feld mit Skala, weiße Flächen); weicht einer ab, ist das Bild nicht unverändert, und es wird nicht geraten.
 Danach liest pixelLesen() mit diesen Punkten ALLE Angaben in allen Sprachen zurück, und
 kern.pixel_lesen() (Server, api/v1/explain?pixels=) aus den Farben an web/messpunkte.json; jede
 Abweichung bricht ab, nichts wird halb geschrieben.
@@ -39,9 +39,11 @@ BLOCK = re.compile(r"(// MESSPUNKTE-ANFANG\n)(.*?)(\n// MESSPUNKTE-ENDE)", re.S)
 SUCHEN = r"""async () => {
   const B = MACHART_BILD, sprachen = Object.keys(KIH.T);
   const bild = async (c, p, l) => B.bildDaten(await B.pngBlob(KIH.badge({c, k: 0, p}, l)));
-  // Felder aus der Plakette selbst (rect.hit je Feld), in Pixeln der PNG-Datei (doppelt)
-  const tmp = document.createElement('div'); tmp.innerHTML = KIH.badge({c: [0, 0, 0, 0], k: 0, p: 1}, sprachen[0]);
-  const felder = [...tmp.querySelectorAll('rect.hit')].map(r => [+r.getAttribute('x') * 2, (+r.getAttribute('x') + +r.getAttribute('width')) * 2]);
+  // Felder aus der Plakette selbst (.hit je Feld, Umriss per getBBox), in Pixeln der PNG-Datei (doppelt)
+  const tmp = document.body.appendChild(document.createElement('div')); tmp.innerHTML = KIH.badge({c: [0, 0, 0, 0], k: 0, p: 1}, sprachen[0]);
+  const felder = [...tmp.querySelectorAll('.hit')].map(e => { const b = e.getBBox(); return [Math.ceil(b.x * 2), Math.floor((b.x + b.width) * 2)]; });
+  tmp.remove();
+  if (felder.length !== 6) throw new Error(`Plakette hat ${felder.length} statt 6 Felder (.hit)`);
   // einheitlich: alle Pixel im Quadrat (2r+1)² haben genau diese Farbe, voll deckend
   const flach = (img, x, y, r, f) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++){
       const i = ((y + dy) * img.width + x + dx) * 4;

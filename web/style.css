@@ -39,8 +39,6 @@ nav a:focus-visible{position:relative;z-index:1}
 .chips label:has(input:focus-visible){z-index:1}/* eigene Regel: ohne :has() (Firefox < 121) faellt sonst die ganze Regel weg */
 /* schlaegt den linken Rand der Kopierknoepfe (index.html: .as .seg button+button) */
 .as .seg button:focus-visible{border-color:var(--fokus)}
-/* Plakette ist SVG: dort wirken box-shadow und border nicht; #badge schlaegt den Stil, den app.js in die Plakette legt */
-#badge .machart-plakette a:focus-visible .hit{stroke:var(--fokus);stroke-width:6}
 .marke{display:flex;width:1.7em;height:1.7em;flex:none;position:relative;top:-.06em}/* Mitte auf die Mitte der Großbuchstaben, nicht der Textbox */.marke svg{width:100%;height:100%}
 .ball{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 .einst{display:flex;gap:8px;align-items:center}

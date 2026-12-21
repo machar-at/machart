@@ -98,13 +98,13 @@ def eigene(b, basis):
     pg.select_option("#langSel", "fr")
     pruefe(pg.evaluate("document.documentElement.lang") == "fr", "Sprachwahl setzt lang")
     pg.close()
-    # Fokus: outline/box-shadow, bei den Plaketten-Links der Rahmen im SVG (a:focus .hit)
+    # Fokus: outline/box-shadow, bei den Plaketten-Links der Rahmen im SVG (a:focus-visible .ring)
     pg = oeffne(b, basis + "index.html", viewport={"width": 1100, "height": 900}, locale="de-DE")
     ohne = []
     for _ in range(80):
         pg.keyboard.press("Tab")
         info = pg.evaluate("""() => { const e = document.activeElement; if (!e || e === document.body) return null;
-          const cs = getComputedStyle(e), hit = e.querySelector && e.querySelector('.hit');
+          const cs = getComputedStyle(e), hit = e.querySelector && e.querySelector('.ring');
           const sichtbar = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none'
             || (hit && getComputedStyle(hit).stroke !== 'none');
           return {t: e.tagName + '#' + e.id, sichtbar}; }""")

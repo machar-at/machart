@@ -65,7 +65,8 @@ frühere Häkchen „verbürgt“, das wie ein Prüfsiegel wirkte (Fable-Review)
 („KI“, vier Bereiche, „spricht für mich“), in jeder Sprache 404 × 62 Pixel; das Feld „KI“
 ist schmaler (58) und zeigt wie die anderen Felder oben ein Symbol, hier die Skala als
 vier Kästchen von leer (0) bis voll (3), die Enden als Ziffer im Kästchen, und darunter
-fett das Kürzel als Beschriftung (seit 2026-12-18), das Feld „meins/ungeprüft“ breiter (74), damit das fette Wort nicht am
+fett das Kürzel als Beschriftung (seit 2026-12-18); es ist schwarz, alles darin invertiert, damit man es
+als Legende liest und nicht als Angabe (seit 2026-12-21). Das Feld „meins/ungeprüft“ breiter (74), damit das fette Wort nicht am
 Strich klebt; zu lange Wörter werden gestaucht.
 
 **Logo:** ein Etikett wie im T-Shirt (dort steht, woraus etwas gemacht ist), darauf

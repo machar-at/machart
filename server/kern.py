@@ -96,9 +96,9 @@ def plakette(st, lang):
     c, _, p = st
     return (b["kopf"] + alles + '">'
             + "<title>" + alles + "</title><desc>" + alles + "</desc>"
-            + b["rahmen"] + "<g><title>" + alles + "</title>" + b["f0"] + "</g>" + b["linie1"]
+            + b["rahmen"] + "<g><title>" + alles + "</title>" + b["f0"] + "</g>"
             + "".join(b["felder"][i][v] for i, v in enumerate(c))
-            + b["linie5"] + b["sicht"][p] + "</svg>")
+            + b["sicht"][p] + "</svg>")
 
 
 # --- Rückrichtung: eine Angabe in irgendeiner Form lesen (Vikunja 1395) -------------------------

@@ -319,31 +319,42 @@ function badge(s, code = lang, opt = {}){
   const x0 = i => m + CW.slice(0, i).reduce((a, b) => a + b, 0), w = x0(6) + m, cx = i => x0(i) + CW[i]/2;
   const lc = t => t.toLocaleLowerCase(code);
   const label = (t0, i, bold) => textPath(lc(t0), cx(i), 52, 12, bold ? 600 : 400, {max: CW[i] - PAD[i]*2});
-  const line = x => `<line x1="${x}" x2="${x}" y1="8" y2="${h-8}" stroke="#000" stroke-width="1.5"/>`;
   // Jedes Feld: Tooltip (<title>); mit opt.href zusätzlich ein eigener Link mit Ansage für Screenreader und Fokusrahmen
   const all = sentence(st, code);   // trägt die Unterpunkte selbst (in Klammern am Bereich)
   // Name je Feld beginnt mit dem sichtbaren Wort (WCAG 2.5.3: Sprachsteuerung sagt, was sie sieht);
   // die Ziffern in Formen und Skala sind aria-hidden, sie stehen im Namen als „(n/3)“
   const say = [(opt.href ? l.ki + l.colon : '') + all, ...l.cats.map((c,i)=>c + l.colon + l.lv[st.c[i]] + ' (' + st.c[i] + '/3)'),
     st.p === null ? l.respH : l.resp[st.p] + l.colon + (st.p ? l.ok : l.notOk)];
-  const field = (i, body) => {
-    const inner = `<title>${esc(say[i])}</title><rect class="hit" x="${x0(i) + 1}" y="3" width="${CW[i] - 2}" height="${h - 6}" rx="4" fill="#000" fill-opacity="0"/>` + body;
-    return opt.href ? `<a href="${esc(fieldLink(opt.href, i))}" aria-label="${esc(say[i])}">${inner}</a>` : `<g>${inner}</g>`;
+  // Streifen eines Felds über die ganze Höhe, von Feldgrenze zu Feldgrenze; an den Enden der Plakette
+  // gerundet wie der Rahmen (Mitte der Rundung bei 6.75), sonst eckig. t = Abstand vom Rand oben, unten, außen.
+  const pill = (i, t) => {
+    const r = 6.75 - t, a = i ? x0(i) : t, b = i < 5 ? x0(i + 1) : w - t, ar = (x, y) => `A${r} ${r} 0 0 ${+(i > 0)} ${x} ${y}`;
+    if (i === 0) return `M${b} ${t}H${a + r}${ar(a, t + r)}V${h - t - r}${ar(a + r, h - t)}H${b}z`;
+    if (i === 5) return `M${a} ${t}H${b - r}${ar(b, t + r)}V${h - t - r}${ar(b - r, h - t)}H${a}z`;
+    return `M${a} ${t}H${b}V${h - t}H${a}z`;
   };
-  // Feld „KI“ wie die anderen: oben das Symbol (die Skala, vier Kästchen von leer = 0 bis
-  // voll = 3, die Enden im Kästchen selbst), unten die Beschriftung, fett wie „meins“
+  // .hit: der Streifen innen am Rahmen, Hover tönt ihn. .ring (nur mit Links): der Fokusrahmen, 6 breit,
+  // in derselben Form; er ragt 1 über die Plakette hinaus (overflow:visible), sonst schimmert an den
+  // Ecken die Kantenglättung des schwarzen Rahmens durch
+  const field = (i, body) => {
+    const inner = `<title>${esc(say[i])}</title><path class="hit" d="${pill(i, 1.5)}" fill="${i ? '#000' : '#fff'}" fill-opacity="0"/>` + body;
+    return opt.href ? `<a href="${esc(fieldLink(opt.href, i))}" aria-label="${esc(say[i])}">${inner}<path class="ring" d="${pill(i, 2)}" fill="none"/></a>` : `<g>${inner}</g>`;
+  };
+  // Feld „KI“ ist die Legende, keine Angabe: schwarz, alles darin invertiert. Oben das Symbol (die Skala,
+  // vier Kästchen von leer = 0 bis voll = 3, die Enden im Kästchen selbst), unten die Beschriftung, fett wie „meins“
   const ramp = [0,1,2,3].map(v=>{ const x = x0(0) + 6 + v*12, y = 16, hh = 16*v/3;
-    return `<rect x="${x}" y="${y}" width="10" height="16" fill="#fff" stroke="#000" stroke-width="1"/>` + (v ? `<rect x="${x}" y="${(y+16-hh).toFixed(2)}" width="10" height="${hh.toFixed(2)}" fill="#000"/>` : '')
-      + ((v === 0 || v === 3) ? textPath(String(v), x + 5, y + 11.6, 10, 700, {fill: v ? '#fff' : '#000'}) : ''); }).join('');
-  const cells = field(0, ramp + textPath(l.ki, cx(0), 52, 12, 600))+
-    line(x0(1)) + l.cats.map((c,i)=>field(i+1, shape(i, cx(i+1), 24, st.c[i]) + label(c, i+1))).join('') + line(x0(5))+
+    return `<rect x="${x}" y="${y}" width="10" height="16" fill="#000" stroke="#fff" stroke-width="1"/>` + (v ? `<rect x="${x}" y="${(y+16-hh).toFixed(2)}" width="10" height="${hh.toFixed(2)}" fill="#fff"/>` : '')
+      + ((v === 0 || v === 3) ? textPath(String(v), x + 5, y + 11.6, 10, 700, {fill: v ? '#000' : '#fff'}) : ''); }).join('');
+  const cells = field(0, ramp + textPath(l.ki, cx(0), 52, 12, 600, {fill: '#fff'})) + l.cats.map((c,i)=>field(i+1, shape(i, cx(i+1), 24, st.c[i]) + label(c, i+1))).join('')+
     field(5, respMark(cx(5), 24, st.p, 13) + label(st.p === null ? '?' : l.resp[st.p], 5, true));
   // Mit Links trägt Feld 0 („KI: …“) den ganzen Satz; die Gruppe heißt nur Machart, sonst hörte man ihn zweimal
   const role = opt.href ? `role="group" aria-label="Machart"` : `role="img" aria-label="${esc(all)}"`;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="machart-plakette" lang="${code}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" ${role}>`+
     `<title>${esc(all)}</title><desc>${esc(all)}</desc>`+
-    (opt.href ? `<style>.machart-plakette a:hover .hit{fill-opacity:.06}.machart-plakette a:focus .hit{fill-opacity:0;stroke:#000;stroke-width:2}.machart-plakette a:focus{outline:none}</style>` : '')+
-    `<rect x=".75" y=".75" width="${w-1.5}" height="${h-1.5}" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>`+cells+'</svg>';
+    (opt.href ? `<style>.machart-plakette{overflow:visible}.machart-plakette a:hover .hit{fill-opacity:.06}.machart-plakette a:focus-visible .ring{stroke:#eeff00;stroke-width:6}.machart-plakette a:focus-visible{outline:none}</style>` : '')+
+    `<rect x=".75" y=".75" width="${w-1.5}" height="${h-1.5}" rx="6" fill="#fff" stroke="#000" stroke-width="1.5"/>`+
+    // Trennstrich vor „spricht für mich“, gestrichelt wie der Summenstrich auf einem Bon; Feld „KI“ schwarz hinterlegt
+    `<path d="M${x0(5)} 8V${h-8}" stroke="#000" stroke-width="1.5" stroke-dasharray="4 3"/><path d="${pill(0, .75)}" fill="#000"/>`+cells+'</svg>';
 }
 
 // Logo: ein Etikett wie im T-Shirt (dort steht, woraus etwas gemacht ist), darauf der

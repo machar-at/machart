@@ -87,13 +87,13 @@ def main():
                 "kopf": vor,
                 "rahmen": s0[desc_ende:g[0].start()],
                 "f0": f0[f0.index("</title>") + len("</title>"):-len("</g>")],
-                "linie1": s0[g[0].end():g[1].start()],
-                "linie5": s0[g[4].end():g[5].start()],
                 "felder": [[felder_von(bad(tuple(v if j == i else 0 for j in range(4)), 0, 0, lang))[i + 1].group(0)
                             for v in range(4)] for i in range(4)],
                 # nicht aus c0000: dort setzt clean() immer p1, das Feld für p0 gäbe es nicht
                 "sicht": [felder_von(bad((1, 0, 0, 0), 0, p, lang))[5].group(0) for p in (0, 1)],
             }
+            if any(g[i].end() != g[i + 1].start() for i in range(5)):
+                stopp("Zwischen den Feldern steht etwas (Trennstrich?) -- kern.plakette() setzt sie lückenlos, Skript anpassen")
             if not s0.endswith(g[5].group(0) + "</svg>"):
                 stopp("Plakette endet nicht mit dem Sichtfeld und </svg> -- Skript anpassen")
             daten["sprachen"][lang] = teil
