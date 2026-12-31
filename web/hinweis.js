@@ -34,7 +34,7 @@ function toast(t){ $('toast').textContent = ''; clearTimeout(tt); requestAnimati
 const weich = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';   // Bewegung nur, wenn erwünscht
 // Eingabefeld samt seiner Frage in die Mitte holen und fokussieren
 function focusField(e){
-  e.closest('fieldset').scrollIntoView({block:'center', behavior: weich()});
+  e.closest('fieldset,.cat').scrollIntoView({block:'center', behavior: weich()});
   e.focus({preventScroll:true});
 }
 // Erst kopieren, wenn „spricht für mich“ gewählt ist
@@ -85,15 +85,17 @@ function count(out, art){   // art: Dateiart bei out=datei (jpeg, pdf, …)
   if (!navigator.sendBeacon || !navigator.sendBeacon(CFG.STATS_URL, new Blob([body], {type:'text/plain'}))) console.debug('Zählen nicht eingereiht');
 }
 
+// Name am Feld selbst, der sichtbare Text daneben verborgen: sonst hält TalkBack an jedem Feld zweimal
+const wahl = (attr, an, name, inhalt = esc(name)) => `<label><input ${attr}${an ? ' checked' : ''} aria-label="${esc(name)}"><span aria-hidden="true">${inhalt}</span></label>`;
 function form(){
   const l = L();
   const kopf = `<div class="kopf" aria-hidden="true"><span></span>${l.lv.map(v=>`<span>${esc(v)}</span>`).join('')}</div>`;
-  $('cats').innerHTML = kopf + l.cats.map((c,i)=>`<fieldset class="cat"><legend><b>${esc(c)}</b> <small>${esc(l.hints[i])}</small></legend>`+
-    `<div class="chips">${l.lv.map((v,j)=>`<label><input type="radio" name="c${i}" id="c${i}-${j}" value="${j}"${st.c[i]===j?' checked':''}><span>${shapeIcon(i,j)}<span class="sr">${esc(v)}</span></span></label>`).join('')}</div>`+
+  $('cats').innerHTML = kopf + l.cats.map((c,i)=>`<div class="cat" role="group" aria-labelledby="cat${i}"><div class="name" id="cat${i}"><b>${esc(c)}</b> <small>${esc(l.hints[i])}</small></div>`+
+    `<div class="chips">${l.lv.map((v,j)=>wahl(`type="radio" name="c${i}" id="c${i}-${j}" value="${j}"`, st.c[i]===j, v, shapeIcon(i,j))).join('')}</div>`+
     (SUB_CAT.includes(i) ? `<div class="subs" id="subs${i}"${st.c[i]?'':' hidden'}><span class="small">${esc(l.subH)}</span><span class="chips">`+
-    SUB_CAT.map((cat,j)=>cat===i ? `<label><input type="checkbox" id="k${j}"${st.k>>j&1?' checked':''}><span>${esc(l.subs[j])}</span></label>` : '').join('')+
-    `</span></div>` : '') + `</fieldset>`).join('');
-  $('checked').innerHTML = [l.yes, l.partly].map((t,i)=>`<label><input type="radio" name="p" id="p${i}" value="${1-i}"${st.p===1-i && !allesSelbst(st)?' checked':''}><span>${esc(t)}</span></label>`).join('');
+    SUB_CAT.map((cat,j)=>cat===i ? wahl(`type="checkbox" id="k${j}"`, st.k>>j&1, l.subs[j]) : '').join('')+
+    `</span></div>` : '') + `</div>`).join('');
+  $('checked').innerHTML = [l.yes, l.partly].map((t,i)=>wahl(`type="radio" name="p" id="p${i}" value="${1-i}"`, st.p===1-i && !allesSelbst(st), t)).join('');
 }
 function render(){
   st.c.forEach((v,i)=>{ const e = $('subs'+i); if (e) e.hidden = !v; });
@@ -184,6 +186,10 @@ $('cpPng').addEventListener('click', async ()=>{
 // (dokument.js, erst jetzt geladen).
 // Name: wie das Original, mit „-machart“ davor.
 const FEHLER_TEXT = {xmp: 'imgWriteXmp', xmpDatei: 'fileWriteXmp', signiert: 'fileSigned', verschluesselt: 'fileLocked', laden: 'fileLoad', platz: 'fileNoRoom'};
+// Chrome auf Android fragt bei jeder anderen Auswahl zuerst nach der Kamera; mit genau diesem einen Typ nicht, und
+// wählbar bleibt jede Datei. Nur dort: andere Browser und Apps mit eingebautem Browser („; wv)“) blendeten damit
+// womöglich alles Passende aus (ebenso in zeige.js)
+if (/Android(?!.*; wv\)).*Chrome\//.test(navigator.userAgent)) $('dateiRein').accept = 'application/octet-stream';
 $('dateiRein').addEventListener('change', async e => {
   const datei = e.target.files[0];
   e.target.value = '';

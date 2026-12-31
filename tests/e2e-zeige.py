@@ -52,7 +52,7 @@ def lauf(p):
     ok('Feld aus Link (?f=2) hervorgehoben', pg.evaluate("()=>document.querySelector('#lg-2').classList.contains('hl')"))
     ok('Unterpunkt Übersetzung unter Schliff', pg.locator('#lg-4 th small:not(.st)').inner_text()=='Übersetzung')
     ok('Screenreader: gewählte Zelle sagt die Stufe', pg.locator('#lg-3 td.on .sr').inner_text()=='Inhalt: selbst' and pg.locator('#lg-3 td.off .sr').count()==0, pg.locator('#lg-3 td.on .sr').all_inner_texts())
-    ok('Screenreader: Sicht-Zeile nur am Zeilenkopf', pg.evaluate("()=>[...document.querySelectorAll('#lg-5 td')].every(t=>t.getAttribute('headers')==='lg-5h')") and pg.locator('#lg-5 td.on .sr').inner_text()=='Ungeprüft übernommen.')
+    ok('Screenreader: Sicht-Zeile in eigener Tabelle, ohne die Spaltenköpfe der Stufen', pg.evaluate("()=>{const t=document.querySelector('#lg-5').closest('table');return !t.tHead && !t.querySelector('[id=lg-4]') && document.querySelector('#lg-5h').scope==='row'}") and pg.locator('#lg-5 td.on .sr').inner_text()=='Ungeprüft übernommen.')
     ok('Screenreader: Tabelle sagt je Zeile nur die gewählte Angabe', pg.evaluate("()=>[...document.querySelectorAll('#angabe tbody tr')].map(r=>{const c=r.cloneNode(true);c.querySelectorAll('[aria-hidden]').forEach(e=>e.remove());return c.textContent.trim().replace(/\\s+/g,' ')}).join(' | ')")=='IdeeIdee: mit KI besprochen | RechercheRecherche: gemeinsam mit KI | InhaltInhalt: selbst | SchliffÜbersetzungSchliff: von KI | Spricht für mich?Ungeprüft übernommen.', pg.evaluate("()=>[...document.querySelectorAll('#angabe tbody tr')].map(r=>{const c=r.cloneNode(true);c.querySelectorAll('[aria-hidden]').forEach(e=>e.remove());return c.textContent.trim().replace(/\\s+/g,' ')}).join(' | ')"))
     ok('Hervorhebung nicht blass (Zellhintergrund voll)', pg.evaluate("()=>[...document.querySelectorAll('#lg-2 td')].every(t=>getComputedStyle(t).opacity==='1')"))
     pg.locator('#badge > svg a').nth(0).click(); pg.wait_for_timeout(300)
@@ -67,8 +67,39 @@ def lauf(p):
     ok('Handy: Stufentexte für Screenreader da', 'selbst' in pg.locator('#angabe thead').text_content())
     ok('Handy: gewählte Stufe am Zeilenkopf sichtbar', pg.locator('#lg-2 th small.st').is_visible() and pg.locator('#lg-2 th small.st').inner_text()=='3 · von KI')
     ok('Handy: Text „meins/ungeprüft“ sichtbar', pg.locator('#lg-5 td.on .rt').is_visible())
+    for w in (1060, 390, 360):
+        pg.set_viewport_size({'width':w,'height':900})
+        ok(f'{w} px, Tabellen bündig: „Spricht für mich?“ unter den Bereichen', pg.evaluate("()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),a=r('#lg-4 th'),b=r('#lg-5h');return Math.abs(a.x-b.x)<.5&&Math.abs(a.right-b.right)<.5&&Math.abs(b.y-a.bottom-4)<.5&&Math.abs(r('#lg-4 td:last-child').right-r('#lg-5 td:last-child').right)<.5}"))
+    # Handy mit Finger: kein Lesezeichen; Chrome auf Android ohne Nachfrage nach der Kamera (nur dort ein anderes accept)
+    ua='Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Mobile Safari/537.36'
+    handy=b.new_context(locale='de-DE',viewport={'width':360,'height':640},user_agent=ua,has_touch=True,is_mobile=True)
+    for u,feld,name in (('index.html','#dateiRein','In Datei schreiben'),('zeige.html#v1-a0333-d1-m1','#bild','Datei prüfen')):
+        h=handy.new_page(); h.goto(BASE+u); h.wait_for_timeout(400)
+        ok(f'Android: {feld} ohne Kamera-Nachfrage', h.locator(feld).get_attribute('accept')=='application/octet-stream')
+        pg=page(u); ok(f'sonst: {feld} nennt die Dateiarten', '.docx' in pg.locator(feld).get_attribute('accept'))
+        ok(f'Screenreader: {feld} heißt „{name}“, der Text daneben ist verborgen', pg.get_by_role('button', name=name, exact=True).count()==1 and pg.locator(feld+'+span').get_attribute('aria-hidden')=='true')
+    ok('Finger: kein Lesezeichen „Machart finden“', not h.locator('#bm').is_visible() and not h.locator('#bmText').is_visible())
+    ok('Maus: Lesezeichen da', pg.locator('#bm').is_visible() and pg.locator('#bmText').is_visible())
+    handy.close()
+    for wer,ua in (('Firefox','Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0'),
+                   ('App mit WebView','Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP3A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/149.0.0.0 Mobile Safari/537.36')):
+        ctx=b.new_context(locale='de-DE',user_agent=ua)
+        for u,feld in (('index.html','#dateiRein'),('zeige.html','#bild')):
+            h=ctx.new_page(); h.goto(BASE+u); h.wait_for_timeout(400)
+            ok(f'{wer} auf Android: {feld} nennt die Dateiarten', '.docx' in h.locator(feld).get_attribute('accept'))
+        ctx.close()
     for u in ['index.html']:
         res.append(u); pg=page(u); ok('Plakette rendert, keine Fehler', pg.locator('svg.machart-plakette').count()>0 and not pg.errs, pg.errs)
+    ok('Screenreader: jede Wahl hat ihren Namen am Feld, der sichtbare Text ist verborgen', pg.evaluate("()=>{const e=[...document.querySelectorAll('#f input')];return e.length===23&&e.every(i=>i.getAttribute('aria-label')&&i.nextElementSibling.getAttribute('aria-hidden')==='true')}"), pg.locator('#f input').count())
+    ok('jedes Feld so groß wie sein Knopf (Screenreader: Tasten mit dem Finger)', pg.evaluate("()=>[...document.querySelectorAll('.chips input')].filter(i=>i.checkVisibility()).every(i=>{const a=i.getBoundingClientRect(),b=i.nextElementSibling.getBoundingClientRect();return Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1})"))
+    pg.emulate_media(forced_colors='active')
+    ok('Kontrastmodus: gewählte Stufe hebt sich ab', pg.evaluate("()=>{const f=i=>getComputedStyle(document.querySelector(i+'+span')).backgroundColor;return f('#c0-1')!==f('#c0-0')&&f('#k4')!==f('#c0-0')}"))
+    pg.emulate_media(forced_colors='none')
+    ok('Screenreader: Bereich als Gruppe benannt', pg.get_by_role('group', name='Idee Thema, Konzept, Aufbau', exact=True).get_by_role('radio', name='mit KI besprochen', exact=True).is_checked())
+    pg.locator('#badge > svg a').nth(4).click(); pg.wait_for_timeout(300)
+    ok('Klick auf Feld Schliff springt zur gewählten Stufe', pg.evaluate("()=>document.activeElement.id")=='c3-3' and not pg.errs, pg.errs)
+    pg.set_viewport_size({'width':390,'height':900})
+    ok('Handy: Leiste über dem Bereichsnamen, ohne fieldset (Safari ordnet die legend nicht um)', pg.evaluate("()=>{const k=[...document.querySelectorAll('#cats .cat')];return k.length===4&&k.every(c=>c.tagName!=='FIELDSET'&&c.querySelector('.chips').getBoundingClientRect().bottom<=c.querySelector('.name').getBoundingClientRect().top+.5)}"))
     res.append('index.html: SVG-Datei')
     pg=page('index.html')
     pg.locator('#cpSvg').click(); pg.wait_for_timeout(200)

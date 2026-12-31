@@ -20,10 +20,10 @@
 .out{border:1.5px solid var(--ink);padding:clamp(18px,3vw,28px);position:sticky;top:12px}
 @media(max-width:820px){.out{position:static}}
 #badge svg{width:100%;max-width:404px;height:auto;display:block}
-/* Stufen als Tabelle: Stufennamen einmal in .kopf, im Feld nur die Form (Text in .sr; kein
+/* Stufen als Tabelle: Stufennamen einmal in .kopf, im Feld nur die Form (Text im aria-label; kein
    Umbruch, der beim Auswaehlen springt). Schmal: Leiste, darunter Kategorie, dann die
    Zusatzfelder (die Leiste der ersten Kategorie steht direkt an der Kopfzeile); breit: Kategorie links.
-   legend float: sonst ist sie kein Flex-/Grid-Element und order wirkt nicht */
+   Kein fieldset/legend: Safari setzt die legend immer nach oben, order wirkt dort nicht */
 #cats{container-type:inline-size}
 .kopf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px;font-weight:600;line-height:1.2;text-align:center;align-items:end;padding-bottom:6px}
 .kopf>span{padding:0 1px;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;text-wrap:balance}
@@ -32,7 +32,8 @@
 @media (max-width:340px){.kopf{font-size:11px}}
 .kopf>span:first-child{display:none}
 .cat{display:flex;flex-direction:column;padding-bottom:18px}
-.cat>legend{float:left;order:3;padding:6px 0 0}
+.cat>.name{order:3;padding:6px 0 0;font-weight:600}
+.cat>.name small{font-weight:400;color:var(--mute)}
 .cat>.chips{order:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
 .cat>.subs{order:4;margin:8px 0 0}
 .cat>.chips label{display:flex}
@@ -43,8 +44,8 @@
   .kopf{grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr))}
   .kopf>span:first-child{display:block}
   .cat{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,4fr);align-items:center;padding-bottom:10px}
-  .cat>legend{order:0;padding:0 10px 0 0;line-height:1.25}
-  .cat>legend small{display:block;font-size:12px}
+  .cat>.name{order:0;padding:0 10px 0 0;line-height:1.25}
+  .cat>.name small{display:block;font-size:12px}
   .cat>.chips{order:0}
   .cat>.subs{order:0;grid-column:2;margin:8px 0 0}
 }
@@ -94,7 +95,7 @@
         <div class="seg">
           <button type="button" id="cpBadge"></button><button type="button" id="cpSentence"></button><button type="button" id="cpShort"></button><button type="button" id="cpLink"></button><button type="button" id="cpMd"></button><button type="button" id="cpTrailer"></button><button type="button" id="cpEmbed" class="halb"></button><button type="button" id="cpQr" class="halb"></button><button type="button" id="cpSvg" class="halb"></button><button type="button" id="cpPng" class="halb"></button>
         </div>
-        <div class="chips"><label><input type="file" id="dateiRein" aria-describedby="dateiReinText" accept=".jpg,.jpeg,.png,.pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.mp3,.mp4,.mov,.m4a,.webm,.mkv,image/jpeg,image/png,audio/mpeg,application/pdf,video/mp4,video/quicktime,audio/mp4,video/webm,video/x-matroska"><span data-t="writeFile">In Datei schreiben</span></label></div>
+        <div class="chips"><label><input type="file" id="dateiRein" aria-labelledby="dateiReinName" aria-describedby="dateiReinText" accept=".jpg,.jpeg,.png,.pdf,.docx,.pptx,.xlsx,.odt,.odp,.ods,.mp3,.mp4,.mov,.m4a,.webm,.mkv,image/jpeg,image/png,audio/mpeg,application/pdf,video/mp4,video/quicktime,audio/mp4,video/webm,video/x-matroska"><span id="dateiReinName" aria-hidden="true" data-t="writeFile">In Datei schreiben</span></label></div>
         <p class="small" id="dateiReinText" data-t="imgWrite">Trägt die Angabe in eine eigene Datei ein (JPEG, PNG, PDF, Word, PowerPoint, Excel, OpenDocument, MP3, MP4, WebM, MKV).</p>
       </div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

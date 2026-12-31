@@ -6,16 +6,18 @@ const {T, $, esc, L, subsOf, decode, encode, lesen, fieldOf, shapeIcon, respIcon
 // Nur die gewählte Zelle trägt Text für Screenreader (alles Sichtbare ist aria-hidden); die gewählte Stufe steht zusätzlich klein am
 // Zeilenkopf (schmale Schirme zeigen in den Spaltenköpfen nur die Ziffern).
 function table(st){
-  const l = L(), cell = (on, icon, say, opt = {}) =>
-    `<td${opt.span ? ` colspan="${opt.span}"` : ''}${opt.headers ? ` headers="${opt.headers}"` : ''} class="${on ? 'on' : 'off'}"><span aria-hidden="true">${icon}${opt.text ? ` <span class="rt">${esc(opt.text)}</span>` : ''}</span>${on ? `<span class="sr">${esc(say)}</span>` : ''}</td>`;
+  const l = L(), cell = (on, icon, say, text) =>
+    `<td class="${on ? 'on' : 'off'}"><span aria-hidden="true">${icon}${text ? ` <span class="rt">${esc(text)}</span>` : ''}</span>${on ? `<span class="sr">${esc(say)}</span>` : ''}</td>`;
   return `<table class="angabe"><thead><tr><td></td>${l.lv.map((v,j)=>`<th scope="col">${j} <span class="lvt">${esc(v)}</span></th>`).join('')}</tr></thead><tbody>` +
     l.cats.map((c,i)=>{
       const v = st.c[i], subs = subsOf(st, i, l).join(', ');
       return `<tr id="lg-${i+1}"><th scope="row">${esc(c)}<small class="st" aria-hidden="true">${esc(v + ' · ' + l.lv[v])}</small>${subs ? `<small>${esc(subs)}</small>` : ''}</th>` +
         l.lv.map((s,j)=>cell(v === j, shapeIcon(i, j), c + l.colon + s)).join('') + '</tr>';
     }).join('') +
-    `<tr id="lg-5"><th id="lg-5h">${esc(l.respH)}</th>` +
-    [1,0].map(p=>cell(st.p === p, respIcon(p), p ? l.ok : l.notOk, {span: 2, headers: 'lg-5h', text: l.resp[p]})).join('') +
+    // eigene Tabelle: sonst liest TalkBack hier die Spaltenköpfe der Stufen mit („Spricht für mich. 0 selbst“)
+    '</tbody></table><table class="angabe"><tbody>' +
+    `<tr id="lg-5"><th scope="row" id="lg-5h">${esc(l.respH)}</th>` +
+    [1,0].map(p=>cell(st.p === p, respIcon(p), p ? l.ok : l.notOk, l.resp[p])).join('') +
     '</tr></tbody></table>';
 }
 function highlight(scroll){
@@ -98,6 +100,8 @@ async function bildLesenEigen(datei){
   if (!r) return null;
   return r.st ? encode(r.st) : 'lesen=' + encodeURIComponent(KIH.short({c: r.stufen, k: 0, p: r.p}));
 }
+// Chrome auf Android: ohne Nachfrage nach der Kamera (Begründung in hinweis.js)
+if (/Android(?!.*; wv\)).*Chrome\//.test(navigator.userAgent)) $('bild').accept = 'application/octet-stream';
 $('bild').addEventListener('change', async e => {
   const datei = e.target.files[0];
   $('bildNein').textContent = '';
